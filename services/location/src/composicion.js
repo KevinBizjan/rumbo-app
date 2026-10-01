@@ -1,9 +1,11 @@
-import express from 'express';
+import path from 'node:path';
+import { crearPool } from '@rumbo/shared/db.js';
+import { crearApp } from './infra/http/app.js';
 
-export function componer() {
-  const app = express();
-  app.get('/health', (req, res) => {
-    res.json({ estado: 'vivo' });
-  });
-  return { app };
+export const carpetaMigraciones = path.join(import.meta.dirname, 'infra', 'db', 'migraciones');
+
+export function componer({ config, logger }) {
+  const pool = crearPool({ url: config.urlBase, logger });
+  const app = crearApp({ pool, carpetaMigraciones, logger });
+  return { app, alCerrar: () => pool.end() };
 }
