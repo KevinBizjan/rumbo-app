@@ -1,0 +1,25 @@
+{
+  "name": "rumbo",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "packages/*",
+    "services/*",
+    "tools/*"
+  ],
+  "scripts": {
+    "dev:identity": "node --env-file=.env --watch services/identity/src/servidor.js",
+    "dev:trips": "node --env-file=.env --watch services/trips/src/servidor.js",
+    "dev:location": "node --env-file=.env --watch services/location/src/servidor.js",
+    "start:identity": "node --env-file=.env services/identity/src/servidor.js",
+    "start:trips": "node --env-file=.env services/trips/src/servidor.js",
+    "start:location": "node --env-file=.env services/location/src/servidor.js",
+    "test": "node --test --test-concurrency=1 \"packages/*/tests/**/*.test.js\" \"services/*/tests/**/*.test.js\"",
+    "test:concurrencia": "node --test --test-concurrency=1 \"services/*/tests/concurrencia/**/*.test.js\"",
+    "lint": "eslint .",
+    "audit": "npm audit --audit-level=high"
+  }
+}
