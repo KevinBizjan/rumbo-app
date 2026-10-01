@@ -20,7 +20,10 @@
     "test": "node --env-file=.env --test --test-concurrency=1 \"packages/*/tests/**/*.test.js\" \"services/*/tests/**/*.test.js\"",
     "test:concurrencia": "node --env-file=.env --test --test-concurrency=1 \"services/*/tests/concurrencia/**/*.test.js\"",
     "lint": "eslint .",
-    "audit": "npm audit --audit-level=high"
+    "audit": "npm audit --audit-level=high",
+    "migrar": "npm run migrar --workspaces --if-present",
+    "seed": "npm run seed --workspaces --if-present",
+    "setup": "npm run migrar && npm run seed"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

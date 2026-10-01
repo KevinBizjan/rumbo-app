@@ -76,6 +76,7 @@ flowchart LR
 ```
 services/<nombre>/
 ├─ package.json
+├─ scripts/migrar.js            aplica src/infra/db/migraciones con la config del servicio
 ├─ scripts/seed.js
 ├─ src/
 │  ├─ dominio/                  reglas puras. Solo imports relativos y node:crypto
@@ -281,6 +282,8 @@ Un `docker compose up` levanta: `postgres` (con healthcheck), `identity`, `trips
 | `npm run audit` | `npm audit --audit-level=high` |
 | `npm run simular` | Simulador de choferes y pasajeros |
 | `npm run medir:solicitud` / `medir:carrera` | Mediciones con autocannon |
+
+`migrar` y `seed` de la raíz recorren los workspaces con `npm run <script> --workspaces --if-present`: cada servicio declara en su `package.json` los suyos (`node --env-file=../../.env scripts/migrar.js`), así que un servicio sin seed simplemente no lo define, y se puede migrar uno solo con `npm run migrar -w @rumbo/trips`. Si un servicio falla, el script termina con código distinto de 0 y `setup` se corta ahí.
 
 Todos los scripts son Node o npm puro (nada de bash), porque el equipo desarrolla en Windows. Los tests corren con `node --test --test-concurrency=1` porque comparten base. Los tests que usan la base migran solos su base `*_test` antes de empezar (el migrador es idempotente), así que `npm test` no depende de `npm run setup`.
 
