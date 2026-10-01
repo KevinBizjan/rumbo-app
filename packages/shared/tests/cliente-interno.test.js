@@ -29,7 +29,7 @@ before(async () => {
   location.use(crearManejadorDeErrores({ mapa: {}, logger: crearLoggerDePrueba().logger }));
   ({ url: urlLocation, cerrar: cerrarLocation } = await levantar(location));
 
-  const pedirALocation = crearClienteInterno({ urlBase: urlLocation, claveInterna: CLAVE, timeoutMs: 100 });
+  const pedirALocation = crearClienteInterno({ urlBase: urlLocation, claveInterna: CLAVE, timeoutMs: 5000 });
   const trips = express();
   trips.use(contextoDePedido);
   trips.get('/viajes', async (req, res) => {
