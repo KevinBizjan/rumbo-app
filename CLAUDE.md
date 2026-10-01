@@ -70,9 +70,9 @@ Node.js 22, **JavaScript ESM** (`"type": "module"`, imports con extensión `.js`
 
 ## 9. Git y entrega
 
-- Una rama por módulo o tarea: `modulo/D2-asignacion`, `fix/…`. **No** se trabaja directo en `main`.
+- Una rama por módulo o tarea, creada desde `dev`: `modulo/D2-asignacion`, `fix/…`. Los PR van a `dev`; `dev` pasa a `main` por PR cuando junta una entrega más completa. **No** se trabaja directo en `dev` ni en `main`.
 - Dos tags: `congelado` (commit desplegado para el ataque cruzado, semana 10) y `entrega-final` (lo que se corrige, semana 12).
-- Commits chicos, en español, en imperativo, que digan qué cambió y por qué (`Bloquear el viaje antes que el chofer al aceptar oferta`). Todos los integrantes commitean su propio trabajo.
+- Commits chicos con el título en formato **Conventional Commits**: `tipo(alcance): descripción`, en español, en imperativo y en minúscula (`fix(trips): bloquear el viaje antes que el chofer al aceptar oferta`). Tipos: `feat`, `fix`, `test`, `refactor`, `docs`, `chore`, `ci`, `build`. Alcance: el servicio o paquete (`identity`, `trips`, `location`, `shared`, `web`) o el área (`docker`, `deps`); se omite si no aplica. El cuerpo dice qué cambió y por qué. Todos los integrantes commitean su propio trabajo.
 - Todo entra por pull request revisado por otro integrante con comentarios reales. Rotación: los PR de Kevin los revisa Diego; los de Diego, Sebas; los de Sebas, Kevin.
 - Nunca secretos reales en el repo ni en el historial. `.env` está ignorado; `.env.example` lleva valores de ejemplo.
 - No se sube `node_modules`. No se reescribe el historial de `main`.
