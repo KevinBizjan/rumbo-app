@@ -76,7 +76,8 @@ Node.js 22, **JavaScript ESM** (`"type": "module"`, imports con extensión `.js`
 - Todo entra por pull request revisado por otro integrante con comentarios reales. Rotación: los PR de Kevin los revisa Diego; los de Diego, Sebas; los de Sebas, Kevin.
 - Nunca secretos reales en el repo ni en el historial. `.env` está ignorado; `.env.example` lleva valores de ejemplo.
 - No se sube `node_modules`. No se reescribe el historial de `main`.
-- Un módulo está **terminado** cuando: `npm test` y `npm run lint` pasan, `npm run audit` no marca altas ni críticas, los docs afectados están actualizados, el ADR que corresponde está escrito, y el PR fue revisado.
+- GitHub Actions (`.github/workflows/ci.yml`) corre en cada PR y push a `dev` y `main` la secuencia de corrección en una máquina limpia: `.env.example → .env`, compose, `npm ci`, lint, audit y tests. GitHub no puede bloquear el merge en este plan: **no se mergea con el CI en rojo**.
+- Un módulo está **terminado** cuando: `npm test` y `npm run lint` pasan, `npm run audit` no marca altas ni críticas, el CI del PR está en verde, los docs afectados están actualizados, el ADR que corresponde está escrito, y el PR fue revisado.
 
 ## 10. Qué no hacer
 

@@ -74,6 +74,7 @@ Si la semana se atrasa, el recorte se hace en este orden: primero el front (qued
 
 - [ ] `npm test` y `npm run lint` en verde.
 - [ ] `npm run audit` sin vulnerabilidades altas ni críticas.
+- [ ] CI del PR en verde (`.github/workflows/ci.yml`).
 - [ ] El dominio no importa infraestructura (test de arquitectura en verde).
 - [ ] Checklist de seguridad de `CLAUDE.md` (sección 5) aplicado a cada endpoint nuevo.
 - [ ] `docs/api.md` y `docs/modelo.md` reflejan el código.

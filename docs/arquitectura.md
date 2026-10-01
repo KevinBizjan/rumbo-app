@@ -57,6 +57,7 @@ flowchart LR
 ├─ docker-compose.yml           postgres, identity, trips, location, web
 ├─ docker/postgres/init.sql     crea las bases y las de test
 ├─ .env.example
+├─ .github/workflows/ci.yml     secuencia de corrección en cada PR a dev y main
 ├─ packages/shared/             infraestructura común (nunca dominio)
 ├─ services/identity/
 ├─ services/trips/
