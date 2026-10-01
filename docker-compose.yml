@@ -1,0 +1,73 @@
+x-logs: &logs
+  driver: json-file
+  options:
+    max-size: 20m
+    max-file: "10"
+
+x-servicio: &servicio
+  build: .
+  image: rumbo
+  env_file: .env
+  restart: unless-stopped
+  stop_grace_period: 15s
+  logging: *logs
+  depends_on:
+    postgres:
+      condition: service_healthy
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres-datos:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      # Por TCP: mientras corre init.sql, Postgres solo escucha por socket y no debe figurar sano.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    logging: *logs
+
+  identity:
+    <<: *servicio
+    command: ["node", "services/identity/src/servidor.js"]
+    environment:
+      IDENTITY_DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/identity_db
+    ports:
+      - "3001:3001"
+
+  trips:
+    <<: *servicio
+    command: ["node", "services/trips/src/servidor.js"]
+    environment:
+      TRIPS_DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/trips_db
+      UBICACIONES_URL: http://location:3003
+    ports:
+      - "3002:3002"
+
+  location:
+    <<: *servicio
+    command: ["node", "services/location/src/servidor.js"]
+    environment:
+      LOCATION_DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/location_db
+    ports:
+      - "3003:3003"
+
+  web:
+    image: nginx:1.28-alpine
+    volumes:
+      - ./web:/usr/share/nginx/html:ro
+    ports:
+      - "8080:80"
+    restart: unless-stopped
+    logging: *logs
+
+volumes:
+  postgres-datos:

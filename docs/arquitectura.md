@@ -262,6 +262,8 @@ Un `docker compose up` levanta: `postgres` (con healthcheck), `identity`, `trips
 - `restart: unless-stopped` en todos los servicios.
 - Logs con el driver `json-file`, `max-size: 20m` y `max-file: 10`, para conservar los de la semana de ataque.
 - Puertos publicados: 3001, 3002, 3003 y 8080. Postgres se publica solo en `127.0.0.1:5432`: alcanza para correr los tests desde el host y no queda expuesto en la red.
+- Los datos de Postgres viven en el volumen `postgres-datos`, así que sobreviven a `docker compose down`. `docker/postgres/init.sql` solo corre cuando el volumen está vacío: si cambia, hay que recrearlo con `docker compose down -v`.
+- La imagen corre con el usuario `node`, no como root, y `.dockerignore` deja afuera `.env` y `node_modules`.
 
 ## 12. Scripts npm (raíz)
 
