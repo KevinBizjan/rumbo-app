@@ -18,7 +18,7 @@ Documento de referencia para programar. Las decisiones acá están tomadas a niv
 | Carga | `autocannon` (dev) | Mide latencia por percentiles. |
 | Logs | Logger propio JSON (~30 líneas) + `AsyncLocalStorage` | Más fácil de explicar en la defensa que una librería. |
 
-Librerías permitidas: `express`, `pg`, `zod`, `jose`, `argon2`, `helmet`, `cors`, `express-rate-limit`. Dev: `eslint`, `autocannon`. Agregar otra requiere avisar al equipo.
+Librerías permitidas: `express`, `pg`, `zod`, `jose`, `argon2`, `helmet`, `cors`, `express-rate-limit`. Dev: `eslint` (con `@eslint/js` para las reglas recomendadas y `globals` para los globales de Node, que desde ESLint 10 se instalan aparte), `autocannon`. Agregar otra requiere avisar al equipo.
 
 ## 2. Mapa de servicios
 
@@ -216,7 +216,7 @@ Toda la configuración sale de variables de entorno, validada con zod al arranca
 | `LOCATION_PORT`, `LOCATION_DATABASE_URL` | location | `3003` |
 | `UBICACIONES_MODO` | location | `optimizado` |
 | `UBICACION_TTL_S`, `GRILLA_CELDA_M`, `HISTORIAL_FLUSH_MS`, `HISTORIAL_MIN_INTERVALO_S`, `HISTORIAL_RETENCION_DIAS` | location | `15`, `1000`, `1000`, `5`, `7` |
-| `*_TEST_DATABASE_URL` | tests | bases `*_test` |
+| `*_TEST_DATABASE_URL` | tests | bases `*_test`; `SHARED_TEST_DATABASE_URL` (`shared_test`) es la de los tests de `packages/shared` |
 
 Los parámetros de tarifa (base, por km, por minuto, mínima, distancia máxima) y las zonas de operación **no** son variables de entorno: los configura el administrador y viven en `parametros_tarifa` y `zonas`.
 
@@ -227,11 +227,11 @@ Para demostrar viajes programados en minutos, la demo usa `PROGRAMADO_ANTELACION
 ## 9. Ciclo de vida, errores y observabilidad
 
 - **`/health`**: responde 200 si el proceso corre. **`/ready`**: 200 solo si la base responde y todas las migraciones están aplicadas; si no, 503. Durante el apagado `/ready` pasa a 503 primero.
-- **Apagado**: `detener()` (1) marca no-ready, (2) `server.close()`, (3) cierra streams SSE, (4) espera los pedidos en curso, (5) detiene workers y vacía buffers, (6) `pool.end()`, (7) sale. Si supera `SHUTDOWN_TIMEOUT_MS` sale igual y lo registra. La señal `SIGTERM` solo invoca `detener()`, para poder testearlo sin señales (en Windows `SIGTERM` no se comporta igual). La demostración de la señal real se hace con `docker compose stop trips` mientras corre un `finalizar` con `COBRO_DEMORA_MS=5000`: el log muestra el pedido terminado antes de la línea de salida.
+- **Apagado**: `detener()` (1) marca no-ready, (2) `server.close()`, (3) cierra streams SSE, (4) espera los pedidos en curso, (5) detiene workers y vacía buffers, (6) `pool.end()`, (7) sale. Si supera `SHUTDOWN_TIMEOUT_MS` sale igual y lo registra. La señal `SIGTERM` solo invoca `detener()`, para poder testearlo sin señales (en Windows `SIGTERM` no se comporta igual). La demostración de la señal real se hace con `docker compose stop trips` mientras corre un `finalizar` con `COBRO_DEMORA_MS=5000`: el log muestra el pedido terminado antes de la línea de salida. Los pasos 5 y 6 son propios de cada servicio y los hace la función `alCerrar` que arma `composicion.js`. Durante el apagado, cada conexión que queda ociosa se cierra en el momento, para no esperar el keep-alive de las ya atendidas.
 - **Errores fuera de un pedido**: los ciclos de los workers y los temporizadores capturan y registran sus errores y siguen con el ciclo siguiente. `unhandledRejection` y `uncaughtException` se registran con nivel `error` y llaman a `detener()` con código de salida 1; compose reinicia el contenedor.
 - **Errores**: un único middleware al final. El dominio lanza `ErrorDeDominio` con `codigo`; la capa web tiene un mapa `codigo → HTTP`. Los errores de validación zod salen como 400 con `detalles`. Todo lo demás es 500 genérico. Nunca se devuelve stack ni mensaje de la base.
 - **Formato de error**: `{ "error": { "codigo", "mensaje", "idCorrelacion", "detalles?" } }`.
-- **Logs**: una línea JSON por evento con `tiempo`, `nivel`, `mensaje`, `idPedido`, `usuarioId?` y campos propios. El `idPedido` se crea en un middleware y vive en `AsyncLocalStorage`; el logger lo lee solo. Nunca se loguean contraseñas ni tokens.
+- **Logs**: una línea JSON por evento con `tiempo`, `nivel`, `mensaje`, `idPedido`, `usuarioId?` y campos propios. El `idPedido` se crea en un middleware y vive en `AsyncLocalStorage`; el logger lo lee solo. Cada pedido deja una línea `Pedido terminado` con método, ruta, estado y duración. Nunca se loguean contraseñas ni tokens: el logger oculta cualquier campo cuyo nombre contenga `password`, `token` o `authorization`.
 - **Métricas**: `GET /metricas` (con `X-Internal-Key`) devuelve lag del event loop (`monitorEventLoopDelay`: p50, p99, max en ms) y memoria (`rss`, `heapUsed`). Permite medir desde adentro, como exige la cátedra.
 
 ## 10. Seguridad (resumen)
@@ -262,6 +262,8 @@ Un `docker compose up` levanta: `postgres` (con healthcheck), `identity`, `trips
 - `restart: unless-stopped` en todos los servicios.
 - Logs con el driver `json-file`, `max-size: 20m` y `max-file: 10`, para conservar los de la semana de ataque.
 - Puertos publicados: 3001, 3002, 3003 y 8080. Postgres se publica solo en `127.0.0.1:5432`: alcanza para correr los tests desde el host y no queda expuesto en la red.
+- Los datos de Postgres viven en el volumen `postgres-datos`, así que sobreviven a `docker compose down`. `docker/postgres/init.sql` solo corre cuando el volumen está vacío: si cambia, hay que recrearlo con `docker compose down -v`.
+- La imagen corre con el usuario `node`, no como root, y `.dockerignore` deja afuera `.env` y `node_modules`.
 
 ## 12. Scripts npm (raíz)
 

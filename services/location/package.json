@@ -1,0 +1,10 @@
+{
+  "name": "@rumbo/location",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@rumbo/shared": "*",
+    "express": "^5.2.1",
+    "zod": "^4.6.5"
+  }
+}
