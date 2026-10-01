@@ -18,7 +18,7 @@ Documento de referencia para programar. Las decisiones acá están tomadas a niv
 | Carga | `autocannon` (dev) | Mide latencia por percentiles. |
 | Logs | Logger propio JSON (~30 líneas) + `AsyncLocalStorage` | Más fácil de explicar en la defensa que una librería. |
 
-Librerías permitidas: `express`, `pg`, `zod`, `jose`, `argon2`, `helmet`, `cors`, `express-rate-limit`. Dev: `eslint`, `autocannon`. Agregar otra requiere avisar al equipo.
+Librerías permitidas: `express`, `pg`, `zod`, `jose`, `argon2`, `helmet`, `cors`, `express-rate-limit`. Dev: `eslint` (con `@eslint/js` para las reglas recomendadas y `globals` para los globales de Node, que desde ESLint 10 se instalan aparte), `autocannon`. Agregar otra requiere avisar al equipo.
 
 ## 2. Mapa de servicios
 
