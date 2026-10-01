@@ -62,7 +62,8 @@ Si la semana se atrasa, el recorte se hace en este orden: primero el front (qued
 
 ## 4. Reglas de trabajo del equipo
 
-- Una rama por módulo (`modulo/K2-identity`) y un PR por entrega semanal, como mínimo. No se trabaja en `main`.
+- Una rama por módulo (`modulo/K2-identity`) creada desde `dev`, y un PR a `dev` por entrega semanal, como mínimo. `dev` pasa a `main` por PR cuando junta una entrega más completa. No se trabaja directo en `dev` ni en `main`.
+- Títulos de commit en formato Conventional Commits (`feat(trips): …`, `fix(shared): …`); detalle en `CLAUDE.md` sección 9.
 - **Rotación de revisión:** Kevin → lo revisa Diego · Diego → lo revisa Sebas · Sebas → lo revisa Kevin. Con comentarios reales (preguntas, sugerencias), no solo un "OK".
 - **Ronda de explicación semanal (15 minutos):** cada uno explica en voz alta lo que entregó esa semana. La defensa es individual y pregunta sobre el código que figura a nombre de cada uno.
 - Cada uno commitea su propio trabajo desde la semana 1 (el historial de Git se evalúa).
@@ -73,6 +74,7 @@ Si la semana se atrasa, el recorte se hace en este orden: primero el front (qued
 
 - [ ] `npm test` y `npm run lint` en verde.
 - [ ] `npm run audit` sin vulnerabilidades altas ni críticas.
+- [ ] CI del PR en verde (`.github/workflows/ci.yml`).
 - [ ] El dominio no importa infraestructura (test de arquitectura en verde).
 - [ ] Checklist de seguridad de `CLAUDE.md` (sección 5) aplicado a cada endpoint nuevo.
 - [ ] `docs/api.md` y `docs/modelo.md` reflejan el código.
