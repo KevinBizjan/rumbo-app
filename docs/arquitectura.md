@@ -216,7 +216,7 @@ Toda la configuración sale de variables de entorno, validada con zod al arranca
 | `LOCATION_PORT`, `LOCATION_DATABASE_URL` | location | `3003` |
 | `UBICACIONES_MODO` | location | `optimizado` |
 | `UBICACION_TTL_S`, `GRILLA_CELDA_M`, `HISTORIAL_FLUSH_MS`, `HISTORIAL_MIN_INTERVALO_S`, `HISTORIAL_RETENCION_DIAS` | location | `15`, `1000`, `1000`, `5`, `7` |
-| `*_TEST_DATABASE_URL` | tests | bases `*_test` |
+| `*_TEST_DATABASE_URL` | tests | bases `*_test`; `SHARED_TEST_DATABASE_URL` (`shared_test`) es la de los tests de `packages/shared` |
 
 Los parámetros de tarifa (base, por km, por minuto, mínima, distancia máxima) y las zonas de operación **no** son variables de entorno: los configura el administrador y viven en `parametros_tarifa` y `zonas`.
 
