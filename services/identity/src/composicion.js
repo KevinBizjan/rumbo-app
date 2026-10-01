@@ -6,6 +6,12 @@ export const carpetaMigraciones = path.join(import.meta.dirname, 'infra', 'db', 
 
 export function componer({ config, logger }) {
   const pool = crearPool({ url: config.urlBase, logger });
-  const app = crearApp({ pool, carpetaMigraciones, logger });
+  const app = crearApp({
+    pool,
+    carpetaMigraciones,
+    origenesCors: config.origenesCors,
+    claveInterna: config.claveInterna,
+    logger,
+  });
   return { app, alCerrar: () => pool.end() };
 }
