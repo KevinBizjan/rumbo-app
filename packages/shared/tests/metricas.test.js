@@ -13,7 +13,7 @@ function bloquearElEventLoop(milisegundos) {
   while (performance.now() < fin);
 }
 
-test('/metricas exige la clave interna y mide el lag del event loop y la memoria', async () => {
+test('/metricas exige la clave interna y mide el lag del event loop y la memoria', async (t) => {
   const app = express();
   app.use(contextoDePedido);
   app.use(crearRutaDeMetricas({ claveInterna: CLAVE }));
@@ -23,6 +23,7 @@ test('/metricas exige la clave interna y mide el lag del event loop y la memoria
   });
   app.use(crearManejadorDeErrores({ mapa: {}, logger: crearLoggerDePrueba().logger }));
   const { url, cerrar } = await levantar(app);
+  t.after(cerrar);
 
   const sinClave = await fetch(`${url}/metricas`);
   await fetch(`${url}/bloquear`);
@@ -33,7 +34,7 @@ test('/metricas exige la clave interna y mide el lag del event loop y la memoria
   assert.equal(conClave.status, 200);
   assert.deepEqual(Object.keys(metricas), ['lagEventLoopMs', 'memoria', 'uptimeS']);
   assert.ok(metricas.lagEventLoopMs.max >= 100, `max = ${metricas.lagEventLoopMs.max}`);
+  assert.ok(metricas.lagEventLoopMs.p50 < 10, `en reposo el lag no incluye la resolución del muestreo: p50 = ${metricas.lagEventLoopMs.p50}`);
   assert.ok(metricas.lagEventLoopMs.p50 <= metricas.lagEventLoopMs.p99);
   assert.ok(metricas.memoria.rss > metricas.memoria.heapUsed);
-  await cerrar();
 });
