@@ -48,4 +48,9 @@ Son once; la cátedra pide seis como mínimo, de los cuales cinco son obligatori
 
 ## Índice de ADR escritos
 
-_(completar a medida que se agregan los archivos)_
+| N.º | Título | Estado |
+|---|---|---|
+| [0001](0001-modulos-esm.md) | Usamos módulos ESM en todo el proyecto | propuesto |
+| [0002](0002-postgresql-con-sql-directo.md) | Usamos PostgreSQL con SQL directo (`pg`) | propuesto |
+| [0004](0004-tres-servicios-y-paquete-compartido.md) | Dividimos en tres servicios con una base cada uno y un paquete compartido | propuesto |
+| [0010](0010-idempotencia-con-tabla-de-claves.md) | Garantizamos la idempotencia con una tabla de claves y reserva previa | propuesto |
