@@ -30,6 +30,9 @@ jobs:
       - name: Instalar dependencias
         run: npm ci
 
+      - name: Preparar las bases
+        run: npm run setup
+
       - name: Lint
         run: npm run lint
 
