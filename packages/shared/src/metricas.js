@@ -24,6 +24,6 @@ export function crearRutaDeMetricas({ claveInterna }) {
 }
 
 // El histograma guarda el tiempo entre muestras, que incluye la resolución: el lag es lo que sobra.
-function lagEnMilisegundos(nanosegundos) {
-  return Math.max(0, Math.round(nanosegundos / 10_000) / 100 - RESOLUCION_MS);
+export function lagEnMilisegundos(nanosegundos) {
+  return Math.max(0, Math.round((nanosegundos - RESOLUCION_MS * 1_000_000) / 10_000) / 100);
 }
