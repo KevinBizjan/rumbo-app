@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
 import { after, before, beforeEach, test } from 'node:test';
 import { SignJWT } from 'jose';
 import { crearCliente, levantarIdentity } from '../ayudas.js';
@@ -78,7 +79,7 @@ test('/auth/yo rechaza tokens alg none, vencidos o firmados con otra clave', asy
   const tokens = {
     'alg none': `${codificar({ alg: 'none', typ: 'JWT' })}.${codificar({ sub, rol: 'administrador', exp: Math.floor(Date.now() / 1000) + 300 })}.`,
     vencido: await firmar({ sub, rol: 'pasajero' }, { expira: Math.floor(Date.now() / 1000) - 60 }),
-    'otra clave': await firmar({ sub, rol: 'administrador' }, { secreto: 'una-clave-que-no-es-la-del-servicio-32+' }),
+    'otra clave': await firmar({ sub, rol: 'administrador' }, { secreto: randomBytes(32).toString('hex') }),
   };
 
   for (const [caso, token] of Object.entries(tokens)) {
