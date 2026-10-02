@@ -208,7 +208,7 @@ Toda la configuración sale de variables de entorno, validada con zod al arranca
 | `SHUTDOWN_TIMEOUT_MS` | todos | `10000` |
 | `POSTGRES_USER`, `POSTGRES_PASSWORD` | compose | `rumbo` |
 | `IDENTITY_PORT`, `IDENTITY_DATABASE_URL` | identity | `3001` |
-| `JWT_EXPIRA_MIN`, `ARGON2_MEMORIA_KIB`, `ARGON2_TIEMPO`, `LOGIN_LIMITE`, `LOGIN_VENTANA_S` | identity | `60`, `19456`, `2`, `5`, `60` |
+| `JWT_EXPIRA_MIN`, `ARGON2_MEMORIA_KIB` (mín. 19456), `ARGON2_TIEMPO` (mín. 2), `LOGIN_LIMITE`, `LOGIN_VENTANA_S` (también limitan el registro) | identity | `60`, `19456`, `2`, `5`, `60` |
 | `TRIPS_PORT`, `TRIPS_DATABASE_URL`, `UBICACIONES_URL` | trips | `3002` |
 | `OFERTA_TTL_S`, `OLEADA_TAMANO`, `CANDIDATOS_MAX`, `RADIO_BUSQUEDA_M` | trips | `20`, `3`, `15`, `5000` |
 | `PROGRAMADO_ANTELACION_MIN`, `PROGRAMADO_MIN_ANTICIPACION_MIN`, `PROGRAMADO_INICIO_ANTICIPACION_MIN`, `VENTANA_MARGEN_MIN` | trips | `30`, `60`, `15`, `10` |
