@@ -52,5 +52,6 @@ Son once; la cátedra pide seis como mínimo, de los cuales cinco son obligatori
 |---|---|---|
 | [0001](0001-modulos-esm.md) | Usamos módulos ESM en todo el proyecto | propuesto |
 | [0002](0002-postgresql-con-sql-directo.md) | Usamos PostgreSQL con SQL directo (`pg`) | propuesto |
+| [0003](0003-jwt-hs256-y-autorizacion-por-recurso.md) | Autenticamos con JWT HS256 y verificamos el acceso por recurso en los casos de uso | propuesto |
 | [0004](0004-tres-servicios-y-paquete-compartido.md) | Dividimos en tres servicios con una base cada uno y un paquete compartido | propuesto |
 | [0010](0010-idempotencia-con-tabla-de-claves.md) | Garantizamos la idempotencia con una tabla de claves y reserva previa | propuesto |
