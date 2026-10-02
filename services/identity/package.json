@@ -10,6 +10,7 @@
     "zod": "^4.6.5"
   },
   "scripts": {
-    "migrar": "node --env-file=../../.env scripts/migrar.js"
+    "migrar": "node --env-file=../../.env scripts/migrar.js",
+    "seed": "node --env-file=../../.env scripts/seed.js"
   }
 }
