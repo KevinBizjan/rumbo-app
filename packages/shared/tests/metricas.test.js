@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import express from 'express';
 import { contextoDePedido } from '../src/contexto.js';
 import { crearManejadorDeErrores } from '../src/errores.js';
-import { crearRutaDeMetricas } from '../src/metricas.js';
+import { crearRutaDeMetricas, lagEnMilisegundos } from '../src/metricas.js';
 import { crearLoggerDePrueba, levantar } from './ayudas.js';
 
 const CLAVE = randomBytes(16).toString('hex');
@@ -35,7 +35,13 @@ test('/metricas exige la clave interna y mide el lag del event loop y la memoria
   assert.equal(conClave.status, 200);
   assert.deepEqual(Object.keys(metricas), ['lagEventLoopMs', 'memoria', 'uptimeS']);
   assert.ok(metricas.lagEventLoopMs.max >= 100, `max = ${metricas.lagEventLoopMs.max}`);
-  assert.ok(metricas.lagEventLoopMs.p50 < 10, `en reposo el lag no incluye la resolución del muestreo: p50 = ${metricas.lagEventLoopMs.p50}`);
   assert.ok(metricas.lagEventLoopMs.p50 <= metricas.lagEventLoopMs.p99);
   assert.ok(metricas.memoria.rss > metricas.memoria.heapUsed);
+});
+
+test('el lag descuenta la resolución del muestreo, que el histograma incluye en cada medición', () => {
+  assert.equal(lagEnMilisegundos(10_000_000), 0);
+  assert.equal(lagEnMilisegundos(10_140_000), 0.14);
+  assert.equal(lagEnMilisegundos(130_000_000), 120);
+  assert.equal(lagEnMilisegundos(4_000_000), 0);
 });
