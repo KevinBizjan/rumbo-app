@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
 import { after, before, test } from 'node:test';
 import { setTimeout as esperar } from 'node:timers/promises';
 import express from 'express';
@@ -8,7 +9,7 @@ import { contextoDePedido, obtenerContexto } from '../src/contexto.js';
 import { crearManejadorDeErrores } from '../src/errores.js';
 import { crearLoggerDePrueba, levantar } from './ayudas.js';
 
-const CLAVE = 'clave-interna-de-prueba';
+const CLAVE = randomBytes(16).toString('hex');
 let urlLocation;
 let cerrarLocation;
 let urlTrips;

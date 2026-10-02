@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
 import { after, before, test } from 'node:test';
 import express from 'express';
 import { SignJWT } from 'jose';
@@ -7,8 +8,8 @@ import { contextoDePedido } from '../src/contexto.js';
 import { crearManejadorDeErrores } from '../src/errores.js';
 import { crearLoggerDePrueba, levantar } from './ayudas.js';
 
-const SECRETO = 'secreto-de-prueba-de-al-menos-32-caracteres';
-const CLAVE_INTERNA = 'clave-interna-de-prueba';
+const SECRETO = randomBytes(32).toString('hex');
+const CLAVE_INTERNA = randomBytes(16).toString('hex');
 const USUARIO = { sub: '3f0c8a52-6c2e-4b8a-9d61-2f1d5c7e9a10', rol: 'pasajero' };
 const { logger, lineas } = crearLoggerDePrueba();
 let url;
@@ -64,7 +65,7 @@ test('se rechazan con 401 los tokens alg none, vencidos, de otra firma, sin exp 
   const casos = {
     'alg none': tokenSinFirma(USUARIO),
     vencido: await firmar(USUARIO, { expira: Math.floor(Date.now() / 1000) - 60 }),
-    'otra firma': await firmar(USUARIO, { secreto: 'otro-secreto-de-al-menos-32-caracteres!!' }),
+    'otra firma': await firmar(USUARIO, { secreto: randomBytes(32).toString('hex') }),
     'sin exp': await firmar(USUARIO, { expira: null }),
     HS512: await firmar(USUARIO, { alg: 'HS512' }),
     'rol inexistente': await firmar({ ...USUARIO, rol: 'superusuario' }),

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
 import { test } from 'node:test';
 import express from 'express';
 import { contextoDePedido } from '../src/contexto.js';
@@ -6,7 +7,7 @@ import { crearManejadorDeErrores } from '../src/errores.js';
 import { crearRutaDeMetricas } from '../src/metricas.js';
 import { crearLoggerDePrueba, levantar } from './ayudas.js';
 
-const CLAVE = 'clave-interna-de-prueba';
+const CLAVE = randomBytes(16).toString('hex');
 
 function bloquearElEventLoop(milisegundos) {
   const fin = performance.now() + milisegundos;
