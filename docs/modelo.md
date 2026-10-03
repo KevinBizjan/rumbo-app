@@ -318,12 +318,15 @@ CREATE INDEX historial_chofer_tiempo ON historial_ubicaciones (chofer_id, regist
 
 Usuarios (ids fijos, los mismos en `identity_db` y en `trips_db.choferes`):
 
-| Email | Rol | Contraseña |
-|---|---|---|
-| `admin@rumbo.test` | administrador | `Admin-2026-Rumbo` |
-| `operador@rumbo.test` | operador | `Operador-2026-Rumbo` |
-| `pasajero1@rumbo.test`, `pasajero2@rumbo.test` | pasajero | `Pasajero-2026-Rumbo` |
-| `chofer1@rumbo.test` … `chofer4@rumbo.test` | chofer, habilitados | `Chofer-2026-Rumbo` |
-| `chofer5@rumbo.test` | chofer, **no** habilitado | `Chofer-2026-Rumbo` |
+| Id | Email | Rol | Contraseña |
+|---|---|---|---|
+| `00000000-0000-4000-8000-000000000001` | `admin@rumbo.test` | administrador | `Admin-2026-Rumbo` |
+| `00000000-0000-4000-8000-000000000002` | `operador@rumbo.test` | operador | `Operador-2026-Rumbo` |
+| `00000000-0000-4000-8000-000000000011` | `pasajero1@rumbo.test` | pasajero | `Pasajero-2026-Rumbo` |
+| `00000000-0000-4000-8000-000000000012` | `pasajero2@rumbo.test` | pasajero | `Pasajero-2026-Rumbo` |
+| `00000000-0000-4000-8000-000000000021` … `…0024` | `chofer1@rumbo.test` … `chofer4@rumbo.test` | chofer, habilitados | `Chofer-2026-Rumbo` |
+| `00000000-0000-4000-8000-000000000025` | `chofer5@rumbo.test` | chofer, **no** habilitado | `Chofer-2026-Rumbo` |
+
+Los ids son UUID v4 válidos (el `4` y el `8` marcan versión y variante) porque el token exige que `sub` sea uuid. El seed de cada servicio los inserta con `ON CONFLICT DO NOTHING`, así que correrlo dos veces no duplica nada.
 
 Punto de referencia para las pruebas: centro de Resistencia, Chaco (`lat -27.4512, lng -58.9867`).

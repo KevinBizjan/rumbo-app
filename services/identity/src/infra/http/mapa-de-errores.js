@@ -1,0 +1,6 @@
+export const mapaDeErrores = {
+  VALIDACION_FALLIDA: 400,
+  NO_AUTENTICADO: 401,
+  NO_ENCONTRADO: 404,
+  EMAIL_YA_REGISTRADO: 409,
+};

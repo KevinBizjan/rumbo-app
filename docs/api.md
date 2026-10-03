@@ -57,7 +57,9 @@ Contrato de los tres servicios. Cada módulo actualiza este archivo cuando agreg
 | `POST /auth/login` | público, rate limit (IP + email) | `{ email, password }` | 200 `{ token, expiraEn, usuario: { id, email, nombre, rol } }` · 401 `NO_AUTENTICADO` (mismo mensaje para email inexistente o password errónea) · 429 |
 | `GET /auth/yo` | cualquier rol | — | 200 `{ id, email, nombre, rol }` · 401 |
 
-Operadores y administradores solo se crean con el seed. El token contiene `sub` (id), `rol`, `iat`, `exp`.
+Operadores y administradores solo se crean con el seed. El token contiene `sub` (id), `rol`, `iat`, `exp`; `expiraEn` es exactamente `exp`.
+
+Validación del registro: `email` con formato de email y hasta 254 caracteres (se guarda en minúsculas), `password` de 10 a 128 caracteres (si no cumple, 400 `VALIDACION_FALLIDA`), `nombre` de 1 a 100 caracteres sin espacios en los extremos. En el login, `email` hasta 254 y `password` hasta 128; un email mal formado responde el mismo 401 que una contraseña errónea. Rate limit: registro por IP; login por IP y por email; ambos con `LOGIN_LIMITE` pedidos cada `LOGIN_VENTANA_S`.
 
 ## 4. trips (3002)
 

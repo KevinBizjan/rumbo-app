@@ -67,7 +67,7 @@ Secuencia: **K1 → K2 → K3 → K4**. Cada módulo se le pasa completo a Claud
 - El hash nunca sale en una respuesta ni en un log.
 - Usuario `activo = false` no inicia sesión.
 
-**Tests obligatorios.** Dominio: política de contraseña, registro, login (con adaptadores en memoria). Integración: registro y login contra la base real, email duplicado → 409. Seguridad: inyección SQL en `email` de login y registro, `__proto__` y `constructor.prototype` en el cuerpo (rechazado y sin contaminación), campo extra → 400, escalada `rol: "administrador"` en el registro → 400, token `alg: none`, vencido y firmado con otra clave → 401, 429 al superar el límite de login, el hash generado empieza con `$argon2id$v=19$m=19456,t=2,p=1`. Contrato del repositorio (memoria y pg).
+**Tests obligatorios.** Dominio: política de contraseña, registro, login (con adaptadores en memoria). Integración: registro y login contra la base real, email duplicado → 409. Seguridad: inyección SQL en `email` de login y registro, `__proto__` y `constructor.prototype` en el cuerpo (rechazado y sin contaminación), campo extra → 400, escalada `rol: "administrador"` en el registro → 400, token `alg: none`, vencido y firmado con otra clave → 401, 429 al superar el límite de login, el hash generado es `$argon2id$v=19$` con `m=19456`, `t=2` y `p=1` (el test compara los parámetros y no el texto, porque argon2 0.45 los escribe en el orden `m,p,t`). Contrato del repositorio (memoria y pg).
 
 **Criterios de aceptación.**
 - [ ] Los usuarios de prueba pueden iniciar sesión tras `npm run setup`.
