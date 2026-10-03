@@ -287,10 +287,12 @@ Zona inicial (seed, id fijo): `Resistencia`, centro `-27.4512, -58.9867`, radio 
 **Cómo funciona la idempotencia** (middleware compartido):
 1. Se calcula `huella = sha256(método + ruta + cuerpo)`.
 2. `INSERT ... ON CONFLICT DO NOTHING` reserva `(usuario_id, clave)` en estado `en_proceso`.
-3. Si ya existía y está `completada` con la misma huella → se devuelve la respuesta guardada sin ejecutar nada. Con otra huella → 422 `IDEMPOTENCIA_CLAVE_REUTILIZADA`. Si está `en_proceso` → 409 `IDEMPOTENCIA_EN_PROCESO`.
-4. Si el handler termina con status < 500 se guarda la respuesta; con 5xx se libera la reserva para permitir el reintento.
+3. Si ya existía, primero se compara la huella: con otra huella → 422 `IDEMPOTENCIA_CLAVE_REUTILIZADA`, esté como esté. Con la misma huella: si está `completada` se devuelve la respuesta guardada sin ejecutar nada; si está `en_proceso` (o la reserva desapareció entre el intento y la lectura) → 409 `IDEMPOTENCIA_EN_PROCESO`.
+4. Si el handler termina con status < 500 se guarda la respuesta; con 5xx se libera la reserva para permitir el reintento. Se guarda **antes** de enviar la respuesta: si el cliente perdió la conexión y reintenta, encuentra el resultado y no queda trabado en `en_proceso`. Las operaciones con idempotencia responden con `res.json`.
 5. Sin la cabecera en una operación que la exige → 400 `CLAVE_IDEMPOTENCIA_REQUERIDA`. La clave se valida con esquema: de 8 a 128 caracteres entre letras, dígitos, `-` y `_`; si no cumple → 400 `VALIDACION_FALLIDA`.
-6. Las claves se purgan a las 24 h al arrancar el servicio.
+6. Las claves se purgan a las 24 h al arrancar el servicio (`store.purgarVencidas()` en `servidor.js`).
+
+Orden de los middlewares en una ruta: `autenticar` → `requerirRol` → límite de tasa → `validar` → `exigirIdempotencia` → handler. Así un pedido inválido responde 400 sin consumir la clave. El store tiene dos adaptadores con el mismo contrato: `idempotencia-pg` y `idempotencia-memoria`.
 
 ### location_db
 

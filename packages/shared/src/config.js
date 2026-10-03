@@ -5,7 +5,7 @@ export function cargarConfig(esquema, env) {
   if (resultado.success) return resultado.data;
   const logger = crearLogger();
   for (const problema of resultado.error.issues) {
-    const variable = problema.path.join('.');
+    const [variable] = problema.path;
     logger.error('Variable de entorno faltante o inválida', {
       variable,
       detalle: env[variable] === undefined ? 'falta' : problema.message,

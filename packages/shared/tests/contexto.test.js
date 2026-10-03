@@ -11,7 +11,7 @@ function idEnUnTimer() {
   return new Promise((resolve) => setTimeout(() => resolve(obtenerContexto().idPedido), 5));
 }
 
-test('el idPedido se conserva a través de await y de timers, y dos pedidos simultáneos no se pisan', async () => {
+test('el idPedido se conserva a través de await y de timers, y dos pedidos simultáneos no se pisan', async (t) => {
   const app = express();
   app.use(contextoDePedido);
   app.get('/eco/:espera', async (req, res) => {
@@ -22,6 +22,7 @@ test('el idPedido se conserva a través de await y de timers, y dos pedidos simu
     res.json({ alEntrar, trasAwait, enTimer });
   });
   const { url, cerrar } = await levantar(app);
+  t.after(cerrar);
 
   const [lento, rapido] = await Promise.all([fetch(`${url}/eco/60`), fetch(`${url}/eco/1`)]);
 
@@ -31,7 +32,6 @@ test('el idPedido se conserva a través de await y de timers, y dos pedidos simu
     assert.deepEqual(await respuesta.json(), { alEntrar: id, trasAwait: id, enTimer: id });
   }
   assert.notEqual(lento.headers.get('x-request-id'), rapido.headers.get('x-request-id'));
-  await cerrar();
 });
 
 test('fuera de un pedido el contexto está vacío', () => {

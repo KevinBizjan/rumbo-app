@@ -6,5 +6,8 @@
     "@rumbo/shared": "*",
     "express": "^5.2.1",
     "zod": "^4.6.5"
+  },
+  "scripts": {
+    "migrar": "node --env-file=../../.env scripts/migrar.js"
   }
 }

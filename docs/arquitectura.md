@@ -76,6 +76,7 @@ flowchart LR
 ```
 services/<nombre>/
 ├─ package.json
+├─ scripts/migrar.js            aplica src/infra/db/migraciones con la config del servicio
 ├─ scripts/seed.js
 ├─ src/
 │  ├─ dominio/                  reglas puras. Solo imports relativos y node:crypto
@@ -202,8 +203,8 @@ Toda la configuración sale de variables de entorno, validada con zod al arranca
 |---|---|---|
 | `NODE_ENV`, `LOG_LEVEL` | todos | `development`, `info` |
 | `JWT_SECRET` (mín. 32 caracteres) | todos | valor de ejemplo |
-| `INTERNAL_API_KEY` | trips, location | valor de ejemplo |
-| `CORS_ORIGENES` (lista) | todos | `http://localhost:8080` |
+| `INTERNAL_API_KEY` (mín. 16 caracteres) | todos (`/metricas`); trips y location también para `/interno/*` | valor de ejemplo |
+| `CORS_ORIGENES` (lista separada por comas) | todos | `http://localhost:8080` |
 | `SHUTDOWN_TIMEOUT_MS` | todos | `10000` |
 | `POSTGRES_USER`, `POSTGRES_PASSWORD` | compose | `rumbo` |
 | `IDENTITY_PORT`, `IDENTITY_DATABASE_URL` | identity | `3001` |
@@ -232,17 +233,17 @@ Para demostrar viajes programados en minutos, la demo usa `PROGRAMADO_ANTELACION
 - **Errores fuera de un pedido**: los ciclos de los workers y los temporizadores capturan y registran sus errores y siguen con el ciclo siguiente. `unhandledRejection` y `uncaughtException` se registran con nivel `error` y llaman a `detener()` con código de salida 1; compose reinicia el contenedor.
 - **Errores**: un único middleware al final. El dominio lanza `ErrorDeDominio` con `codigo`; la capa web tiene un mapa `codigo → HTTP`. Los errores de validación zod salen como 400 con `detalles`. Todo lo demás es 500 genérico. Nunca se devuelve stack ni mensaje de la base.
 - **Formato de error**: `{ "error": { "codigo", "mensaje", "idCorrelacion", "detalles?" } }`.
-- **Logs**: una línea JSON por evento con `tiempo`, `nivel`, `mensaje`, `idPedido`, `usuarioId?` y campos propios. El `idPedido` se crea en un middleware y vive en `AsyncLocalStorage`; el logger lo lee solo. Cada pedido deja una línea `Pedido terminado` con método, ruta, estado y duración. Nunca se loguean contraseñas ni tokens: el logger oculta cualquier campo cuyo nombre contenga `password`, `token` o `authorization`.
+- **Logs**: una línea JSON por evento con `tiempo`, `nivel`, `mensaje`, `idPedido`, `usuarioId?` y campos propios. El `idPedido` se crea en un middleware y vive en `AsyncLocalStorage`; el logger lo lee solo. `autenticar` agrega el `usuarioId` al mismo contexto. En las rutas internas, el `X-Request-Id` que manda el servicio que llama queda como `idPedidoOrigen`, así una búsqueda por ese id encuentra el pedido en los dos servicios. Cada pedido deja una línea `Pedido terminado` con método, ruta, estado y duración. Nunca se loguean contraseñas ni tokens: el logger oculta cualquier campo cuyo nombre contenga `password`, `token` o `authorization`.
 - **Métricas**: `GET /metricas` (con `X-Internal-Key`) devuelve lag del event loop (`monitorEventLoopDelay`: p50, p99, max en ms) y memoria (`rss`, `heapUsed`). Permite medir desde adentro, como exige la cátedra.
 
 ## 10. Seguridad (resumen)
 
-- Autenticación con JWT HS256 de vida corta (`JWT_EXPIRA_MIN`); la verificación fija `algorithms: ['HS256']` (rechaza `alg: none`).
+- Autenticación con JWT HS256 de vida corta (`JWT_EXPIRA_MIN`); la verificación fija `algorithms: ['HS256']` (rechaza `alg: none`), exige `exp` y valida que `sub` sea uuid y `rol` uno de los cuatro.
 - Contraseñas con argon2id, costo declarado en variables (`m=19456 KiB, t=2, p=1`).
 - Autorización por recurso: los casos de uso reciben el usuario y comparan contra la relación real (pasajero dueño, chofer asignado u ofertado). Un recurso ajeno responde **404** (no revela existencia); un rol equivocado responde **403**.
 - Validación estricta de cuerpo, parámetros, query y encabezados propios (`Idempotency-Key`) con zod; `express.json({ limit: '100kb' })`.
 - Rate limit: login, registro, estimación, solicitud de viaje y envío de ubicaciones (esta última por usuario, no por IP). Respuesta 429 con encabezados `RateLimit-*` y `Retry-After`.
-- `helmet`, CORS con lista de orígenes, `X-Internal-Key` comparada con `timingSafeEqual`.
+- `helmet`, CORS con lista de orígenes, `X-Internal-Key` comparada con `timingSafeEqual` sobre el sha256 de cada lado (mismo largo siempre, así ni el tiempo ni el largo revelan la clave).
 - Fallar cerrado: cuando no responde algo de lo que depende una decisión de seguridad, cobro o acceso, se niega la operación y se registra.
 
 | Lo que no responde | Operación | Qué se hace |
@@ -281,6 +282,8 @@ Un `docker compose up` levanta: `postgres` (con healthcheck), `identity`, `trips
 | `npm run audit` | `npm audit --audit-level=high` |
 | `npm run simular` | Simulador de choferes y pasajeros |
 | `npm run medir:solicitud` / `medir:carrera` | Mediciones con autocannon |
+
+`migrar` y `seed` de la raíz recorren los workspaces con `npm run <script> --workspaces --if-present`: cada servicio declara en su `package.json` los suyos (`node --env-file=../../.env scripts/migrar.js`), así que un servicio sin seed simplemente no lo define, y se puede migrar uno solo con `npm run migrar -w @rumbo/trips`. Si un servicio falla, el script termina con código distinto de 0 y `setup` se corta ahí.
 
 Todos los scripts son Node o npm puro (nada de bash), porque el equipo desarrolla en Windows. Los tests corren con `node --test --test-concurrency=1` porque comparten base. Los tests que usan la base migran solos su base `*_test` antes de empezar (el migrador es idempotente), así que `npm test` no depende de `npm run setup`.
 
