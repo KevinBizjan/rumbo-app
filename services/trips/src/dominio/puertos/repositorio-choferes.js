@@ -12,7 +12,8 @@
  *   Crea el chofer (habilitado y disponible en false) o actualiza solo nombre, patente y modelo. Nunca toca
  *   habilitado ni disponible, así guardar el perfil no pisa una habilitación concedida entre medio.
  * @property {(chofer: Chofer) => Promise<Chofer>} guardar
- *   Escribe habilitado, disponible y el perfil de un chofer que existe. Se usa tras bloquearPorId.
+ *   Escribe solo habilitado y disponible de un chofer que existe; el perfil lo escribe únicamente guardarPerfil.
+ *   Con columnas disjuntas, un escritor no puede pisar lo del otro. Se usa tras bloquearPorId.
  *   Si no existe lanza NO_ENCONTRADO.
  */
 

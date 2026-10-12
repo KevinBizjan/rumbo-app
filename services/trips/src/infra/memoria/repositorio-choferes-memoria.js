@@ -29,7 +29,7 @@ export function crearRepositorioChoferesMemoria(tablas = crearTablasMemoria()) {
     async guardar(chofer) {
       const existente = tablas.choferes.get(chofer.usuarioId);
       if (!existente) throw new NoEncontrado();
-      tablas.choferes.set(chofer.usuarioId, { ...structuredClone(chofer), creadoEn: existente.creadoEn });
+      tablas.choferes.set(chofer.usuarioId, { ...existente, habilitado: chofer.habilitado, disponible: chofer.disponible });
       return leer(chofer.usuarioId);
     },
   };

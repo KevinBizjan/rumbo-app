@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import { after, beforeEach, describe, test } from 'node:test';
-import { crearRepositorioChoferesMemoria } from '../../src/infra/memoria/repositorio-choferes-memoria.js';
+import { crearRepositorioViajesPg } from '../../src/infra/db/repositorio-viajes-pg.js';
+import { crearUowPg } from '../../src/infra/db/uow-pg.js';
 import { crearRepositorioViajesMemoria } from '../../src/infra/memoria/repositorio-viajes-memoria.js';
 import { crearTablasMemoria } from '../../src/infra/memoria/tablas-memoria.js';
 import { crearUowMemoria } from '../../src/infra/memoria/uow-memoria.js';
+import { baseLimpia, cerrarBase } from './base-pg.js';
 import { viajeDePrueba } from './datos.js';
 
 function contratoDeLaUnidadDeTrabajo(nombre, adaptador) {
@@ -74,7 +76,15 @@ function contratoDeLaUnidadDeTrabajo(nombre, adaptador) {
 contratoDeLaUnidadDeTrabajo('memoria', {
   async preparar() {
     const tablas = crearTablasMemoria();
-    return { uow: crearUowMemoria(tablas), viajes: crearRepositorioViajesMemoria(tablas), choferes: crearRepositorioChoferesMemoria(tablas) };
+    return { uow: crearUowMemoria(tablas), viajes: crearRepositorioViajesMemoria(tablas) };
   },
   async cerrar() {},
+});
+
+contratoDeLaUnidadDeTrabajo('pg', {
+  async preparar() {
+    const pool = await baseLimpia();
+    return { uow: crearUowPg(pool), viajes: crearRepositorioViajesPg(pool) };
+  },
+  cerrar: cerrarBase,
 });
