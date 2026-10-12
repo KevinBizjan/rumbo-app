@@ -76,7 +76,7 @@ Validación del registro: `email` con formato de email y hasta 254 caracteres (s
 | `POST /viajes/:id/aceptar` | chofer, `Idempotency-Key` | — | 200 viaje `asignado` · 403 `CHOFER_NO_HABILITADO` · 404 · 409 `VIAJE_NO_DISPONIBLE` / `OFERTA_INVALIDA` / `CHOFER_OCUPADO` |
 | `POST /viajes/:id/en-camino` | chofer asignado | — | 200 · 404 · 409 |
 | `POST /viajes/:id/iniciar` | chofer asignado | — | 200 · 404 · 409 |
-| `POST /viajes/:id/finalizar` | chofer asignado, `Idempotency-Key` | — | 200 viaje `finalizado` con `precioFinalCent` y cobro · 404 · 409 · 503 `SERVICIO_NO_DISPONIBLE` si la pasarela no respondió (el viaje sigue `en_curso`) |
+| `POST /viajes/:id/finalizar` | chofer asignado, `Idempotency-Key` | — | 200 viaje `finalizado` con `precioFinalCent` y `cobro` (ver abajo) · 404 · 409 · 503 `SERVICIO_NO_DISPONIBLE` si la pasarela no respondió (el viaje sigue `en_curso`) |
 | `GET /viajes/:id/seguimiento` | pasajero dueño, chofer asignado | — | 200 `{ estado, chofer: { id, nombre, patente, modelo, posicion: {lat,lng,actualizadoEn} \| null } }` mientras el viaje está activo · 404 (ajeno, o ya no activo) |
 | `GET /viajes/:id/eventos` | pasajero dueño, chofer asignado | — | Stream SSE (ver 4.5) · 404 |
 
@@ -96,12 +96,16 @@ Validación del registro: `email` con formato de email y hasta 254 caracteres (s
 
 El chofer que solo tiene una oferta ve el viaje con `origen`/`destino` y sin `pasajeroId`. El pasajero nunca ve `choferId` de un viaje que no es suyo.
 
+`POST /viajes/:id/finalizar` responde el viaje con un campo más, `cobro: { id, montoCent, estado: "aprobado" | "rechazado", referencia, creadoEn }`. Si `location` no devolvió el recorrido, `baseTarifaFinal` es `estimacion`, `distanciaRealM` es `null` y `precioFinalCent` es el precio estimado.
+
+Límites de los campos: `motivo` de 1 a 500 caracteres; `nombre` y `modelo` de 1 a 100; `patente` de 1 a 20; todos sin espacios en los extremos.
+
 ### 4.2 Choferes
 
 | Método y ruta | Rol | Body | Respuestas |
 |---|---|---|---|
-| `PUT /choferes/yo/perfil` | chofer | `{ nombre, patente, modelo }` | 200 chofer (`habilitado` sigue siendo el que otorgó el administrador; por defecto `false`) |
-| `PUT /choferes/yo/disponibilidad` | chofer | `{ disponible: boolean }` | 200 · 403 `CHOFER_NO_HABILITADO` si intenta ponerse disponible sin habilitación |
+| `PUT /choferes/yo/perfil` | chofer | `{ nombre, patente, modelo }` | 200 chofer `{ id, nombre, patente, modelo, habilitado, disponible }` (`habilitado` sigue siendo el que otorgó el administrador; por defecto `false`) |
+| `PUT /choferes/yo/disponibilidad` | chofer | `{ disponible: boolean }` | 200 chofer · 403 `CHOFER_NO_HABILITADO` si intenta ponerse disponible sin habilitación · 404 si todavía no cargó su perfil |
 | `GET /choferes/yo/ofertas` | chofer | — | 200 `{ items: [{ viajeId, origen, destino, precioEstimadoCent, venceEn }] }` solo ofertas `pendiente` y vigentes |
 | `GET /choferes` | administrador | `?habilitado` | 200 `{ items: [chofer] }` |
 | `PATCH /choferes/:id/habilitacion` | administrador | `{ habilitado: boolean }` | 200 chofer · 404 |

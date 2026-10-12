@@ -1,17 +1,60 @@
 import path from 'node:path';
 import { crearPool } from '@rumbo/shared/db.js';
+import { crearCambiarDisponibilidad } from './dominio/casos-de-uso/cambiar-disponibilidad.js';
+import { crearCancelarViaje } from './dominio/casos-de-uso/cancelar-viaje.js';
+import { crearEstimarViaje } from './dominio/casos-de-uso/estimar-viaje.js';
+import { crearFinalizarViaje } from './dominio/casos-de-uso/finalizar-viaje.js';
+import { crearGuardarPerfilChofer } from './dominio/casos-de-uso/guardar-perfil-chofer.js';
+import { crearIniciarViaje } from './dominio/casos-de-uso/iniciar-viaje.js';
+import { crearMarcarEnCamino } from './dominio/casos-de-uso/marcar-en-camino.js';
+import { crearObtenerViaje } from './dominio/casos-de-uso/obtener-viaje.js';
+import { crearSolicitarViaje } from './dominio/casos-de-uso/solicitar-viaje.js';
+import { crearRepositorioChoferesPg } from './infra/db/repositorio-choferes-pg.js';
+import { crearRepositorioOfertasPg } from './infra/db/repositorio-ofertas-pg.js';
+import { crearRepositorioParametrosPg } from './infra/db/repositorio-parametros-pg.js';
+import { crearRepositorioViajesPg } from './infra/db/repositorio-viajes-pg.js';
+import { crearRepositorioZonasPg } from './infra/db/repositorio-zonas-pg.js';
+import { crearUowPg } from './infra/db/uow-pg.js';
+import { crearCobroSimulado } from './infra/externos/cobro-simulado.js';
+import { crearEventosEmitter } from './infra/externos/eventos-emitter.js';
+import { crearNotificadorPg } from './infra/externos/notificador-pg.js';
+import { relojSistema } from './infra/externos/reloj-sistema.js';
+import { crearRutaHaversine } from './infra/externos/ruta-haversine.js';
 import { crearApp } from './infra/http/app.js';
+import { crearClienteUbicacionesMemoria } from './infra/memoria/cliente-ubicaciones-memoria.js';
 
 export const carpetaMigraciones = path.join(import.meta.dirname, 'infra', 'db', 'migraciones');
 
-export function componer({ config, logger }) {
+// `externos` permite a los tests reemplazar la pasarela, las ubicaciones o el notificador sin tocar el resto.
+export function componer({ config, logger, externos = {} }) {
   const pool = crearPool({ url: config.urlBase, logger });
-  const app = crearApp({
-    pool,
-    carpetaMigraciones,
-    origenesCors: config.origenesCors,
-    claveInterna: config.claveInterna,
-    logger,
-  });
+  const reloj = relojSistema;
+  const viajes = crearRepositorioViajesPg(pool);
+  const choferes = crearRepositorioChoferesPg(pool);
+  const ofertas = crearRepositorioOfertasPg(pool);
+  const parametros = crearRepositorioParametrosPg(pool);
+  const zonas = crearRepositorioZonasPg(pool);
+  const uow = crearUowPg(pool);
+  const ruta = crearRutaHaversine();
+  const pasarela = externos.pasarela ?? crearCobroSimulado({ demoraMs: config.cobroDemoraMs });
+  const notificador = externos.notificador ?? crearNotificadorPg({ pool, logger });
+  const eventos = crearEventosEmitter();
+  // Hasta que location tenga su cliente HTTP, finalizar no recibe recorrido y cobra la estimación.
+  const ubicaciones = externos.ubicaciones ?? crearClienteUbicacionesMemoria();
+
+  const estimarViaje = crearEstimarViaje({ zonas, parametros, ruta });
+  const casosDeUso = {
+    estimarViaje,
+    solicitarViaje: crearSolicitarViaje({ estimarViaje, viajes, reloj }),
+    obtenerViaje: crearObtenerViaje({ viajes, ofertas, reloj }),
+    cancelarViaje: crearCancelarViaje({ uow, notificador, eventos, reloj }),
+    marcarEnCamino: crearMarcarEnCamino({ uow, eventos, reloj }),
+    iniciarViaje: crearIniciarViaje({ uow, eventos, reloj }),
+    finalizarViaje: crearFinalizarViaje({ viajes, parametros, ubicaciones, pasarela, uow, eventos, reloj }),
+    guardarPerfilChofer: crearGuardarPerfilChofer({ choferes, reloj }),
+    cambiarDisponibilidad: crearCambiarDisponibilidad({ uow }),
+  };
+
+  const app = crearApp({ pool, carpetaMigraciones, casosDeUso, config, logger });
   return { app, alCerrar: () => pool.end() };
 }

@@ -104,8 +104,8 @@ precio        = max(minimaCent, baseCent + componenteKm + componenteMin)
 - `calcularTarifa(params, { distanciaM, duracionS })` es la única función. La estimación la llama con distancia y tiempo estimados; el cierre del viaje, con los reales.
 - Redondeo: `Math.round` sobre cada componente, documentado y con test.
 - Distancia 0: `calcularTarifa` devuelve la mínima. La **solicitud** rechaza origen igual a destino con `ORIGEN_IGUAL_DESTINO`.
-- Distancia máxima: `validarDistanciaMaxima(params, distanciaM)` se usa solo al solicitar. No se aplica al cierre para que un viaje real más largo no quede sin poder finalizar.
-- Al finalizar se guarda `distancia_real_m`, `duracion_real_s`, `precio_final_cent` y `base_tarifa_final`: `recorrido_real` (distancia sumada por `location`) o `estimacion` (si `location` no respondió). Así la diferencia entre estimado y final siempre tiene explicación.
+- Distancia máxima: `validarDistanciaMaxima(params, distanciaM)` se usa al estimar y al solicitar (la solicitud reutiliza la estimación). No se aplica al cierre para que un viaje real más largo no quede sin poder finalizar.
+- Al finalizar se guarda `distancia_real_m`, `duracion_real_s`, `precio_final_cent` y `base_tarifa_final`: `recorrido_real` (distancia sumada por `location`) o `estimacion` (si `location` no respondió). Así la diferencia entre estimado y final siempre tiene explicación. Con `estimacion` la distancia real no se conoce y `distancia_real_m` queda nulo; `duracion_real_s` sí se guarda, porque sale de `iniciado_en` y `finalizado_en`.
 
 **Cobro.** Al finalizar se llama a la pasarela y se guarda el cobro con el estado que devuelve, en la misma transacción que el cambio de estado. Si la pasarela no responde o falla, se deshace todo: el viaje sigue `en_curso`, se responde 503 y se registra (fallar cerrado). El reintento usa la misma `Idempotency-Key`.
 
@@ -113,7 +113,7 @@ precio        = max(minimaCent, baseCent + componenteKm + componenteMin)
 
 **Estimación de ruta** (adaptador simulado): distancia haversine × 1.3 (factor de circuito urbano), duración a 30 km/h.
 
-**Ventana de un viaje asignado**: `[inicio − margen, inicio + duracion_est + margen]`, con `margen = VENTANA_MARGEN_MIN`. `inicio` es `ahora` en un viaje inmediato y `programado_para` en uno programado.
+**Ventana de un viaje asignado**: `[inicio − margen, inicio + duracion_est + margen]`, con `margen = VENTANA_MARGEN_MIN`. `inicio` es `ahora` en un viaje inmediato y `programado_para` en uno programado. Las ventanas son intervalos `[inicio, fin)`: dos viajes contiguos (uno termina cuando el otro empieza) no se solapan, igual que el `tstzrange` de la base.
 
 **Oleadas de ofertas**: hasta `CANDIDATOS_MAX` ofertas por viaje (`orden` por cercanía). Oleada 1: las primeras `OLEADA_TAMANO`, `pendiente` con `vence_en = ahora + OFERTA_TTL_S`. Al vencer todas las `pendiente` de la oleada y quedar ofertas `en_espera`, se promueve la siguiente oleada. Sin `en_espera` restantes → `sin_choferes_disponibles`. Al aceptarse una oferta, las demás pasan a `cancelada`.
 
@@ -280,7 +280,7 @@ CREATE TABLE idempotencia (
 
 Valores iniciales de `parametros_tarifa` (seed): base 150000, por km 90000, por minuto 15000, mínima 200000, distancia máxima 50000 m (centavos; equivalen a $1500, $900/km, $150/min, $2000 mínima, 50 km).
 
-Zona inicial (seed, id fijo): `Resistencia`, centro `-27.4512, -58.9867`, radio 15000 m, activa.
+Zona inicial (seed, id fijo `00000000-0000-4000-8000-000000000101`): `Resistencia`, centro `-27.4512, -58.9867`, radio 15000 m, activa.
 
 `idempotencia` también existe en `identity_db` (registro de usuarios). El registro es público y no tiene usuario: usa como `usuario_id` el uuid nulo (`00000000-0000-0000-0000-000000000000`).
 
@@ -327,6 +327,6 @@ Usuarios (ids fijos, los mismos en `identity_db` y en `trips_db.choferes`):
 | `00000000-0000-4000-8000-000000000021` … `…0024` | `chofer1@rumbo.test` … `chofer4@rumbo.test` | chofer, habilitados | `Chofer-2026-Rumbo` |
 | `00000000-0000-4000-8000-000000000025` | `chofer5@rumbo.test` | chofer, **no** habilitado | `Chofer-2026-Rumbo` |
 
-Los ids son UUID v4 válidos (el `4` y el `8` marcan versión y variante) porque el token exige que `sub` sea uuid. El seed de cada servicio los inserta con `ON CONFLICT DO NOTHING`, así que correrlo dos veces no duplica nada.
+El seed de `trips` carga en `choferes` esos cinco ids (`…0021` a `…0025`) con `habilitado` en `true` salvo `chofer5` y `disponible` en `false`: cada chofer se declara disponible por la API. Los ids son UUID v4 válidos (el `4` y el `8` marcan versión y variante) porque el token exige que `sub` sea uuid. El seed de cada servicio los inserta con `ON CONFLICT DO NOTHING`, así que correrlo dos veces no duplica nada.
 
 Punto de referencia para las pruebas: centro de Resistencia, Chaco (`lat -27.4512, lng -58.9867`).

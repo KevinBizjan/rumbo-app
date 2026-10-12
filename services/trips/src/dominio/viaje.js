@@ -1,0 +1,107 @@
+import { randomUUID } from 'node:crypto';
+import { ChoferNoHabilitado, DatosInvalidos, TransicionInvalida } from './errores.js';
+import { calcularVentana } from './ventana.js';
+
+const DESDE = {
+  asignado: ['solicitado', 'programado'],
+  sin_choferes_disponibles: ['solicitado', 'programado'],
+  chofer_en_camino: ['asignado'],
+  en_curso: ['chofer_en_camino'],
+  finalizado: ['en_curso'],
+  cancelado_pasajero: ['programado', 'solicitado', 'asignado', 'chofer_en_camino'],
+  cancelado_chofer: ['asignado', 'chofer_en_camino'],
+  cancelado_operador: ['programado', 'solicitado', 'asignado', 'chofer_en_camino', 'en_curso'],
+};
+
+const CANCELACION_DE = {
+  pasajero: 'cancelado_pasajero',
+  chofer: 'cancelado_chofer',
+  operador: 'cancelado_operador',
+};
+
+export class Viaje {
+  constructor(datos) {
+    Object.assign(this, datos);
+  }
+
+  static solicitar({ pasajeroId, origen, destino, estimacion, ahora }) {
+    return new Viaje({
+      id: randomUUID(),
+      pasajeroId,
+      choferId: null,
+      estado: 'solicitado',
+      origen: { lat: origen.lat, lng: origen.lng },
+      destino: { lat: destino.lat, lng: destino.lng },
+      distanciaEstM: estimacion.distanciaM,
+      duracionEstS: estimacion.duracionS,
+      precioEstimadoCent: estimacion.precioEstimadoCent,
+      distanciaRealM: null,
+      duracionRealS: null,
+      precioFinalCent: null,
+      baseTarifaFinal: null,
+      programadoPara: null,
+      busquedaDesde: null,
+      busquedaIniciadaEn: null,
+      ventana: null,
+      canceladoPor: null,
+      motivoCancelacion: null,
+      creadoEn: ahora,
+      asignadoEn: null,
+      iniciadoEn: null,
+      finalizadoEn: null,
+      actualizadoEn: ahora,
+      version: 1,
+    });
+  }
+
+  esDelPasajero(usuarioId) {
+    return this.pasajeroId === usuarioId;
+  }
+
+  esDelChofer(usuarioId) {
+    return this.choferId !== null && this.choferId === usuarioId;
+  }
+
+  exigirTransicion(hacia) {
+    if (!DESDE[hacia].includes(this.estado)) throw new TransicionInvalida(this.estado, hacia);
+  }
+
+  asignar({ chofer, margenMin, ahora }) {
+    this.exigirTransicion('asignado');
+    if (!chofer.habilitado) throw new ChoferNoHabilitado();
+    this.#pasarA('asignado', ahora, {
+      choferId: chofer.usuarioId,
+      ventana: calcularVentana({ inicio: this.programadoPara ?? ahora, duracionEstS: this.duracionEstS, margenMin }),
+      asignadoEn: ahora,
+    });
+  }
+
+  marcarSinChoferes({ ahora }) {
+    this.#pasarA('sin_choferes_disponibles', ahora);
+  }
+
+  cancelar({ actor, motivo, ahora }) {
+    if (!Object.hasOwn(CANCELACION_DE, actor)) throw new DatosInvalidos('Ese actor no puede cancelar un viaje');
+    const motivoLimpio = motivo?.trim() || null;
+    if (actor !== 'pasajero' && !motivoLimpio) throw new DatosInvalidos('El motivo de la cancelación es obligatorio');
+    this.#pasarA(CANCELACION_DE[actor], ahora, { canceladoPor: actor, motivoCancelacion: motivoLimpio });
+  }
+
+  marcarEnCamino({ ahora }) {
+    this.#pasarA('chofer_en_camino', ahora);
+  }
+
+  iniciar({ ahora }) {
+    this.#pasarA('en_curso', ahora, { iniciadoEn: ahora });
+  }
+
+  finalizar({ distanciaRealM, duracionRealS, precioFinalCent, baseTarifaFinal, ahora }) {
+    this.#pasarA('finalizado', ahora, { distanciaRealM, duracionRealS, precioFinalCent, baseTarifaFinal, finalizadoEn: ahora });
+  }
+
+  // La transición se valida antes de tocar ningún campo: un rechazo no deja el viaje a medio cambiar.
+  #pasarA(hacia, ahora, cambios = {}) {
+    this.exigirTransicion(hacia);
+    Object.assign(this, cambios, { estado: hacia, actualizadoEn: ahora });
+  }
+}
