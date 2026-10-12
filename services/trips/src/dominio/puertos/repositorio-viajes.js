@@ -1,0 +1,30 @@
+/**
+ * @typedef {import('../viaje.js').Viaje} Viaje
+ *
+ * @typedef {object} Cobro
+ * @property {string} id  uuid
+ * @property {string} viajeId
+ * @property {number} montoCent  entero
+ * @property {'aprobado' | 'rechazado'} estado
+ * @property {string} referencia
+ * @property {Date} creadoEn
+ */
+
+/**
+ * Persistencia de los viajes y de su cobro (uno por viaje).
+ * @typedef {object} RepositorioViajes
+ * @property {(viaje: Viaje) => Promise<Viaje>} crear
+ *   Inserta el viaje y devuelve lo guardado. Si el chofer ya tiene un viaje activo o una ventana
+ *   solapada lanza ErrorDeDominio con codigo CHOFER_OCUPADO.
+ * @property {(id: string) => Promise<Viaje | null>} buscarPorId  Lectura sin bloqueo.
+ * @property {(id: string) => Promise<Viaje | null>} bloquearPorId
+ *   Dentro de una UnidadDeTrabajo retiene la fila hasta que termina la transacción (SELECT ... FOR UPDATE).
+ * @property {(viaje: Viaje) => Promise<Viaje>} guardar
+ *   Actualiza el viaje solo si su `version` sigue siendo la guardada, la incrementa y devuelve lo guardado.
+ *   Si el viaje cambió o no existe lanza VIAJE_NO_DISPONIBLE; si el chofer queda con dos viajes activos o
+ *   con ventanas solapadas, CHOFER_OCUPADO.
+ * @property {(cobro: Cobro) => Promise<void>} registrarCobro  Falla si el viaje ya tiene un cobro.
+ * @property {(viajeId: string) => Promise<Cobro | null>} buscarCobro
+ */
+
+export {};
