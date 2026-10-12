@@ -1,0 +1,79 @@
+import { crearEstimarViaje } from '../../src/dominio/casos-de-uso/estimar-viaje.js';
+import { crearObtenerViaje } from '../../src/dominio/casos-de-uso/obtener-viaje.js';
+import { crearSolicitarViaje } from '../../src/dominio/casos-de-uso/solicitar-viaje.js';
+import { Viaje } from '../../src/dominio/viaje.js';
+import { crearClienteUbicacionesMemoria } from '../../src/infra/memoria/cliente-ubicaciones-memoria.js';
+import { crearCobroMemoria } from '../../src/infra/memoria/cobro-memoria.js';
+import { crearEventosMemoria } from '../../src/infra/memoria/eventos-memoria.js';
+import { crearNotificadorMemoria } from '../../src/infra/memoria/notificador-memoria.js';
+import { crearRelojManual } from '../../src/infra/memoria/reloj-manual.js';
+import { crearRepositorioChoferesMemoria } from '../../src/infra/memoria/repositorio-choferes-memoria.js';
+import { crearRepositorioOfertasMemoria } from '../../src/infra/memoria/repositorio-ofertas-memoria.js';
+import { crearRepositorioParametrosMemoria } from '../../src/infra/memoria/repositorio-parametros-memoria.js';
+import { crearRepositorioViajesMemoria } from '../../src/infra/memoria/repositorio-viajes-memoria.js';
+import { crearRepositorioZonasMemoria } from '../../src/infra/memoria/repositorio-zonas-memoria.js';
+import { crearRutaFija } from '../../src/infra/memoria/ruta-fija.js';
+import { crearTablasMemoria } from '../../src/infra/memoria/tablas-memoria.js';
+import { crearUowMemoria } from '../../src/infra/memoria/uow-memoria.js';
+
+export const AHORA = new Date('2026-10-01T12:00:00.000Z');
+export const MARGEN_MIN = 10;
+export const TARIFA = { baseCent: 150000, porKmCent: 90000, porMinCent: 15000, minimaCent: 200000, distanciaMaxM: 50000 };
+export const CENTRO = { lat: -27.4512, lng: -58.9867 };
+export const CERCA = { lat: -27.4612, lng: -58.9767 };
+export const LEJOS = { lat: -26.0, lng: -58.9867 };
+export const ZONA = { id: 'zona-resistencia', nombre: 'Resistencia', centro: CENTRO, radioM: 15000, activa: true };
+export const PASAJERO = { id: 'pasajero-1', rol: 'pasajero' };
+export const OTRO_PASAJERO = { id: 'pasajero-2', rol: 'pasajero' };
+export const CHOFER = { id: 'chofer-1', rol: 'chofer' };
+export const OTRO_CHOFER = { id: 'chofer-2', rol: 'chofer' };
+export const OPERADOR = { id: 'operador-1', rol: 'operador' };
+export const ADMINISTRADOR = { id: 'admin-1', rol: 'administrador' };
+
+export function prepararDominio({ ruta = crearRutaFija(), zonas = [ZONA], tarifa = TARIFA } = {}) {
+  const tablas = crearTablasMemoria();
+  const viajes = crearRepositorioViajesMemoria(tablas);
+  const choferes = crearRepositorioChoferesMemoria(tablas);
+  const ofertas = crearRepositorioOfertasMemoria(tablas);
+  const repositorioZonas = crearRepositorioZonasMemoria(zonas);
+  const parametros = crearRepositorioParametrosMemoria(tarifa);
+  const uow = crearUowMemoria(tablas);
+  const reloj = crearRelojManual(AHORA);
+  const ubicaciones = crearClienteUbicacionesMemoria();
+  const pasarela = crearCobroMemoria();
+  const notificador = crearNotificadorMemoria();
+  const eventos = crearEventosMemoria();
+  const estimarViaje = crearEstimarViaje({ zonas: repositorioZonas, parametros, ruta });
+
+  return {
+    tablas, viajes, choferes, ofertas, zonas: repositorioZonas, parametros, uow, reloj, ubicaciones, pasarela, notificador, eventos,
+    estimarViaje,
+    solicitarViaje: crearSolicitarViaje({ estimarViaje, viajes, reloj }),
+    obtenerViaje: crearObtenerViaje({ viajes, ofertas, reloj }),
+  };
+}
+
+export async function sembrarChofer({ choferes, reloj }, { id = CHOFER.id, habilitado = true } = {}) {
+  const perfil = await choferes.guardarPerfil({ usuarioId: id, nombre: 'Ana', patente: 'AB123CD', modelo: 'Etios', ahora: reloj.ahora() });
+  if (!habilitado) return perfil;
+  perfil.habilitado = true;
+  return choferes.guardar(perfil);
+}
+
+const AVANCES = ['asignado', 'chofer_en_camino', 'en_curso'];
+
+export async function sembrarViaje(dominio, { pasajeroId = PASAJERO.id, choferId = CHOFER.id, estado = 'solicitado' } = {}) {
+  const ahora = dominio.reloj.ahora();
+  const viaje = Viaje.solicitar({
+    pasajeroId,
+    origen: CENTRO,
+    destino: CERCA,
+    estimacion: { distanciaM: 1800, duracionS: 216, precioEstimadoCent: 366000 },
+    ahora,
+  });
+  const hasta = AVANCES.indexOf(estado);
+  if (hasta >= 0) viaje.asignar({ chofer: { usuarioId: choferId, habilitado: true }, margenMin: MARGEN_MIN, ahora });
+  if (hasta >= 1) viaje.marcarEnCamino({ ahora });
+  if (hasta >= 2) viaje.iniciar({ ahora });
+  return dominio.viajes.crear(viaje);
+}
