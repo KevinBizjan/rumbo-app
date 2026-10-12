@@ -1,5 +1,6 @@
 import { crearCancelarViaje } from '../../src/dominio/casos-de-uso/cancelar-viaje.js';
 import { crearEstimarViaje } from '../../src/dominio/casos-de-uso/estimar-viaje.js';
+import { crearFinalizarViaje } from '../../src/dominio/casos-de-uso/finalizar-viaje.js';
 import { crearIniciarViaje } from '../../src/dominio/casos-de-uso/iniciar-viaje.js';
 import { crearMarcarEnCamino } from '../../src/dominio/casos-de-uso/marcar-en-camino.js';
 import { crearObtenerViaje } from '../../src/dominio/casos-de-uso/obtener-viaje.js';
@@ -56,6 +57,7 @@ export function prepararDominio({ ruta = crearRutaFija(), zonas = [ZONA], tarifa
     cancelarViaje: crearCancelarViaje({ uow, notificador, eventos, reloj }),
     marcarEnCamino: crearMarcarEnCamino({ uow, eventos, reloj }),
     iniciarViaje: crearIniciarViaje({ uow, eventos, reloj }),
+    finalizarViaje: crearFinalizarViaje({ viajes, parametros, ubicaciones, pasarela, uow, eventos, reloj }),
   };
 }
 
