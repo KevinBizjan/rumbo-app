@@ -9,6 +9,8 @@ export const esquemaConfig = z
     JWT_SECRET: z.string().min(32),
     TRIPS_PORT: z.coerce.number().int().min(1).max(65535),
     TRIPS_DATABASE_URL: z.url(),
+    UBICACIONES_URL: z.url(),
+    UBICACIONES_TIMEOUT_MS: z.coerce.number().int().positive(),
     COBRO_DEMORA_MS: z.coerce.number().int().min(0),
   })
   .transform((variables) => ({
@@ -19,5 +21,7 @@ export const esquemaConfig = z
     secretoJwt: variables.JWT_SECRET,
     puerto: variables.TRIPS_PORT,
     urlBase: variables.TRIPS_DATABASE_URL,
+    urlUbicaciones: variables.UBICACIONES_URL,
+    timeoutUbicacionesMs: variables.UBICACIONES_TIMEOUT_MS,
     cobroDemoraMs: variables.COBRO_DEMORA_MS,
   }));

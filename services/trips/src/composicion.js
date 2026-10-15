@@ -15,13 +15,13 @@ import { crearRepositorioParametrosPg } from './infra/db/repositorio-parametros-
 import { crearRepositorioViajesPg } from './infra/db/repositorio-viajes-pg.js';
 import { crearRepositorioZonasPg } from './infra/db/repositorio-zonas-pg.js';
 import { crearUowPg } from './infra/db/uow-pg.js';
+import { crearClienteUbicacionesHttp } from './infra/externos/cliente-ubicaciones-http.js';
 import { crearCobroSimulado } from './infra/externos/cobro-simulado.js';
 import { crearEventosEmitter } from './infra/externos/eventos-emitter.js';
 import { crearNotificadorPg } from './infra/externos/notificador-pg.js';
 import { relojSistema } from './infra/externos/reloj-sistema.js';
 import { crearRutaHaversine } from './infra/externos/ruta-haversine.js';
 import { crearApp } from './infra/http/app.js';
-import { crearClienteUbicacionesMemoria } from './infra/memoria/cliente-ubicaciones-memoria.js';
 
 export const carpetaMigraciones = path.join(import.meta.dirname, 'infra', 'db', 'migraciones');
 
@@ -39,8 +39,12 @@ export function componer({ config, logger, externos = {} }) {
   const pasarela = externos.pasarela ?? crearCobroSimulado({ demoraMs: config.cobroDemoraMs });
   const notificador = externos.notificador ?? crearNotificadorPg({ pool, logger });
   const eventos = crearEventosEmitter();
-  // Hasta que location tenga su cliente HTTP, finalizar no recibe recorrido y cobra la estimación.
-  const ubicaciones = externos.ubicaciones ?? crearClienteUbicacionesMemoria();
+  const ubicaciones = externos.ubicaciones ?? crearClienteUbicacionesHttp({
+    urlBase: config.urlUbicaciones,
+    claveInterna: config.claveInterna,
+    timeoutMs: config.timeoutUbicacionesMs,
+    logger,
+  });
 
   const estimarViaje = crearEstimarViaje({ zonas, parametros, ruta });
   const casosDeUso = {

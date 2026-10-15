@@ -125,10 +125,10 @@ Nunca puede quedar un viaje asignado sin pasajero ni un chofer bloqueado sin via
 
 ## 5. Política de retención de ubicaciones
 
-- Se guarda en historial como máximo un punto cada `HISTORIAL_MIN_INTERVALO_S` (5 s) por chofer, aunque el chofer envíe cada 2 s. Reduce el volumen cerca de un 60 %.
-- El historial se purga pasados `HISTORIAL_RETENCION_DIAS` (7) días con un job diario.
+- Se guarda en historial como máximo un punto cada `HISTORIAL_MIN_INTERVALO_S` (5 s) por chofer, aunque el chofer envíe cada 2 s. Reduce el volumen cerca de un 60 %. Con envíos cada 2 s, el primero que cumple los 5 s es el tercero: un punto cada 6 s. El instante del último punto guardado se recuerda en memoria del proceso; tras un reinicio, el primer pedido de cada chofer entra siempre.
+- El historial se purga pasados `HISTORIAL_RETENCION_DIAS` (7) días con un job que corre una vez cada 24 h desde que arranca el servicio. El temporizador se reinicia con el proceso: un servicio que se reinicia con más frecuencia que eso no purga.
 - La distancia real de cada viaje se calcula y se guarda en el propio viaje al finalizar, así el viaje sigue explicándose después de la purga.
-- `ultima_ubicacion` tiene una fila por chofer (upsert); una posición más vieja que `UBICACION_TTL_S` se considera vencida y el chofer no aparece como candidato.
+- `ultima_ubicacion` tiene una fila por chofer (upsert); una posición más vieja que `UBICACION_TTL_S` se considera vencida y el chofer no aparece como candidato. Un registro con un instante anterior al ya guardado no reemplaza la última posición.
 
 ## 6. Esquema SQL
 
