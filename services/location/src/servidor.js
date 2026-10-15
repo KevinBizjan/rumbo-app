@@ -6,6 +6,7 @@ import { esquemaConfig } from './config.js';
 
 const config = cargarConfig(esquemaConfig, process.env);
 const logger = crearLogger({ nivel: config.nivelLog });
-const { app, alCerrar } = componer({ config, logger });
+const { app, purga, alCerrar } = componer({ config, logger });
 const servidor = crearServidor({ app, puerto: config.puerto, alCerrar, timeoutMs: config.timeoutApagadoMs, logger });
 await servidor.iniciar();
+purga.iniciar();
