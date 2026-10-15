@@ -15,9 +15,7 @@ export function crearPurgaDiaria({ purgar, logger, intervaloMs = UN_DIA_MS }) {
   return {
     ejecutar,
 
-    // Purga al arrancar: un servicio que se reinicia cada menos de un día nunca llegaría al primer intervalo.
     iniciar() {
-      ejecutar();
       temporizador = setInterval(ejecutar, intervaloMs);
     },
 

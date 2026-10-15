@@ -17,20 +17,21 @@ function armar({ purgar }) {
 
 const dejarCorrer = () => new Promise((resolve) => setImmediate(resolve));
 
-test('purga al iniciar y después una vez por día, y deja de hacerlo al detenerse', async () => {
+test('purga una vez por día desde que arranca y deja de hacerlo al detenerse', async () => {
   mock.timers.enable({ apis: ['setInterval'] });
   let corridas = 0;
   const { purga, lineas } = armar({ purgar: async () => ++corridas });
 
   purga.iniciar();
-  await dejarCorrer();
-  assert.equal(corridas, 1);
-
   mock.timers.tick(UN_DIA_MS - 1);
   await dejarCorrer();
-  assert.equal(corridas, 1);
+  assert.equal(corridas, 0);
 
   mock.timers.tick(1);
+  await dejarCorrer();
+  assert.equal(corridas, 1);
+
+  mock.timers.tick(UN_DIA_MS);
   await dejarCorrer();
   assert.equal(corridas, 2);
   assert.deepEqual(lineas.map((linea) => linea.eliminados), [1, 2]);
@@ -53,6 +54,7 @@ test('si la purga falla lo registra y sigue con el ciclo siguiente', async () =>
   });
 
   purga.iniciar();
+  mock.timers.tick(UN_DIA_MS);
   await dejarCorrer();
   mock.timers.tick(UN_DIA_MS);
   await dejarCorrer();
