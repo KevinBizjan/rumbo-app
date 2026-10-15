@@ -158,12 +158,20 @@ data: {"lat":-27.451,"lng":-58.986,"actualizadoEn":"…"}
 
 | Método y ruta | Acceso | Body / query | Respuestas |
 |---|---|---|---|
-| `POST /ubicaciones` | chofer, rate limit por usuario (≥ 60/min) | `{ lat, lng }` | 202 (sin cuerpo). El `choferId` sale siempre del token |
-| `GET /interno/candidatos` | `X-Internal-Key` | `?lat&lng&radioM&limite` | 200 `{ candidatos: [{ choferId, distanciaM }] }` ordenados por distancia, solo posiciones vigentes |
-| `GET /interno/choferes/:id/posicion` | `X-Internal-Key` | — | 200 `{ lat, lng, actualizadoEn }` · 404 |
-| `GET /interno/recorrido` | `X-Internal-Key` | `?choferId&desde&hasta` (ISO) | 200 `{ distanciaM, puntos }` |
+| `POST /ubicaciones` | chofer, rate limit por usuario (60/min) | `{ lat, lng }` | 202 (sin cuerpo). El `choferId` sale siempre del token · 400 · 401 · 403 · 413 · 429 |
+| `GET /interno/candidatos` | `X-Internal-Key` | `?lat&lng&radioM&limite` | 200 `{ candidatos: [{ choferId, distanciaM }] }` ordenados por distancia, solo posiciones vigentes · 400 · 401 |
+| `GET /interno/choferes/:id/posicion` | `X-Internal-Key` | — | 200 `{ lat, lng, actualizadoEn }` · 400 · 401 · 404 (sin posición o vencida) |
+| `GET /interno/recorrido` | `X-Internal-Key` | `?choferId&desde&hasta` (ISO) | 200 `{ distanciaM, puntos }` · 400 · 401 |
 
-Las rutas `/interno/*` no se usan desde el front. `trips` las llama con timeout `UBICACIONES_TIMEOUT_MS`.
+Detalle de lo que valida y devuelve:
+
+- **Ubicación**: `lat` entre −90 y 90, `lng` entre −180 y 180, números JSON. Cualquier otro campo (por ejemplo `choferId`) responde 400. El límite es de 60 pedidos por minuto **por chofer** (el publicador envía cada 2 s, unos 30 por minuto); el pedido 61 responde 429 con `Retry-After`.
+- **Candidatos**: `lat` y `lng` como arriba, `radioM` entero de 1 a 50000 y `limite` entero de 1 a 100, los cuatro obligatorios. `distanciaM` es un entero en metros; se ordena de menor a mayor y, a igual distancia, por `choferId`. Una posición es vigente hasta `UBICACION_TTL_S` segundos después de registrada; más vieja no aparece.
+- **Posición**: `actualizadoEn` es el instante en que `location` recibió la posición (ISO 8601, UTC).
+- **Recorrido**: `desde` y `hasta` en ISO 8601 UTC (`2026-10-15T12:00:00.000Z`), con `desde` ≤ `hasta`, ambos extremos incluidos. `puntos` es una lista cronológica de `{ lat, lng, registradoEn }` del historial (un punto cada `HISTORIAL_MIN_INTERVALO_S` como mínimo) y `distanciaM` es la suma, en metros enteros, de los tramos entre puntos consecutivos. Sin puntos en el intervalo responde 200 `{ distanciaM: 0, puntos: [] }`.
+- **Rutas internas**: sin `X-Internal-Key` o con otra clave responden 401 `NO_AUTENTICADO`, también las que no existen bajo `/interno/`.
+
+Las rutas `/interno/*` no se usan desde el front. `trips` las llama con timeout `UBICACIONES_TIMEOUT_MS` y, si `location` no responde, trata la respuesta como "sin datos" (ver `docs/arquitectura.md` sección 10).
 
 ## 6. Cabeceras y CORS
 
