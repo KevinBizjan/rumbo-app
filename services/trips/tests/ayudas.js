@@ -10,6 +10,7 @@ import { crearRepositorioChoferesPg } from '../src/infra/db/repositorio-choferes
 import { crearRepositorioParametrosPg } from '../src/infra/db/repositorio-parametros-pg.js';
 import { crearRepositorioViajesPg } from '../src/infra/db/repositorio-viajes-pg.js';
 import { crearRepositorioZonasPg } from '../src/infra/db/repositorio-zonas-pg.js';
+import { crearClienteUbicacionesMemoria } from '../src/infra/memoria/cliente-ubicaciones-memoria.js';
 
 export const CENTRO = { lat: -27.4512, lng: -58.9867 };
 export const CERCA = { lat: -27.4612, lng: -58.9767 };
@@ -51,7 +52,12 @@ export async function levantarTrips({ externos = {}, variables = {} } = {}) {
   const base = await prepararBaseDeTest(config.urlBase, carpetaMigraciones);
   const lineasDeLog = [];
   const logger = crearLogger({ nivel: 'debug', escribir: (linea) => lineasDeLog.push(linea) });
-  const { app, alCerrar } = componer({ config, logger, externos });
+  // Por defecto las ubicaciones son un falso: los tests de trips no dependen de que location esté corriendo.
+  const { app, alCerrar } = componer({
+    config,
+    logger,
+    externos: { ubicaciones: crearClienteUbicacionesMemoria(), ...externos },
+  });
   const servidor = app.listen(0);
   await once(servidor, 'listening');
 
