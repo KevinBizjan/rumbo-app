@@ -18,7 +18,8 @@ Lo único que ocurre en clase y no se prepara como desarrollo es **ejecutar el a
    - `JWT_SECRET`, `INTERNAL_API_KEY` y `POSTGRES_PASSWORD` generados para el entorno, distintos de los de `.env.example`.
    - `NODE_ENV=production`, `BLOQUEO_VIAJES=on`, `UBICACIONES_MODO=optimizado`, `COBRO_DEMORA_MS=0`.
    - `CORS_ORIGENES` con el origen publicado del front (`http://<host>:8080`).
-3. **Exposición (Kevin).** Desde otra máquina de la red solo responden 3001, 3002, 3003 y 8080. Se verifica que 5432 no es accesible y que `/metricas` e `/interno/*` responden 401 sin clave.
+   - Las credenciales de Grafana Cloud (`OTEL_*`, con `OTEL_SDK_DISABLED=false`), para tener tablero y trazas durante el ataque.
+3. **Exposición (Kevin).** Desde otra máquina de la red solo responden 3001, 3002, 3003 y 8080. Se verifica que 5432 y 6379 (Redis) no son accesibles y que `/metricas` e `/interno/*` responden 401 sin clave.
 4. **Congelado (Kevin).** Tag `congelado` sobre el commit desplegado. Durante la semana 11 no se despliega nada. Los arreglos se preparan en ramas `fix/ataque-b-NN` sin desplegar; la única excepción es una caída que impida atacar, y se avisa al grupo 1 y a la cátedra.
 5. **Publicación (Kevin).** Completar `docs/entorno-ataque.md` (URLs, usuarios de prueba, commit congelado, contacto) y entregarlo junto con `docs/api.md` al grupo 1 y a la cátedra por el canal que indique la cátedra. No se entrega nada más de `docs/`: el ataque es de caja negra.
 6. **Recuperación probada (Diego).** Antes de congelar se ejecuta una vez: `docker compose down -v`, `docker compose up -d --build`, `npm run setup`, y se verifica que el entorno vuelve al estado inicial. Si hay que usarlo durante el ataque, se avisa al grupo 1 y a la cátedra y se anota en `docs/ataque.md` (incidentes del entorno).

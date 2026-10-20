@@ -10,7 +10,7 @@ Proyecto: **Rumbo**, plataforma de viajes. TFI de Programación IV (UTN FRRe), g
 
 ## 2. Stack fijo (no proponer alternativas)
 
-Node.js 22, **JavaScript ESM** (`"type": "module"`, imports con extensión `.js`), Express 5, PostgreSQL con `pg` y SQL directo, zod, jose, argon2, helmet, cors, express-rate-limit, `node:test`. Sin TypeScript, sin ORM, sin NestJS, sin otras librerías sin acordarlo con el equipo. Un `package-lock.json` versionado; `engines.node` declarado.
+Node.js 22, **JavaScript ESM** (`"type": "module"`, imports con extensión `.js`), Express 5, PostgreSQL con `pg` y SQL directo, zod, jose, argon2, helmet, cors, express-rate-limit, `node:test`. Más lo que pidió el otro profesor en K4: `pino`, OpenTelemetry (SDK y exportadores OTLP) y el cliente de Redis. Sin TypeScript, sin ORM, sin NestJS, sin otras librerías sin acordarlo con el equipo. Un `package-lock.json` versionado; `engines.node` declarado.
 
 ## 3. Arquitectura hexagonal (obligatoria, se verifica con lint y tests)
 
