@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ADMINISTRADOR, CHOFER, OPERADOR, OTRO_CHOFER, OTRO_PASAJERO, PASAJERO, prepararDominio, sembrarViaje } from './preparar.js';
+import { crearCancelarViaje } from '../../src/dominio/casos-de-uso/cancelar-viaje.js';
+import {
+  ADMINISTRADOR, CHOFER, OPERADOR, OTRO_CHOFER, OTRO_PASAJERO, PASAJERO, prepararDominio, sembrarCandidato, sembrarOferta, sembrarViaje,
+} from './preparar.js';
 
 test('el pasajero dueño cancela un viaje solicitado y no necesita motivo', async () => {
   const dominio = prepararDominio();
@@ -137,4 +140,64 @@ test('publica un evento de estado con el snapshot del viaje cancelado', async ()
       },
     },
   }]);
+});
+
+test('cancelar un viaje en búsqueda cancela sus ofertas pendientes y en espera', async () => {
+  const dominio = prepararDominio();
+  const viaje = await sembrarViaje(dominio);
+  await sembrarCandidato(dominio, 'c1');
+  await sembrarCandidato(dominio, 'c2');
+  await sembrarOferta(dominio, viaje, 'c1');
+  await sembrarOferta(dominio, viaje, 'c2', { estado: 'en_espera', oleada: 2, orden: 2, venceEn: null });
+
+  await dominio.cancelarViaje({ usuario: PASAJERO, viajeId: viaje.id });
+
+  const ofertas = await dominio.ofertas.listarDelViaje(viaje.id);
+  assert.deepEqual(ofertas.map((oferta) => oferta.estado), ['cancelada', 'cancelada']);
+  assert.deepEqual(await dominio.listarOfertasDelChofer({ usuario: { id: 'c1', rol: 'chofer' } }), []);
+});
+
+test('cancelar no revive ni pisa las ofertas que ya estaban resueltas', async () => {
+  const dominio = prepararDominio();
+  const viaje = await sembrarViaje(dominio);
+  await sembrarCandidato(dominio, 'c1');
+  await sembrarCandidato(dominio, 'c2');
+  await sembrarOferta(dominio, viaje, 'c1', { estado: 'vencida' });
+  await sembrarOferta(dominio, viaje, 'c2', { orden: 2 });
+
+  await dominio.cancelarViaje({ usuario: PASAJERO, viajeId: viaje.id });
+
+  const ofertas = await dominio.ofertas.listarDelViaje(viaje.id);
+  assert.deepEqual(ofertas.map((oferta) => oferta.estado), ['vencida', 'cancelada']);
+});
+
+test('un rechazo de la cancelación no toca las ofertas', async () => {
+  const dominio = prepararDominio();
+  const viaje = await sembrarViaje(dominio);
+  await sembrarCandidato(dominio, 'c1');
+  await sembrarOferta(dominio, viaje, 'c1');
+
+  await assert.rejects(dominio.cancelarViaje({ usuario: OTRO_PASAJERO, viajeId: viaje.id }), { codigo: 'NO_ENCONTRADO' });
+  await assert.rejects(dominio.cancelarViaje({ usuario: OPERADOR, viajeId: viaje.id }), { codigo: 'VALIDACION_FALLIDA' });
+
+  const ofertas = await dominio.ofertas.listarDelViaje(viaje.id);
+  assert.deepEqual(ofertas.map((oferta) => oferta.estado), ['pendiente']);
+});
+
+test('bloquea solo el viaje: la cancelación nunca toma el bloqueo de un chofer', async () => {
+  const dominio = prepararDominio();
+  const viaje = await sembrarViaje(dominio, { estado: 'asignado' });
+  const bloqueos = [];
+  const uow = {
+    ejecutar: (trabajo) => dominio.uow.ejecutar((repositorios) => trabajo({
+      ...repositorios,
+      viajes: { ...repositorios.viajes, bloquearPorId: (id) => (bloqueos.push('viaje'), repositorios.viajes.bloquearPorId(id)) },
+      choferes: { ...repositorios.choferes, bloquearPorId: (id) => (bloqueos.push('chofer'), repositorios.choferes.bloquearPorId(id)) },
+    })),
+  };
+  const cancelarViaje = crearCancelarViaje({ uow, notificador: dominio.notificador, eventos: dominio.eventos, reloj: dominio.reloj });
+
+  await cancelarViaje({ usuario: PASAJERO, viajeId: viaje.id });
+
+  assert.deepEqual(bloqueos, ['viaje']);
 });

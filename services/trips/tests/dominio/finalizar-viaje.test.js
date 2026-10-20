@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { calcularTarifa } from '../../src/dominio/tarifa.js';
 import { crearRutaFija } from '../../src/infra/memoria/ruta-fija.js';
-import { CENTRO, CERCA, CHOFER, OPERADOR, OTRO_CHOFER, PASAJERO, prepararDominio, sembrarViaje, TARIFA } from './preparar.js';
+import {
+  CENTRO, CERCA, CHOFER, OPERADOR, OTRO_CHOFER, PASAJERO, prepararDominio, sembrarCandidato, sembrarViaje, TARIFA,
+} from './preparar.js';
 
 const DIEZ_MINUTOS_MS = 10 * 60 * 1000;
 
@@ -46,6 +48,7 @@ test('si location no respondió cobra el precio estimado y lo deja marcado como 
 test('la estimación y la tarifa final coinciden cuando el recorrido real es el estimado', async () => {
   const dominio = prepararDominio({ ruta: crearRutaFija({ distanciaM: 3000, duracionS: 600 }) });
   const estimacion = await dominio.estimarViaje({ origen: CENTRO, destino: CERCA });
+  await sembrarCandidato(dominio, CHOFER.id);
   const viaje = await dominio.solicitarViaje({ usuario: PASAJERO, origen: CENTRO, destino: CERCA });
   viaje.asignar({ chofer: { usuarioId: CHOFER.id, habilitado: true }, margenMin: 10, ahora: dominio.reloj.ahora() });
   viaje.marcarEnCamino({ ahora: dominio.reloj.ahora() });

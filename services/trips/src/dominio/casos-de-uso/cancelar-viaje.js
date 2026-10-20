@@ -9,11 +9,13 @@ const MENSAJES = {
 
 export function crearCancelarViaje({ uow, notificador, eventos, reloj }) {
   return async function cancelarViaje({ usuario, viajeId, motivo }) {
-    const viaje = await uow.ejecutar(async ({ viajes }) => {
+    const viaje = await uow.ejecutar(async ({ viajes, ofertas }) => {
       const actual = await viajes.bloquearPorId(viajeId);
       if (!actual || !puedeCancelar(usuario, actual)) throw new NoEncontrado();
       actual.cancelar({ actor: usuario.rol, motivo, ahora: reloj.ahora() });
-      return viajes.guardar(actual);
+      const cancelado = await viajes.guardar(actual);
+      await ofertas.cancelarAbiertas(viajeId);
+      return cancelado;
     });
     eventos.publicar(viaje.id, eventoDeEstado(viaje));
     await avisarALosDemas({ notificador, viaje, actor: usuario.rol });
