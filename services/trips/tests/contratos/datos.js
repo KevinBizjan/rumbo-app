@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { Oferta } from '../../src/dominio/oferta.js';
 import { Viaje } from '../../src/dominio/viaje.js';
 
 export const AHORA = new Date('2026-10-01T12:00:00.123Z');
@@ -28,4 +29,11 @@ export function viajeAsignado({ choferId, inicio, fin, programadoPara = null, es
 export async function crearChofer(choferes, usuarioId = randomUUID()) {
   await choferes.guardarPerfil({ usuarioId, nombre: 'Ana', patente: 'AB123CD', modelo: 'Etios', ahora: AHORA });
   return usuarioId;
+}
+
+export function ofertaDePrueba({ viajeId, choferId, ...cambios }) {
+  return new Oferta({
+    id: randomUUID(), viajeId, choferId, orden: 1, oleada: 1, estado: 'pendiente',
+    venceEn: new Date('2026-10-01T12:00:20.000Z'), creadoEn: AHORA, respondidaEn: null, ...cambios,
+  });
 }

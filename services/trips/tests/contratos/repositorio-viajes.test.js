@@ -2,12 +2,14 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, beforeEach, describe, test } from 'node:test';
 import { crearRepositorioChoferesPg } from '../../src/infra/db/repositorio-choferes-pg.js';
+import { crearRepositorioOfertasPg } from '../../src/infra/db/repositorio-ofertas-pg.js';
 import { crearRepositorioViajesPg } from '../../src/infra/db/repositorio-viajes-pg.js';
 import { crearRepositorioChoferesMemoria } from '../../src/infra/memoria/repositorio-choferes-memoria.js';
+import { crearRepositorioOfertasMemoria } from '../../src/infra/memoria/repositorio-ofertas-memoria.js';
 import { crearRepositorioViajesMemoria } from '../../src/infra/memoria/repositorio-viajes-memoria.js';
 import { crearTablasMemoria } from '../../src/infra/memoria/tablas-memoria.js';
 import { baseLimpia, cerrarBase } from './base-pg.js';
-import { AHORA, crearChofer, viajeAsignado, viajeDePrueba } from './datos.js';
+import { AHORA, crearChofer, ofertaDePrueba, viajeAsignado, viajeDePrueba } from './datos.js';
 
 const DIEZ = '2026-10-02T10:00:00.000Z';
 const ONCE = '2026-10-02T11:00:00.000Z';
@@ -18,8 +20,9 @@ function contratoDelRepositorioDeViajes(nombre, adaptador) {
   describe(`RepositorioViajes (${nombre})`, () => {
     let viajes;
     let choferes;
+    let ofertas;
     beforeEach(async () => {
-      ({ viajes, choferes } = await adaptador.preparar());
+      ({ viajes, choferes, ofertas } = await adaptador.preparar());
     });
     after(() => adaptador.cerrar());
 
@@ -160,6 +163,105 @@ function contratoDelRepositorioDeViajes(nombre, adaptador) {
       assert.equal((await viajes.buscarPorId(solicitado.id)).estado, 'solicitado');
     });
 
+    test('buscarChoferesOcupados devuelve a los choferes con un viaje activo ahora, sin importar la ventana', async () => {
+      const asignado = await crearChofer(choferes);
+      const enCamino = await crearChofer(choferes);
+      const enCurso = await crearChofer(choferes);
+      const libre = await crearChofer(choferes);
+      await viajes.crear(viajeAsignado({ choferId: asignado, inicio: DIEZ, fin: ONCE }));
+      await viajes.crear(viajeAsignado({ choferId: enCamino, inicio: DIEZ, fin: ONCE, estado: 'chofer_en_camino' }));
+      await viajes.crear(viajeAsignado({ choferId: enCurso, inicio: DIEZ, fin: ONCE, estado: 'en_curso' }));
+      const ventana = { inicio: new Date(TRECE), fin: new Date('2026-10-02T14:00:00.000Z') };
+
+      const ocupados = await viajes.buscarChoferesOcupados({ choferIds: [asignado, enCamino, enCurso, libre], ventana });
+
+      assert.deepEqual(ocupados.sort(), [asignado, enCamino, enCurso].sort());
+    });
+
+    test('buscarChoferesOcupados solo cuenta un programado asignado si su ventana se solapa; contiguo no', async () => {
+      const choferId = await crearChofer(choferes);
+      await viajes.crear(viajeAsignado({ choferId, inicio: DIEZ, fin: ONCE, programadoPara: new Date(DIEZ) }));
+      const consultar = (inicio, fin) => viajes.buscarChoferesOcupados({
+        choferIds: [choferId], ventana: { inicio: new Date(inicio), fin: new Date(fin) },
+      });
+
+      assert.deepEqual(await consultar(ONCE, DOCE), []);
+      assert.deepEqual(await consultar('2026-10-02T09:00:00.000Z', DIEZ), []);
+      assert.deepEqual(await consultar('2026-10-02T10:30:00.000Z', '2026-10-02T11:30:00.000Z'), [choferId]);
+    });
+
+    test('buscarChoferesOcupados no cuenta viajes terminados ni choferes que no se pidieron', async () => {
+      const terminado = await crearChofer(choferes);
+      const ajeno = await crearChofer(choferes);
+      const finalizado = await viajes.crear(viajeAsignado({ choferId: terminado, inicio: DIEZ, fin: ONCE, estado: 'en_curso' }));
+      finalizado.finalizar({ distanciaRealM: 1000, duracionRealS: 300, precioFinalCent: 250000, baseTarifaFinal: 'estimacion', ahora: AHORA });
+      await viajes.guardar(finalizado);
+      await viajes.crear(viajeDePrueba());
+      await viajes.crear(viajeAsignado({ choferId: ajeno, inicio: DIEZ, fin: ONCE, estado: 'en_curso' }));
+      const ventana = { inicio: new Date(DIEZ), fin: new Date(ONCE) };
+
+      assert.deepEqual(await viajes.buscarChoferesOcupados({ choferIds: [terminado], ventana }), []);
+      assert.deepEqual(await viajes.buscarChoferesOcupados({ choferIds: [], ventana }), []);
+    });
+
+    test('buscarChoferesOcupados no repite al chofer que cumple por dos viajes', async () => {
+      const choferId = await crearChofer(choferes);
+      await viajes.crear(viajeAsignado({ choferId, inicio: DIEZ, fin: ONCE, programadoPara: new Date(DIEZ) }));
+      await viajes.crear(viajeAsignado({ choferId, inicio: ONCE, fin: DOCE, programadoPara: new Date(ONCE) }));
+      const ventana = { inicio: new Date('2026-10-02T10:30:00.000Z'), fin: new Date('2026-10-02T11:30:00.000Z') };
+
+      assert.deepEqual(await viajes.buscarChoferesOcupados({ choferIds: [choferId], ventana }), [choferId]);
+    });
+
+    describe('bloquearConOfertasVencidas', () => {
+      const VENCE = new Date('2026-10-01T12:00:20.000Z');
+
+      async function viajeConOferta(estadoDeOferta, venceEn, cambiosDelViaje = {}) {
+        const choferId = await crearChofer(choferes);
+        const viaje = await viajes.crear(viajeDePrueba(cambiosDelViaje));
+        await ofertas.crear(ofertaDePrueba({ viajeId: viaje.id, choferId, estado: estadoDeOferta, venceEn }));
+        return viaje;
+      }
+
+      test('devuelve los viajes con una oferta pendiente vencida, ordenados por id', async () => {
+        const esperados = [];
+        for (let i = 0; i < 3; i++) esperados.push((await viajeConOferta('pendiente', VENCE)).id);
+
+        const bloqueados = await viajes.bloquearConOfertasVencidas({ ahora: VENCE, limite: 10 });
+
+        assert.deepEqual(bloqueados.map((viaje) => viaje.id), esperados.sort());
+        assert.ok(bloqueados.every((viaje) => viaje.estado === 'solicitado'));
+      });
+
+      test('el vencimiento es inclusivo: una oferta que vence justo ahora cuenta y una que vence después no', async () => {
+        const vencida = await viajeConOferta('pendiente', VENCE);
+        await viajeConOferta('pendiente', new Date(VENCE.getTime() + 1));
+
+        const bloqueados = await viajes.bloquearConOfertasVencidas({ ahora: VENCE, limite: 10 });
+
+        assert.deepEqual(bloqueados.map((viaje) => viaje.id), [vencida.id]);
+      });
+
+      test('ignora las ofertas que no están pendientes y los viajes que ya no buscan chofer', async () => {
+        await viajeConOferta('vencida', VENCE);
+        await viajeConOferta('en_espera', null);
+        await viajeConOferta('cancelada', VENCE);
+        await viajeConOferta('pendiente', VENCE, { estado: 'cancelado_pasajero', canceladoPor: 'pasajero' });
+
+        assert.deepEqual(await viajes.bloquearConOfertasVencidas({ ahora: VENCE, limite: 10 }), []);
+      });
+
+      test('devuelve cada viaje una vez aunque tenga varias ofertas vencidas y respeta el límite', async () => {
+        const viaje = await viajeConOferta('pendiente', VENCE);
+        await ofertas.crear(ofertaDePrueba({ viajeId: viaje.id, choferId: await crearChofer(choferes), orden: 2, venceEn: VENCE }));
+        await viajeConOferta('pendiente', VENCE);
+        await viajeConOferta('pendiente', VENCE);
+
+        assert.equal((await viajes.bloquearConOfertasVencidas({ ahora: VENCE, limite: 10 })).length, 3);
+        assert.equal((await viajes.bloquearConOfertasVencidas({ ahora: VENCE, limite: 2 })).length, 2);
+      });
+    });
+
     test('registra un cobro por viaje y lo devuelve', async () => {
       const viaje = await viajes.crear(viajeDePrueba());
       const cobro = { id: randomUUID(), viajeId: viaje.id, montoCent: 366000, estado: 'aprobado', referencia: 'ref-1', creadoEn: AHORA };
@@ -185,7 +287,11 @@ function contratoDelRepositorioDeViajes(nombre, adaptador) {
 contratoDelRepositorioDeViajes('memoria', {
   async preparar() {
     const tablas = crearTablasMemoria();
-    return { viajes: crearRepositorioViajesMemoria(tablas), choferes: crearRepositorioChoferesMemoria(tablas) };
+    return {
+      viajes: crearRepositorioViajesMemoria(tablas),
+      choferes: crearRepositorioChoferesMemoria(tablas),
+      ofertas: crearRepositorioOfertasMemoria(tablas),
+    };
   },
   async cerrar() {},
 });
@@ -193,7 +299,11 @@ contratoDelRepositorioDeViajes('memoria', {
 contratoDelRepositorioDeViajes('pg', {
   async preparar() {
     const pool = await baseLimpia();
-    return { viajes: crearRepositorioViajesPg(pool), choferes: crearRepositorioChoferesPg(pool) };
+    return {
+      viajes: crearRepositorioViajesPg(pool),
+      choferes: crearRepositorioChoferesPg(pool),
+      ofertas: crearRepositorioOfertasPg(pool),
+    };
   },
   cerrar: cerrarBase,
 });
