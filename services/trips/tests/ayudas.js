@@ -1,12 +1,14 @@
-import { createHmac } from 'node:crypto';
+import { createHmac, randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { cargarConfig } from '@rumbo/shared/config.js';
 import { prepararBaseDeTest } from '@rumbo/shared/db.js';
 import { crearLogger } from '@rumbo/shared/logger.js';
+import { Oferta } from '../src/dominio/oferta.js';
 import { Viaje } from '../src/dominio/viaje.js';
 import { carpetaMigraciones, componer } from '../src/composicion.js';
 import { esquemaConfig } from '../src/config.js';
 import { crearRepositorioChoferesPg } from '../src/infra/db/repositorio-choferes-pg.js';
+import { crearRepositorioOfertasPg } from '../src/infra/db/repositorio-ofertas-pg.js';
 import { crearRepositorioParametrosPg } from '../src/infra/db/repositorio-parametros-pg.js';
 import { crearRepositorioViajesPg } from '../src/infra/db/repositorio-viajes-pg.js';
 import { crearRepositorioZonasPg } from '../src/infra/db/repositorio-zonas-pg.js';
@@ -126,4 +128,25 @@ export async function sembrarViaje(base, { pasajeroId = USUARIOS.pasajeroA.id, c
   if (nivel >= 1) viaje.marcarEnCamino({ ahora });
   if (nivel >= 2) viaje.iniciar({ ahora });
   return crearRepositorioViajesPg(base).crear(viaje);
+}
+
+export function ubicarChofer(ubicaciones, choferId, distancia = 1) {
+  ubicaciones.fijarPosicion(choferId, { lat: CENTRO.lat + distancia * 0.001, lng: CENTRO.lng, actualizadoEn: new Date() });
+}
+
+export async function sembrarOferta(base, { viajeId, choferId, orden = 1, oleada = 1, estado = 'pendiente', venceEn } = {}) {
+  const ahora = new Date();
+  const oferta = new Oferta({
+    id: randomUUID(),
+    viajeId,
+    choferId,
+    orden,
+    oleada,
+    estado,
+    venceEn: venceEn === undefined ? new Date(ahora.getTime() + 60_000) : venceEn,
+    creadoEn: ahora,
+    respondidaEn: null,
+  });
+  await crearRepositorioOfertasPg(base).crear(oferta);
+  return oferta;
 }
