@@ -62,6 +62,10 @@ export class Viaje {
     return this.choferId !== null && this.choferId === usuarioId;
   }
 
+  estaBuscandoChofer() {
+    return this.estado === 'solicitado' || this.estado === 'programado';
+  }
+
   exigirTransicion(hacia) {
     if (!DESDE[hacia].includes(this.estado)) throw new TransicionInvalida(this.estado, hacia);
   }

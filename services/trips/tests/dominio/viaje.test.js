@@ -170,3 +170,9 @@ test('esDelPasajero y esDelChofer comparan contra los ids del viaje y un viaje s
   assert.equal(conChofer.esDelChofer('otro'), false);
   assert.equal(sinChofer.esDelChofer(null), false);
 });
+
+test('solo un viaje solicitado o programado está buscando chofer', () => {
+  for (const estado of ESTADOS) {
+    assert.equal(viajeEn(estado).estaBuscandoChofer(), ['solicitado', 'programado'].includes(estado), estado);
+  }
+});
