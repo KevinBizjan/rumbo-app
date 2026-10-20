@@ -4,7 +4,7 @@ import { validar } from '@rumbo/shared/seguridad.js';
 import {
   esquemaCancelacion, esquemaDisponibilidad, esquemaIdDeViaje, esquemaPerfil, esquemaViaje,
 } from './esquemas.js';
-import { representarChofer, representarCobro, representarViaje } from './representaciones.js';
+import { representarChofer, representarCobro, representarOferta, representarViaje } from './representaciones.js';
 
 export function crearRutas({ casosDeUso, config }) {
   const autenticado = autenticar({ secreto: config.secretoJwt });
@@ -46,6 +46,17 @@ export function crearRutas({ casosDeUso, config }) {
   );
 
   rutas.post(
+    '/viajes/:id/aceptar',
+    autenticado,
+    requerirRol('chofer'),
+    validar({ params: esquemaIdDeViaje }),
+    async (req, res) => {
+      const viaje = await casosDeUso.aceptarOferta({ usuario: req.usuario, viajeId: req.validado.params.id });
+      res.json(representarViaje(viaje));
+    },
+  );
+
+  rutas.post(
     '/viajes/:id/en-camino',
     autenticado,
     requerirRol('chofer'),
@@ -77,6 +88,11 @@ export function crearRutas({ casosDeUso, config }) {
       res.json({ ...representarViaje(viaje), cobro: representarCobro(cobro) });
     },
   );
+
+  rutas.get('/choferes/yo/ofertas', autenticado, requerirRol('chofer'), validar(), async (req, res) => {
+    const ofertas = await casosDeUso.listarOfertasDelChofer({ usuario: req.usuario });
+    res.json({ items: ofertas.map(representarOferta) });
+  });
 
   rutas.put('/choferes/yo/perfil', autenticado, requerirRol('chofer'), validar({ body: esquemaPerfil }), async (req, res) => {
     res.json(representarChofer(await casosDeUso.guardarPerfilChofer({ usuario: req.usuario, ...req.validado.body })));

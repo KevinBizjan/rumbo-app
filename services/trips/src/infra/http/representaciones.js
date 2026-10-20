@@ -25,6 +25,16 @@ export function representarViaje(viaje, { sinPasajero = false } = {}) {
   return representacion;
 }
 
+export function representarOferta({ oferta, viaje }) {
+  return {
+    viajeId: viaje.id,
+    origen: viaje.origen,
+    destino: viaje.destino,
+    precioEstimadoCent: viaje.precioEstimadoCent,
+    venceEn: oferta.venceEn,
+  };
+}
+
 export function representarCobro(cobro) {
   return {
     id: cobro.id,

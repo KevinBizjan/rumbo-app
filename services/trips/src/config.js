@@ -12,6 +12,13 @@ export const esquemaConfig = z
     UBICACIONES_URL: z.url(),
     UBICACIONES_TIMEOUT_MS: z.coerce.number().int().positive(),
     COBRO_DEMORA_MS: z.coerce.number().int().min(0),
+    OFERTA_TTL_S: z.coerce.number().int().positive(),
+    OLEADA_TAMANO: z.coerce.number().int().positive(),
+    CANDIDATOS_MAX: z.coerce.number().int().min(1).max(100),
+    RADIO_BUSQUEDA_M: z.coerce.number().int().min(1).max(50000),
+    VENTANA_MARGEN_MIN: z.coerce.number().int().min(0),
+    WORKER_INTERVALO_MS: z.coerce.number().int().positive(),
+    BLOQUEO_VIAJES: z.enum(['on', 'off']),
   })
   .transform((variables) => ({
     nivelLog: variables.LOG_LEVEL,
@@ -24,4 +31,11 @@ export const esquemaConfig = z
     urlUbicaciones: variables.UBICACIONES_URL,
     timeoutUbicacionesMs: variables.UBICACIONES_TIMEOUT_MS,
     cobroDemoraMs: variables.COBRO_DEMORA_MS,
+    ofertaTtlS: variables.OFERTA_TTL_S,
+    oleadaTamano: variables.OLEADA_TAMANO,
+    candidatosMax: variables.CANDIDATOS_MAX,
+    radioBusquedaM: variables.RADIO_BUSQUEDA_M,
+    margenVentanaMin: variables.VENTANA_MARGEN_MIN,
+    workerIntervaloMs: variables.WORKER_INTERVALO_MS,
+    bloqueoViajes: variables.BLOQUEO_VIAJES,
   }));
