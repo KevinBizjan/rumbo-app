@@ -9,6 +9,7 @@ import { crearIniciarViaje } from '../../src/dominio/casos-de-uso/iniciar-viaje.
 import { crearListarOfertasDelChofer } from '../../src/dominio/casos-de-uso/listar-ofertas-del-chofer.js';
 import { crearMarcarEnCamino } from '../../src/dominio/casos-de-uso/marcar-en-camino.js';
 import { crearObtenerViaje } from '../../src/dominio/casos-de-uso/obtener-viaje.js';
+import { crearProcesarOfertasVencidas } from '../../src/dominio/casos-de-uso/procesar-ofertas-vencidas.js';
 import { crearSolicitarViaje } from '../../src/dominio/casos-de-uso/solicitar-viaje.js';
 import { Oferta } from '../../src/dominio/oferta.js';
 import { Viaje } from '../../src/dominio/viaje.js';
@@ -64,6 +65,7 @@ export function prepararDominio({ ruta = crearRutaFija(), zonas = [ZONA], tarifa
     solicitarViaje: crearSolicitarViaje({ estimarViaje, iniciarBusqueda, uow, reloj }),
     aceptarOferta: crearAceptarOferta({ uow, notificador, eventos, reloj, margenMin: busqueda.margenMin }),
     listarOfertasDelChofer: crearListarOfertasDelChofer({ ofertas, viajes, reloj }),
+    procesarOfertasVencidas: crearProcesarOfertasVencidas({ uow, notificador, eventos, reloj, ofertaTtlS: busqueda.ofertaTtlS }),
     obtenerViaje: crearObtenerViaje({ viajes, ofertas, reloj }),
     cancelarViaje: crearCancelarViaje({ uow, notificador, eventos, reloj }),
     marcarEnCamino: crearMarcarEnCamino({ uow, eventos, reloj }),
