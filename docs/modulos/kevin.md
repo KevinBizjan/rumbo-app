@@ -108,7 +108,7 @@ Secuencia: **K1 → K2 → K3 → K4**. Cada módulo se le pasa completo a Claud
 
 ## K4 — Endurecimiento transversal y demos de bloques (semanas 8–9)
 
-**Objetivo.** Recorrer el bloque 5 de la cátedra punto por punto en los tres servicios, cerrar lo que falte y dejar escritas las demostraciones de los bloques 3 y 4. El despliegue del entorno de ataque es C1 (`docs/modulos/cierre.md`).
+**Objetivo.** Recorrer el bloque 5 de la cátedra punto por punto en los tres servicios, cerrar lo que falte y dejar escritas las demostraciones de los bloques 3 y 4. El despliegue del entorno de ataque es C1 (`docs/modulos/cierre.md`). Suma lo que pidió el otro profesor: observabilidad con OpenTelemetry, Redis y la demostración de un servicio caído (`docs/requisitos.md` 2.5). Si K3 termina antes, los puntos 7 y 8 se pueden empezar en la semana 7.
 
 **Depende de:** K1–K3, D2, S1.
 
@@ -128,16 +128,38 @@ Secuencia: **K1 → K2 → K3 → K4**. Cada módulo se le pasa completo a Claud
    - Error con correlación: `docker compose stop postgres`, pedir `GET /viajes` y ver el 500 genérico con `idCorrelacion`; buscar ese id en `docker compose logs trips` y ver la línea JSON con el detalle que el cliente no recibió.
 5. **Preparación del entorno de ataque (semana 9):** `docs/api.md` completo y verificado endpoint por endpoint contra el código, `docs/entorno-ataque.md` con los usuarios de prueba de cada rol, README con las credenciales. El despliegue, el congelamiento y la entrega al grupo 1 son C1.
 6. Revisar que `docs/ataque.md` tenga la estructura lista: la parte A se completa durante el ataque y la parte B en la semana 12 (C3).
+7. **Observabilidad con OpenTelemetry** (`packages/shared/src/observabilidad.js`, usado por los tres servicios). Métricas, trazas y logs quedan vinculados por `servicio`, tiempo y `trace_id`.
+   - **Arranque:** SDK de OpenTelemetry para Node con exportadores OTLP/HTTP, cargado con `--import` antes del código del servicio (con ESM, si no, no engancha Express ni `pg`; verificarlo en el primer commit). Variables `OTEL_SERVICE_NAME`, `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS` y `OTEL_SDK_DISABLED`. `.env.example` lleva `OTEL_SDK_DISABLED=true` y ninguna credencial: el clon limpio, `npm test` y el CI no dependen de Grafana ni de internet. El token real va solo en el `.env` de la máquina.
+   - **Métricas** (dentro de `crearRegistroDePedidos`, que ya mide la duración): `pedidos_http_total` (counter), `pedidos_http_duracion_ms` (histogram) y `errores_http_total` (counter de respuestas 5xx), con las etiquetas `servicio`, `metodo`, `ruta` (el patrón, no el id) y `estado`. Más memoria y CPU del proceso como gauges cada 15 s, que además hacen de latido: si dejan de llegar, el servicio está caído.
+   - **Trazas:** spans automáticos de HTTP, Express, `pg` y `fetch`. La traza de `POST /viajes` tiene que mostrar `trips → location` con el tiempo de cada tramo.
+   - **Logs:** `crearLogger` pasa a usar `pino` con la misma interfaz, los mismos campos (`tiempo`, `nivel`, `mensaje`, `idPedido`) y la misma redacción de `password`, `token` y `authorization`; agrega `servicio`, `trace_id` y `span_id`. Niveles: `debug` detalle, `info` evento de negocio, `warn` rechazo esperable o dependencia caída, `error` falla no prevista. Siguen saliendo por stdout (`docker compose logs`) y además llegan a Grafana.
+   - **Grafana Cloud (plan gratuito):** tablero "Rumbo" exportado en `docs/observabilidad/tablero.json` con, por servicio: pedidos por segundo, p95 y p99, tasa de errores (5xx sobre total), memoria y CPU, servicios activos y los logs `warn` y `error`. Una alerta de "sin datos" por servicio.
+   - **Tests** (`packages/shared/tests/`): el logger con `pino` conserva el formato y la redacción (los tests actuales siguen pasando); el middleware suma al counter y al histogram (lector de métricas en memoria).
+   - ADR 0012.
+8. **Healthcheck en compose:** cada servicio con `healthcheck` sobre `/health` (la imagen no trae `curl`: `node -e "fetch(...)"`), para que `docker compose ps` muestre quién está sano o caído. Memoria y CPU de cada contenedor se ven también con `docker stats`.
+9. **Redis (para mostrar):** servicio `redis:7-alpine` en compose con healthcheck, publicado solo en `127.0.0.1`, y `REDIS_URL` en `.env.example`. Se usa como caché de la tarifa y las zonas de `trips`, que se leen en cada estimación y cambian solo cuando el administrador las edita. Es un adaptador nuevo de los puertos `RepositorioParametros` y `RepositorioZonas` que envuelve al de pg (`services/trips/src/infra/redis/`), con TTL `CACHE_TTL_S`, borrado al guardar y contadores `cache_aciertos_total` y `cache_fallos_total`. Se elige en `composicion.js`. Si Redis no responde se lee de la base y se registra `warn`: es una caché, no decide seguridad ni cobro. Toca solo un archivo nuevo y `composicion.js` de `trips`: coordinar con Diego. Test de integración: la segunda lectura no toca la base y guardar invalida. ADR 0013.
+10. **Demo de un servicio caído** (`demo/observabilidad.md`, comandos exactos y tres capturas "antes", "durante" y "después" en `docs/observabilidad/`):
+    1. Con carga suave (`npm run simular`), mostrar el tablero sano.
+    2. `docker compose stop location`.
+    3. Detectarlo en menos de un minuto: "servicios activos" de `location` cae a 0 y salta la alerta; en `trips` aparecen logs `warn` de `location` sin respuesta; la traza de una solicitud muestra el span `trips → location` con error y el timeout `UBICACIONES_TIMEOUT_MS`; `docker compose ps` lo muestra detenido. Del log se llega a la traza por el mismo `trace_id`.
+    4. Solucionarlo: `docker compose start location`. (Con `docker kill` en vez de `stop`, Docker lo levanta solo por `restart: unless-stopped`.)
+    5. Ver el cambio: el servicio vuelve a figurar activo, los errores bajan y la traza vuelve a mostrar el tiempo de cada tramo.
+    El tablero tiene que mostrar a los tres servicios: apagar cualquiera (`identity`, `trips` o `location`) se tiene que ver igual.
 
 **Criterios de aceptación.**
 - [ ] Cada punto del bloque 5 de `docs/requisitos.md` tiene un test que lo demuestra.
 - [ ] `npm audit` limpio o justificado.
 - [ ] Un pasajero no puede aceptar viajes, un chofer no puede cancelar el viaje de otro, nadie escala rol.
 - [ ] Las tres demos del punto 4 se reproducen copiando los comandos de `demo/`.
+- [ ] Con Grafana Cloud configurado, el tablero muestra los tres servicios con sus métricas y una traza `trips → location`; sin credenciales el sistema arranca igual.
+- [ ] Un log de `trips` se encuentra por su `trace_id` en la traza correspondiente.
+- [ ] `docker compose ps` muestra `healthy` en los tres servicios, Postgres y Redis.
+- [ ] La demo del punto 10 se reproduce copiando los comandos, con sus tres capturas.
+- [ ] `docs/arquitectura.md` (secciones 8, 9 y 11) actualizado con las variables, las métricas y los servicios nuevos; ADR 0012 y 0013 escritos.
 - [ ] Control 3: seguridad demostrable.
 
 ---
 
 ## Después de la semana 9
 
-Semanas 10 a 13: módulo de cierre, `docs/modulos/cierre.md`. Kevin tiene a su cargo la máquina y la exposición del entorno, el tag `congelado`, la entrega de `docs/entorno-ataque.md` y `docs/api.md` al grupo 1, la coordinación de la bitácora, los hallazgos de seguridad y el tag `entrega-final`. En la defensa debe poder explicar la idempotencia, el apagado ordenado, `AsyncLocalStorage` y la autorización por recurso.
+Semanas 10 a 13: módulo de cierre, `docs/modulos/cierre.md`. Kevin tiene a su cargo la máquina y la exposición del entorno, el tag `congelado`, la entrega de `docs/entorno-ataque.md` y `docs/api.md` al grupo 1, la coordinación de la bitácora, los hallazgos de seguridad y el tag `entrega-final`. En la defensa debe poder explicar la idempotencia, el apagado ordenado, `AsyncLocalStorage`, la autorización por recurso y cómo se sigue un pedido entre servicios con el `trace_id`.

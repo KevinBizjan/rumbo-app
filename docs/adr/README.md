@@ -17,8 +17,10 @@ Las decisiones preliminares de la tabla salen del diseño de `docs/arquitectura.
 | 0009 | Usamos SSE para el seguimiento en tiempo real | Kevin | 6 | SSE con snapshot al reconectar | WebSocket; polling; long polling. Reconexión y desincronización |
 | 0008 | Sacamos la escritura de ubicaciones del pedido con una cola en memoria y lotes | Sebas | 6 | Buffer + flush por lotes | Worker threads; streams; cola externa (Redis/BullMQ). Riesgo de pérdida y cómo se acepta |
 | 0006 | Impedimos el solapamiento de viajes de un chofer con una restricción `EXCLUDE` | Diego | 8 | `EXCLUDE` sobre rango de tiempo + verificación de dominio | Verificar solo en la aplicación; bloqueo de agenda del chofer; tabla de bloques de tiempo |
+| 0012 | Observamos los servicios con OpenTelemetry y Grafana Cloud | Kevin | 8 | Exportación OTLP directa desde cada servicio, logs con `pino` | Prometheus, Loki y Tempo autoalojados en compose; agente intermedio (Collector/Alloy); dejar solo `/metricas` y los logs actuales. Costo en memoria, cuenta externa y qué pasa sin internet |
+| 0013 | Cacheamos la tarifa y las zonas en Redis | Kevin | 9 | Adaptador Redis con TTL que envuelve al de pg | Sin caché (leer la base en cada estimación); caché en memoria del proceso. Invalidación y qué pasa con Redis caído |
 
-Son once; la cátedra pide seis como mínimo, de los cuales cinco son obligatorios: módulos (0001), persistencia (0002), autenticación y autorización (0003), condición de carrera principal (0005) y tarea pesada (0008). Agregar más ADR es válido si el equipo discutió otra decisión de peso.
+Son trece; la cátedra pide seis como mínimo, de los cuales cinco son obligatorios: módulos (0001), persistencia (0002), autenticación y autorización (0003), condición de carrera principal (0005) y tarea pesada (0008). Agregar más ADR es válido si el equipo discutió otra decisión de peso.
 
 ## Contenido obligatorio de dos ADR
 
