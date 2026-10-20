@@ -18,6 +18,12 @@ export function crearRepositorioChoferesMemoria(tablas = crearTablasMemoria()) {
       return leer(usuarioId);
     },
 
+    async buscarDisponibles(usuarioIds) {
+      return usuarioIds
+        .filter((usuarioId) => tablas.choferes.get(usuarioId)?.habilitado && tablas.choferes.get(usuarioId).disponible)
+        .map(leer);
+    },
+
     async guardarPerfil({ usuarioId, nombre, patente, modelo, ahora }) {
       const existente = tablas.choferes.get(usuarioId);
       tablas.choferes.set(usuarioId, existente
