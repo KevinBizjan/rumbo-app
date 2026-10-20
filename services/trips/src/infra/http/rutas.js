@@ -1,23 +1,42 @@
 import { Router } from 'express';
 import { autenticar, requerirRol } from '@rumbo/shared/auth.js';
+import { exigirIdempotencia } from '@rumbo/shared/idempotencia.js';
+import { crearLimiteDeTasa } from '@rumbo/shared/limite-de-tasa.js';
 import { validar } from '@rumbo/shared/seguridad.js';
 import {
   esquemaCancelacion, esquemaDisponibilidad, esquemaIdDeViaje, esquemaPerfil, esquemaViaje,
 } from './esquemas.js';
 import { representarChofer, representarCobro, representarOferta, representarViaje } from './representaciones.js';
 
-export function crearRutas({ casosDeUso, config }) {
+const SOLICITUDES_POR_MINUTO = 30;
+const UN_MINUTO_MS = 60_000;
+
+export function crearRutas({ casosDeUso, storeIdempotencia, config, logger }) {
   const autenticado = autenticar({ secreto: config.secretoJwt });
+  const idempotente = (operacion) => exigirIdempotencia({ store: storeIdempotencia, operacion, logger });
+  const limiteDeSolicitudes = crearLimiteDeTasa({
+    maximo: SOLICITUDES_POR_MINUTO,
+    ventanaMs: UN_MINUTO_MS,
+    clave: (req) => req.usuario.id,
+  });
   const rutas = Router();
 
   rutas.post('/viajes/estimacion', autenticado, requerirRol('pasajero'), validar({ body: esquemaViaje }), async (req, res) => {
     res.json(await casosDeUso.estimarViaje(req.validado.body));
   });
 
-  rutas.post('/viajes', autenticado, requerirRol('pasajero'), validar({ body: esquemaViaje }), async (req, res) => {
-    const viaje = await casosDeUso.solicitarViaje({ usuario: req.usuario, ...req.validado.body });
-    res.status(201).json(representarViaje(viaje));
-  });
+  rutas.post(
+    '/viajes',
+    autenticado,
+    requerirRol('pasajero'),
+    limiteDeSolicitudes,
+    validar({ body: esquemaViaje }),
+    idempotente('solicitar-viaje'),
+    async (req, res) => {
+      const viaje = await casosDeUso.solicitarViaje({ usuario: req.usuario, ...req.validado.body });
+      res.status(201).json(representarViaje(viaje));
+    },
+  );
 
   rutas.get(
     '/viajes/:id',
@@ -35,6 +54,7 @@ export function crearRutas({ casosDeUso, config }) {
     autenticado,
     requerirRol('pasajero', 'chofer', 'operador'),
     validar({ params: esquemaIdDeViaje, body: esquemaCancelacion }),
+    idempotente('cancelar-viaje'),
     async (req, res) => {
       const viaje = await casosDeUso.cancelarViaje({
         usuario: req.usuario,
@@ -50,6 +70,7 @@ export function crearRutas({ casosDeUso, config }) {
     autenticado,
     requerirRol('chofer'),
     validar({ params: esquemaIdDeViaje }),
+    idempotente('aceptar-oferta'),
     async (req, res) => {
       const viaje = await casosDeUso.aceptarOferta({ usuario: req.usuario, viajeId: req.validado.params.id });
       res.json(representarViaje(viaje));
@@ -83,6 +104,7 @@ export function crearRutas({ casosDeUso, config }) {
     autenticado,
     requerirRol('chofer'),
     validar({ params: esquemaIdDeViaje }),
+    idempotente('finalizar-viaje'),
     async (req, res) => {
       const { viaje, cobro } = await casosDeUso.finalizarViaje({ usuario: req.usuario, viajeId: req.validado.params.id });
       res.json({ ...representarViaje(viaje), cobro: representarCobro(cobro) });
