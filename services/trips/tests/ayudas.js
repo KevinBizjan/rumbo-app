@@ -1,5 +1,6 @@
 import { createHmac, randomUUID } from 'node:crypto';
 import { once } from 'node:events';
+import { setTimeout as esperar } from 'node:timers/promises';
 import { cargarConfig } from '@rumbo/shared/config.js';
 import { prepararBaseDeTest } from '@rumbo/shared/db.js';
 import { crearLogger } from '@rumbo/shared/logger.js';
@@ -55,7 +56,7 @@ export async function levantarTrips({ externos = {}, variables = {} } = {}) {
   const lineasDeLog = [];
   const logger = crearLogger({ nivel: 'debug', escribir: (linea) => lineasDeLog.push(linea) });
   // Por defecto las ubicaciones son un falso: los tests de trips no dependen de que location esté corriendo.
-  const { app, alCerrar } = componer({
+  const { app, workers, storeIdempotencia, alCerrar } = componer({
     config,
     logger,
     externos: { ubicaciones: crearClienteUbicacionesMemoria(), ...externos },
@@ -68,6 +69,8 @@ export async function levantarTrips({ externos = {}, variables = {} } = {}) {
     base,
     config,
     lineasDeLog,
+    workers,
+    storeIdempotencia,
     async vaciar() {
       await base.query(`TRUNCATE ${TABLAS}`);
       lineasDeLog.length = 0;
@@ -88,19 +91,21 @@ export async function levantarTrips({ externos = {}, variables = {} } = {}) {
 
 export function crearCliente(url) {
   return {
-    async pedir(metodo, ruta, { token, cuerpo, encabezados = {} } = {}) {
+    // Cada POST lleva una Idempotency-Key nueva salvo que el test pase la suya o pida `sinClave`.
+    async pedir(metodo, ruta, { token, cuerpo, encabezados = {}, sinClave = false } = {}) {
       const enviaCuerpo = cuerpo !== undefined;
       const respuesta = await fetch(`${url}${ruta}`, {
         method: metodo,
         headers: {
           ...(enviaCuerpo && { 'Content-Type': 'application/json' }),
           ...(token && { Authorization: `Bearer ${token}` }),
+          ...(metodo === 'POST' && !sinClave && { 'Idempotency-Key': randomUUID() }),
           ...encabezados,
         },
         body: !enviaCuerpo ? undefined : typeof cuerpo === 'string' ? cuerpo : JSON.stringify(cuerpo),
       });
       const texto = await respuesta.text();
-      return { estado: respuesta.status, cuerpo: texto ? JSON.parse(texto) : null, texto };
+      return { estado: respuesta.status, cuerpo: texto ? JSON.parse(texto) : null, texto, encabezados: respuesta.headers };
     },
   };
 }
@@ -149,4 +154,12 @@ export async function sembrarOferta(base, { viajeId, choferId, orden = 1, oleada
   });
   await crearRepositorioOfertasPg(base).crear(oferta);
   return oferta;
+}
+
+export async function esperarHasta(condicion, { limiteMs = 5000, cadaMs = 10 } = {}) {
+  const limite = Date.now() + limiteMs;
+  while (!(await condicion())) {
+    if (Date.now() > limite) throw new Error('La condición no se cumplió a tiempo');
+    await esperar(cadaMs);
+  }
 }
