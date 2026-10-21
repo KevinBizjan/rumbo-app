@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { createHmac, randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { setTimeout as esperar } from 'node:timers/promises';
@@ -162,4 +163,50 @@ export async function esperarHasta(condicion, { limiteMs = 5000, cadaMs = 10 } =
     if (Date.now() > limite) throw new Error('La condición no se cumplió a tiempo');
     await esperar(cadaMs);
   }
+}
+
+export async function sembrarChoferes(base, cantidad) {
+  const ids = Array.from({ length: cantidad }, () => randomUUID());
+  await Promise.all(ids.map((id) => sembrarChofer(base, { id, disponible: true })));
+  return ids;
+}
+
+export const comoChofer = (id) => tokenDe({ id, rol: 'chofer' });
+
+export async function viajesActivosPorChofer(base) {
+  const { rows } = await base.query(
+    `SELECT chofer_id, count(*)::int AS cantidad FROM viajes
+     WHERE estado IN ('asignado', 'chofer_en_camino', 'en_curso') GROUP BY chofer_id`,
+  );
+  return new Map(rows.map((fila) => [fila.chofer_id, fila.cantidad]));
+}
+
+const ACTIVOS = "('asignado', 'chofer_en_camino', 'en_curso')";
+
+// Lo que tiene que cumplirse después de cualquier ráfaga de pedidos, sin importar quién ganó cada carrera.
+export async function verificarConsistencia(base, etiqueta) {
+  const filas = async (consulta) => (await base.query(consulta)).rows;
+  assert.deepEqual(
+    await filas(`SELECT chofer_id FROM viajes WHERE estado IN ${ACTIVOS} GROUP BY chofer_id HAVING count(*) > 1`),
+    [],
+    `${etiqueta}: un chofer con dos viajes activos`,
+  );
+  assert.deepEqual(
+    await filas(`SELECT v.id FROM viajes v WHERE v.estado IN ${ACTIVOS} AND (
+      (SELECT count(*) FROM ofertas o WHERE o.viaje_id = v.id AND o.estado = 'aceptada' AND o.chofer_id = v.chofer_id) <> 1
+      OR EXISTS (SELECT 1 FROM ofertas o WHERE o.viaje_id = v.id AND o.estado IN ('pendiente', 'en_espera')))`),
+    [],
+    `${etiqueta}: un viaje asignado sin su oferta aceptada o con ofertas abiertas`,
+  );
+  assert.deepEqual(
+    await filas(`SELECT v.id FROM viajes v WHERE v.estado NOT IN ('solicitado', 'programado') AND EXISTS (
+      SELECT 1 FROM ofertas o WHERE o.viaje_id = v.id AND o.estado IN ('pendiente', 'en_espera'))`),
+    [],
+    `${etiqueta}: un viaje que ya no busca chofer con ofertas abiertas`,
+  );
+  assert.deepEqual(
+    await filas("SELECT viaje_id FROM ofertas WHERE estado = 'aceptada' GROUP BY viaje_id HAVING count(*) > 1"),
+    [],
+    `${etiqueta}: un viaje con dos ofertas aceptadas`,
+  );
 }
