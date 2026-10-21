@@ -108,3 +108,26 @@ test('varios ciclos a la vez no procesan dos veces el mismo viaje y ninguno qued
   assert.equal(procesados.reduce((suma, cantidad) => suma + cantidad, 0), viajes.length);
   for (const id of viajes) assert.equal(await estadoDelViaje(id), 'sin_choferes_disponibles');
 });
+
+test('iniciar dos veces no duplica los ciclos y se puede volver a iniciar después de detenerlo', async () => {
+  let llamadas = 0;
+  let avisarCiclo;
+  const procesar = async () => {
+    llamadas++;
+    avisarCiclo?.();
+    return 0;
+  };
+  const worker = crearWorkerOfertas({ procesar, intervaloMs: 60 * 60 * 1000, logger });
+
+  worker.iniciar();
+  worker.iniciar();
+  await worker.detener();
+  assert.equal(llamadas, 1);
+
+  const otroCiclo = new Promise((resolver) => { avisarCiclo = resolver; });
+  worker.iniciar();
+  await otroCiclo;
+  await worker.detener();
+
+  assert.equal(llamadas, 2);
+});
