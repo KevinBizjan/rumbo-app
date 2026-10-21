@@ -68,7 +68,7 @@ Validación del registro: `email` con formato de email y hasta 254 caracteres (s
 | Método y ruta | Rol | Body / query | Respuestas |
 |---|---|---|---|
 | `POST /viajes/estimacion` | pasajero, rate limit | `{ origen: {lat,lng}, destino: {lat,lng} }` | 200 `{ distanciaM, duracionS, precioEstimadoCent }` · 422 `ORIGEN_IGUAL_DESTINO` / `FUERA_DE_ZONA` / `VIAJE_EXCEDE_MAXIMO` |
-| `POST /viajes` | pasajero, `Idempotency-Key`, rate limit | `{ origen, destino }` | 201 viaje (`solicitado`, o `sin_choferes_disponibles` si no hubo candidatos) · 422 (los mismos de la estimación) |
+| `POST /viajes` | pasajero, `Idempotency-Key`, rate limit | `{ origen, destino }` | 201 viaje (`solicitado`, o `sin_choferes_disponibles` si no hubo candidatos) · 422 (los mismos de la estimación) · 429 `LIMITE_EXCEDIDO` |
 | `POST /viajes/programados` | pasajero, `Idempotency-Key`, rate limit | `{ origen, destino, programadoPara (ISO 8601) }` | 201 viaje `programado` · 422 `PROGRAMACION_INVALIDA` y los mismos de la estimación |
 | `GET /viajes` | pasajero, chofer | `?estado&limite&desde` | 200 `{ items: [viaje], siguiente }` solo los propios |
 | `GET /viajes/:id` | pasajero dueño, chofer asignado u ofertado, operador | — | 200 viaje · 404 |
@@ -97,6 +97,12 @@ Validación del registro: `email` con formato de email y hasta 254 caracteres (s
 El chofer que solo tiene una oferta ve el viaje con `origen`/`destino` y sin `pasajeroId`. El pasajero nunca ve `choferId` de un viaje que no es suyo.
 
 `POST /viajes/:id/finalizar` responde el viaje con un campo más, `cobro: { id, montoCent, estado: "aprobado" | "rechazado", referencia, creadoEn }`. Si `location` no devolvió el recorrido, `baseTarifaFinal` es `estimacion`, `distanciaRealM` es `null` y `precioFinalCent` es el precio estimado.
+
+**Solicitud y ofertas.** `POST /viajes` busca choferes antes de guardar el viaje y le ofrece el viaje a hasta `CANDIDATOS_MAX` choferes habilitados, disponibles y libres, por oleadas de `OLEADA_TAMANO`. Cada oferta dura `OFERTA_TTL_S` segundos. Si no hay candidatos, o `location` no responde, el viaje se crea directamente en `sin_choferes_disponibles`. Cada pasajero puede pedir hasta 30 viajes por minuto.
+
+**Aceptar.** `POST /viajes/:id/aceptar` no lleva cuerpo y revisa en este orden: que el viaje exista (404); que el chofer tenga una oferta para ese viaje (409 `OFERTA_INVALIDA`); que el viaje todavía busque chofer (409 `VIAJE_NO_DISPONIBLE`: ya lo tomó otro, se canceló o se agotaron las oleadas); que la oferta esté pendiente y no haya vencido (409 `OFERTA_INVALIDA`); que el chofer esté habilitado (403 `CHOFER_NO_HABILITADO`); y que no tenga un viaje activo ni una ventana solapada (409 `CHOFER_OCUPADO`). Con la misma `Idempotency-Key` devuelve la respuesta guardada; con otra clave sobre un viaje ya asignado responde `VIAJE_NO_DISPONIBLE`.
+
+**Ofertas del chofer.** `GET /choferes/yo/ofertas` devuelve solo las ofertas `pendiente` que no vencieron, la que vence antes primero, sin datos del pasajero.
 
 Límites de los campos: `motivo` de 1 a 500 caracteres; `nombre` y `modelo` de 1 a 100; `patente` de 1 a 20; todos sin espacios en los extremos.
 
