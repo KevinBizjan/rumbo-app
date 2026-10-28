@@ -21,6 +21,7 @@
     "test:concurrencia": "node --env-file=.env --test --test-concurrency=1 \"services/*/tests/concurrencia/**/*.test.js\"",
     "lint": "eslint .",
     "audit": "npm audit --audit-level=high",
+    "medir:solicitud": "node --env-file=.env tools/medir/src/medir-solicitud.js",
     "simular": "node --env-file=.env tools/simulador/src/simular.js",
     "migrar": "npm run migrar --workspaces --if-present",
     "seed": "npm run seed --workspaces --if-present",

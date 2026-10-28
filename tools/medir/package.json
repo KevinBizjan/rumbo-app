@@ -1,0 +1,12 @@
+{
+  "name": "@rumbo/medir",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@rumbo/shared": "*",
+    "@rumbo/simulador": "*",
+    "autocannon": "^8.0.0",
+    "pg": "^8.23.1",
+    "zod": "^4.6.5"
+  }
+}

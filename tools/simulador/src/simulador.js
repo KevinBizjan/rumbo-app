@@ -63,7 +63,7 @@ async function prepararPasajeros({ viajesPorMin, entorno, duracionS }) {
   })));
 }
 
-async function leerMetricas({ urls, claveInterna }) {
+export async function leerMetricas({ urls, claveInterna }) {
   const leer = async (url) => {
     try {
       const respuesta = await fetch(`${url}/metricas`, { headers: { 'X-Internal-Key': claveInterna } });
