@@ -67,11 +67,11 @@ test('un pasajero, un operador o un administrador no pueden aceptar ni listar of
   await verificarSinCambios();
 });
 
-test('un chofer sin oferta para ese viaje no puede aceptarlo: OFERTA_INVALIDA y nada cambia', async () => {
+test('un chofer sin oferta para ese viaje no puede aceptarlo: 404 como si no existiera y nada cambia', async () => {
   const respuesta = await cliente.pedir('POST', `/viajes/${viaje.id}/aceptar`, { token: tokenDe(choferB) });
 
-  assert.equal(respuesta.estado, 409);
-  assert.equal(respuesta.cuerpo.error.codigo, 'OFERTA_INVALIDA');
+  assert.equal(respuesta.estado, 404);
+  assert.equal(respuesta.cuerpo.error.codigo, 'NO_ENCONTRADO');
   await verificarSinCambios();
 });
 
@@ -81,7 +81,7 @@ test('un chofer con oferta para otro viaje no puede aceptar este', async () => {
 
   const respuesta = await cliente.pedir('POST', `/viajes/${viaje.id}/aceptar`, { token: tokenDe(choferB) });
 
-  assert.equal(respuesta.cuerpo.error.codigo, 'OFERTA_INVALIDA');
+  assert.equal(respuesta.cuerpo.error.codigo, 'NO_ENCONTRADO');
   assert.deepEqual(await leerViaje(), { estado: 'solicitado', chofer_id: null, version: viaje.version });
   assert.deepEqual(await leerViaje(otro.id), { estado: 'solicitado', chofer_id: null, version: otro.version });
   assert.deepEqual(await estadosDeOfertas(), [[choferA.id, 'pendiente'], [choferB.id, 'pendiente']]);
