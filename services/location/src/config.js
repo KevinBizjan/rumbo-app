@@ -9,9 +9,10 @@ export const esquemaConfig = z
     JWT_SECRET: z.string().min(32),
     LOCATION_PORT: z.coerce.number().int().min(1).max(65535),
     LOCATION_DATABASE_URL: z.url(),
-    UBICACIONES_MODO: z.enum(['ingenuo', 'memoria']),
+    UBICACIONES_MODO: z.enum(['ingenuo', 'optimizado', 'memoria']),
     UBICACION_TTL_S: z.coerce.number().int().positive(),
     GRILLA_CELDA_M: z.coerce.number().int().positive(),
+    HISTORIAL_FLUSH_MS: z.coerce.number().int().positive(),
     HISTORIAL_MIN_INTERVALO_S: z.coerce.number().int().positive(),
     HISTORIAL_RETENCION_DIAS: z.coerce.number().int().positive(),
   })
@@ -26,6 +27,7 @@ export const esquemaConfig = z
     modoUbicaciones: variables.UBICACIONES_MODO,
     ttlUbicacionS: variables.UBICACION_TTL_S,
     celdaM: variables.GRILLA_CELDA_M,
+    historialFlushMs: variables.HISTORIAL_FLUSH_MS,
     historialMinIntervaloS: variables.HISTORIAL_MIN_INTERVALO_S,
     historialRetencionDias: variables.HISTORIAL_RETENCION_DIAS,
   }));
