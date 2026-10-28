@@ -57,7 +57,7 @@ export async function levantarTrips({ externos = {}, variables = {} } = {}) {
   const lineasDeLog = [];
   const logger = crearLogger({ nivel: 'debug', escribir: (linea) => lineasDeLog.push(linea) });
   // Por defecto las ubicaciones son un falso: los tests de trips no dependen de que location esté corriendo.
-  const { app, workers, storeIdempotencia, alCerrar } = componer({
+  const { app, casosDeUso, workers, storeIdempotencia, alCerrar } = componer({
     config,
     logger,
     externos: { ubicaciones: crearClienteUbicacionesMemoria(), ...externos },
@@ -67,6 +67,7 @@ export async function levantarTrips({ externos = {}, variables = {} } = {}) {
 
   return {
     app,
+    casosDeUso,
     url: `http://localhost:${servidor.address().port}`,
     base,
     config,
@@ -118,6 +119,23 @@ export async function sembrarChofer(base, { id, habilitado = true, disponible = 
   perfil.habilitado = habilitado;
   perfil.disponible = disponible;
   return choferes.guardar(perfil);
+}
+
+export async function sembrarProgramado(base, {
+  pasajeroId = USUARIOS.pasajeroA.id, choferId = null, programadoPara, antelacionMin = 30, hasta = 'programado', origen = CENTRO, destino = CERCA,
+} = {}) {
+  const ahora = new Date();
+  const viaje = Viaje.agendar({
+    pasajeroId,
+    origen,
+    destino,
+    estimacion: { distanciaM: 1800, duracionS: 216, precioEstimadoCent: 366000 },
+    programadoPara,
+    antelacionMin,
+    ahora,
+  });
+  if (hasta === 'asignado') viaje.asignar({ chofer: { usuarioId: choferId, habilitado: true }, margenMin: 10, ahora });
+  return crearRepositorioViajesPg(base).crear(viaje);
 }
 
 export async function sembrarViaje(base, { pasajeroId = USUARIOS.pasajeroA.id, choferId = null, hasta = 'solicitado' } = {}) {
@@ -192,7 +210,10 @@ const ACTIVOS = "('asignado', 'chofer_en_camino', 'en_curso')";
 export async function verificarConsistencia(base, etiqueta) {
   const filas = async (consulta) => (await base.query(consulta)).rows;
   assert.deepEqual(
-    await filas(`SELECT chofer_id FROM viajes WHERE estado IN ${ACTIVOS} GROUP BY chofer_id HAVING count(*) > 1`),
+    // Un chofer puede tener varios programados asignados; lo que no puede es estar ocupado "ahora" con dos viajes.
+    await filas(`SELECT chofer_id FROM viajes
+      WHERE estado IN ${ACTIVOS} AND (estado <> 'asignado' OR programado_para IS NULL)
+      GROUP BY chofer_id HAVING count(*) > 1`),
     [],
     `${etiqueta}: un chofer con dos viajes activos`,
   );
@@ -214,4 +235,15 @@ export async function verificarConsistencia(base, etiqueta) {
     [],
     `${etiqueta}: un viaje con dos ofertas aceptadas`,
   );
+  await verificarSinSolapamientos(base, etiqueta);
+}
+
+// Dos viajes activos del mismo chofer nunca pueden tener ventanas que se pisen, sin importar quién ganó cada carrera.
+export async function verificarSinSolapamientos(base, etiqueta) {
+  const { rows } = await base.query(
+    `SELECT a.chofer_id, a.id AS primero, b.id AS segundo FROM viajes a
+     JOIN viajes b ON a.chofer_id = b.chofer_id AND a.id < b.id
+     WHERE a.estado IN ${ACTIVOS} AND b.estado IN ${ACTIVOS} AND a.ventana && b.ventana`,
+  );
+  assert.deepEqual(rows, [], `${etiqueta}: un chofer con ventanas solapadas`);
 }

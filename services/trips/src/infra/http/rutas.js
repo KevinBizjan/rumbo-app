@@ -4,9 +4,11 @@ import { exigirIdempotencia } from '@rumbo/shared/idempotencia.js';
 import { crearLimiteDeTasa } from '@rumbo/shared/limite-de-tasa.js';
 import { validar } from '@rumbo/shared/seguridad.js';
 import {
-  esquemaCancelacion, esquemaDisponibilidad, esquemaIdDeViaje, esquemaPerfil, esquemaViaje,
+  esquemaCancelacion, esquemaDisponibilidad, esquemaIdDeViaje, esquemaPerfil, esquemaViaje, esquemaViajeProgramado,
 } from './esquemas.js';
-import { representarChofer, representarCobro, representarOferta, representarViaje } from './representaciones.js';
+import {
+  representarChofer, representarCobro, representarNotificacion, representarOferta, representarViaje,
+} from './representaciones.js';
 
 const SOLICITUDES_POR_MINUTO = 30;
 const UN_MINUTO_MS = 60_000;
@@ -34,6 +36,19 @@ export function crearRutas({ casosDeUso, storeIdempotencia, config, logger }) {
     idempotente('solicitar-viaje'),
     async (req, res) => {
       const viaje = await casosDeUso.solicitarViaje({ usuario: req.usuario, ...req.validado.body });
+      res.status(201).json(representarViaje(viaje));
+    },
+  );
+
+  rutas.post(
+    '/viajes/programados',
+    autenticado,
+    requerirRol('pasajero'),
+    limiteDeSolicitudes,
+    validar({ body: esquemaViajeProgramado }),
+    idempotente('agendar-viaje'),
+    async (req, res) => {
+      const viaje = await casosDeUso.agendarViaje({ usuario: req.usuario, ...req.validado.body });
       res.status(201).json(representarViaje(viaje));
     },
   );
@@ -114,6 +129,11 @@ export function crearRutas({ casosDeUso, storeIdempotencia, config, logger }) {
   rutas.get('/choferes/yo/ofertas', autenticado, requerirRol('chofer'), validar(), async (req, res) => {
     const ofertas = await casosDeUso.listarOfertasDelChofer({ usuario: req.usuario });
     res.json({ items: ofertas.map(representarOferta) });
+  });
+
+  rutas.get('/notificaciones', autenticado, requerirRol('pasajero', 'chofer'), validar(), async (req, res) => {
+    const notificaciones = await casosDeUso.listarNotificaciones({ usuario: req.usuario });
+    res.json({ items: notificaciones.map(representarNotificacion) });
   });
 
   rutas.put('/choferes/yo/perfil', autenticado, requerirRol('chofer'), validar({ body: esquemaPerfil }), async (req, res) => {

@@ -2,6 +2,7 @@ import path from 'node:path';
 import { crearPool } from '@rumbo/shared/db.js';
 import { crearStoreIdempotenciaPg } from '@rumbo/shared/idempotencia-pg.js';
 import { crearAceptarOferta } from './dominio/casos-de-uso/aceptar-oferta.js';
+import { crearAgendarViaje } from './dominio/casos-de-uso/agendar-viaje.js';
 import { crearAutorizarEventos } from './dominio/casos-de-uso/autorizar-eventos.js';
 import { crearCambiarDisponibilidad } from './dominio/casos-de-uso/cambiar-disponibilidad.js';
 import { crearCambiarHabilitacion } from './dominio/casos-de-uso/cambiar-habilitacion.js';
@@ -12,9 +13,11 @@ import { crearGuardarPerfilChofer } from './dominio/casos-de-uso/guardar-perfil-
 import { crearGuardarTarifa } from './dominio/casos-de-uso/guardar-tarifa.js';
 import { crearGuardarZona } from './dominio/casos-de-uso/guardar-zona.js';
 import { crearIniciarBusqueda } from './dominio/casos-de-uso/iniciar-busqueda.js';
+import { crearIniciarBusquedaProgramados } from './dominio/casos-de-uso/iniciar-busqueda-programados.js';
 import { crearIniciarViaje } from './dominio/casos-de-uso/iniciar-viaje.js';
 import { crearListarChoferes } from './dominio/casos-de-uso/listar-choferes.js';
 import { crearListarMisViajes } from './dominio/casos-de-uso/listar-mis-viajes.js';
+import { crearListarNotificaciones } from './dominio/casos-de-uso/listar-notificaciones.js';
 import { crearListarOfertasDelChofer } from './dominio/casos-de-uso/listar-ofertas-del-chofer.js';
 import { crearListarViajesEnCurso } from './dominio/casos-de-uso/listar-viajes-en-curso.js';
 import { crearListarZonas } from './dominio/casos-de-uso/listar-zonas.js';
@@ -31,6 +34,7 @@ import { crearRepositorioViajesPg } from './infra/db/repositorio-viajes-pg.js';
 import { crearRepositorioZonasPg } from './infra/db/repositorio-zonas-pg.js';
 import { crearUowPg } from './infra/db/uow-pg.js';
 import { crearWorkerOfertas } from './infra/db/worker-ofertas.js';
+import { crearWorkerProgramados } from './infra/db/worker-programados.js';
 import { crearClienteUbicacionesHttp } from './infra/externos/cliente-ubicaciones-http.js';
 import { crearCobroSimulado } from './infra/externos/cobro-simulado.js';
 import { crearEventosEmitter } from './infra/externos/eventos-emitter.js';
@@ -80,11 +84,15 @@ export function componer({ config, logger, externos = {} }) {
   const casosDeUso = {
     estimarViaje,
     solicitarViaje: crearSolicitarViaje({ estimarViaje, iniciarBusqueda, uow, reloj }),
+    agendarViaje: crearAgendarViaje({ estimarViaje, uow, reloj, programacion: config.programacion }),
+    iniciarBusquedaProgramados: crearIniciarBusquedaProgramados({ uow, iniciarBusqueda, notificador, eventos, reloj }),
+    procesarOfertasVencidas: crearProcesarOfertasVencidas({ uow, notificador, eventos, reloj, ofertaTtlS: config.ofertaTtlS }),
+    listarNotificaciones: crearListarNotificaciones({ notificador }),
     aceptarOferta: crearAceptarOferta({ uow, notificador, eventos, reloj, margenMin: config.margenVentanaMin }),
     listarOfertasDelChofer: crearListarOfertasDelChofer({ ofertas, viajes, reloj }),
     obtenerViaje: crearObtenerViaje({ viajes, ofertas, reloj }),
     cancelarViaje: crearCancelarViaje({ uow, notificador, eventos, reloj }),
-    marcarEnCamino: crearMarcarEnCamino({ uow, eventos, reloj }),
+    marcarEnCamino: crearMarcarEnCamino({ uow, eventos, reloj, inicioAnticipacionMin: config.programacion.inicioAnticipacionMin }),
     iniciarViaje: crearIniciarViaje({ uow, eventos, reloj }),
     finalizarViaje: crearFinalizarViaje({ viajes, parametros, ubicaciones, pasarela, uow, eventos, reloj }),
     guardarPerfilChofer: crearGuardarPerfilChofer({ choferes, reloj }),
@@ -108,16 +116,14 @@ export function componer({ config, logger, externos = {} }) {
 
   const storeIdempotencia = crearStoreIdempotenciaPg(pool);
   const workers = [
-    crearWorkerOfertas({
-      procesar: crearProcesarOfertasVencidas({ uow, notificador, eventos, reloj, ofertaTtlS: config.ofertaTtlS }),
-      intervaloMs: config.workerIntervaloMs,
-      logger,
-    }),
+    crearWorkerOfertas({ procesar: casosDeUso.procesarOfertasVencidas, intervaloMs: config.workerIntervaloMs, logger }),
+    crearWorkerProgramados({ procesar: casosDeUso.iniciarBusquedaProgramados, intervaloMs: config.workerIntervaloMs, logger }),
   ];
 
   const app = crearApp({ pool, carpetaMigraciones, casosDeUso, storeIdempotencia, enVivo, config, logger });
   return {
     app,
+    casosDeUso,
     workers,
     storeIdempotencia,
     async alCerrar() {
