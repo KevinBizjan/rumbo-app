@@ -1,3 +1,4 @@
+import { avisoSinChoferes } from '../avisos.js';
 import { eventoDeEstado } from '../eventos.js';
 import { avanzarOleadas } from '../oleadas.js';
 
@@ -22,12 +23,7 @@ export function crearProcesarOfertasVencidas({ uow, notificador, eventos, reloj,
 
     for (const viaje of sinChoferes) {
       eventos.publicar(viaje.id, eventoDeEstado(viaje));
-      await notificador.notificar({
-        usuarioId: viaje.pasajeroId,
-        viajeId: viaje.id,
-        tipo: 'sin_choferes_disponibles',
-        mensaje: 'No encontramos un chofer disponible para tu viaje',
-      });
+      await notificador.notificar({ usuarioId: viaje.pasajeroId, viajeId: viaje.id, ...avisoSinChoferes(viaje) });
     }
     return procesados;
   };
