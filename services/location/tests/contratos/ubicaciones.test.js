@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, beforeEach, describe, test } from 'node:test';
+import { crearLogger } from '@rumbo/shared/logger.js';
+import { crearUbicacionesGrillaLotes } from '../../src/infra/db/ubicaciones-grilla-lotes.js';
 import { crearUbicacionesPgIngenuo } from '../../src/infra/db/ubicaciones-pg-ingenuo.js';
 import { crearUbicacionesMemoria } from '../../src/infra/memoria/ubicaciones-memoria.js';
 import { AHORA, CENTRO, CHOFER_A, CHOFER_B, CHOFER_C, desplazar } from '../dominio/preparar.js';
@@ -7,6 +9,7 @@ import { baseLimpia, cerrarBase } from './base-pg.js';
 
 const TTL_S = 15;
 const CELDA_M = 1000;
+const FLUSH_MS = 1000;
 const TODO = { desde: new Date(0), hasta: new Date('2100-01-01T00:00:00.000Z') };
 
 const antes = (segundos) => new Date(AHORA.getTime() - segundos * 1000);
@@ -16,6 +19,13 @@ const ids = (candidatos) => candidatos.map((candidato) => candidato.choferId);
 const adaptadores = [
   ['memoria', async () => crearUbicacionesMemoria({ celdaM: CELDA_M, ttlS: TTL_S })],
   ['pg ingenuo', async () => crearUbicacionesPgIngenuo({ pool: await baseLimpia(), ttlS: TTL_S })],
+  ['grilla en lotes', async () => crearUbicacionesGrillaLotes({
+    pool: await baseLimpia(),
+    logger: crearLogger({ nivel: 'error', escribir: () => {} }),
+    celdaM: CELDA_M,
+    ttlS: TTL_S,
+    flushMs: FLUSH_MS,
+  })],
 ];
 
 after(cerrarBase);
