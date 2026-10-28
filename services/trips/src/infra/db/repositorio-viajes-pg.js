@@ -1,5 +1,8 @@
 import { ChoferOcupado, ViajeNoDisponible } from '../../dominio/errores.js';
+import { ESTADOS_NO_TERMINALES } from '../../dominio/estados.js';
 import { Viaje } from '../../dominio/viaje.js';
+
+const COLUMNA_DEL_ROL = { pasajero: 'pasajero_id', chofer: 'chofer_id' };
 
 const COLUMNAS = `id, pasajero_id, chofer_id, estado, origen_lat, origen_lng, destino_lat, destino_lng,
   distancia_est_m, duracion_est_s, precio_estimado_cent, distancia_real_m, duracion_real_s,
@@ -102,6 +105,33 @@ export function crearRepositorioViajesPg(consultor, { sinBloqueo = false } = {})
          LIMIT $2
          FOR UPDATE SKIP LOCKED`,
         [ahora, limite],
+      );
+      return rows.map(aViaje);
+    },
+
+    async listarDelUsuario({ usuarioId, rol, estado, limite, despuesDe }) {
+      const columna = COLUMNA_DEL_ROL[rol];
+      if (!columna) throw new Error(`Rol sin viajes propios: ${rol}`);
+      // La columna sale de un mapa fijo, nunca del pedido; todo lo demás va como parámetro.
+      const { rows } = await consultor.query(
+        `SELECT ${COLUMNAS} FROM viajes
+         WHERE ${columna} = $1
+           AND ($2::text IS NULL OR estado = $2)
+           AND ($3::timestamptz IS NULL OR (creado_en, id) < ($3::timestamptz, $4::uuid))
+         ORDER BY creado_en DESC, id DESC
+         LIMIT $5`,
+        [usuarioId, estado, despuesDe?.creadoEn ?? null, despuesDe?.id ?? null, limite],
+      );
+      return rows.map(aViaje);
+    },
+
+    async listarNoTerminales({ estado, limite }) {
+      const { rows } = await consultor.query(
+        `SELECT ${COLUMNAS} FROM viajes
+         WHERE estado = ANY($1::text[]) AND ($2::text IS NULL OR estado = $2)
+         ORDER BY creado_en DESC, id DESC
+         LIMIT $3`,
+        [ESTADOS_NO_TERMINALES, estado, limite],
       );
       return rows.map(aViaje);
     },

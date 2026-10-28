@@ -110,6 +110,26 @@ function contratoDelRepositorioDeChoferes(nombre, adaptador) {
       assert.ok(['Uno', 'Dos'].includes((await choferes.buscarPorId(id)).nombre));
     });
 
+    test('listar devuelve a todos por nombre y filtra por habilitación', async () => {
+      const [marta, ana, bruno] = [randomUUID(), randomUUID(), randomUUID()];
+      for (const [id, nombre] of [[marta, 'Marta'], [ana, 'Ana'], [bruno, 'Bruno']]) await choferes.guardarPerfil(perfil(id, { nombre }));
+      for (const id of [marta, bruno]) {
+        const chofer = await choferes.buscarPorId(id);
+        chofer.habilitado = true;
+        await choferes.guardar(chofer);
+      }
+
+      const nombres = (lista) => lista.map((chofer) => chofer.nombre);
+
+      assert.deepEqual(nombres(await choferes.listar({ habilitado: null })), ['Ana', 'Bruno', 'Marta']);
+      assert.deepEqual(nombres(await choferes.listar({ habilitado: true })), ['Bruno', 'Marta']);
+      assert.deepEqual(nombres(await choferes.listar({ habilitado: false })), ['Ana']);
+    });
+
+    test('listar sin choferes devuelve una lista vacía', async () => {
+      assert.deepEqual(await choferes.listar({ habilitado: null }), []);
+    });
+
     async function crearInexistente() {
       const existente = await choferes.guardarPerfil(perfil(randomUUID()));
       existente.usuarioId = randomUUID();
