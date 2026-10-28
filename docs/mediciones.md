@@ -128,7 +128,22 @@ Con tres minutos sostenidos las asignaciones siguieron dentro del objetivo (p95 
 ## 2. Condición de carrera principal: aceptación simultánea de un viaje
 
 ### Hipótesis (escribir y comitear antes de medir)
-_Número esperado de aceptaciones exitosas por viaje con y sin bloqueo, y latencia esperada._
+Razonamiento previo, sin haber corrido todavía ninguna corrida de esta sección. En cada una se levanta un proceso nuevo de `trips`, se prepara un viaje con 50 ofertas `pendiente` (una por chofer) y se lanzan 50 `POST /viajes/:id/aceptar` a la vez, uno por chofer. Eso se repite en 100 viajes, uno detrás de otro.
+
+- **Sin bloqueo (`BLOQUEO_VIAJES=off`).** `bloquearPorId` lee sin retener la fila y `guardar` escribe por id, sin mirar la versión. Cada aceptación abre una transacción con una conexión del pool, que es de 10: hasta 10 transacciones leen el viaje como `solicitado` antes de que alguna confirme, y todas lo asignan. Las que esperan conexión y arrancan después ya lo leen `asignado` y responden 409. Entonces espero **más de una aceptación exitosa en al menos 90 de los 100 viajes**, y que el máximo por viaje **no pase de 10** (el tamaño del pool).
+- **Con bloqueo (`BLOQUEO_VIAJES=on`).** La fila del viaje se retiene con `FOR UPDATE`: las aceptaciones se turnan y solo la primera lo toma. Espero **exactamente 1 aceptación exitosa en los 100 viajes** (0 viajes con más de una) y 49 respuestas `VIAJE_NO_DISPONIBLE` por viaje.
+
+| Medida | Sin bloqueo (`off`) | Con bloqueo (`on`) |
+|---|---|---|
+| Viajes con más de una aceptación (de 100) | **≥ 90** | **0** |
+| Aceptaciones exitosas por viaje (mín / máx) | 1 / **≤ 10** | **1 / 1** |
+| `aceptar` p95 | **< 400 ms** | **< 800 ms** y no más del doble que sin bloqueo |
+| Pedidos por segundo durante las ráfagas | **≥ 200** | **≥ 100** |
+| Lag del event loop de `trips`, p99 | **< 50 ms** | **< 50 ms** |
+| rss de `trips` | **< 200 MB** | **< 200 MB** |
+
+- El bloqueo cuesta latencia (los 50 pedidos se turnan sobre una fila) y no CPU: por eso espero que el lag del event loop no cambie entre los dos escenarios.
+- Esta tabla no se corrige después de ver los datos: si falla, se explica en la conclusión.
 
 ### Entorno
 _Igual que la sección 1._
