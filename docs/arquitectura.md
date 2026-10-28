@@ -132,7 +132,7 @@ Los tests de contrato (`tests/contratos/`) ejecutan **la misma suite** contra el
 | `Ubicaciones` (registrar, cercanos, posicion, recorrido, purgar) | `ubicaciones-pg-ingenuo` y `ubicaciones-grilla-lotes` (final) | `ubicaciones-memoria` |
 | `Reloj` | sistema | fijo |
 
-`UBICACIONES_MODO=ingenuo|optimizado` elige entre los dos reales en `composicion.js`. Ese cambio de adaptador por variable de entorno es la demostración práctica de la separación hexagonal. `memoria` es un tercer valor, solo para tests: usa `ubicaciones-memoria` sin tocar la base. Mientras no exista `ubicaciones-grilla-lotes` (módulo S2) el único real es `ingenuo` y `optimizado` es rechazado al arrancar.
+`UBICACIONES_MODO=ingenuo|optimizado` elige entre los dos reales en `composicion.js`. Ese cambio de adaptador por variable de entorno es la demostración práctica de la separación hexagonal. `memoria` es un tercer valor, solo para tests: usa `ubicaciones-memoria` sin tocar la base. `optimizado` rehidrata la grilla desde `ultima_ubicacion` al arrancar y vacía su buffer en `detener()` (ADR 0008).
 
 El muestreo del historial (a lo sumo un punto cada `HISTORIAL_MIN_INTERVALO_S` por chofer) no lo hace el adaptador: lo decide el caso de uso `registrar-ubicacion` con `politica-retencion` y se lo pasa al puerto (`enHistorial`). Por eso los adaptadores se comportan igual y la misma suite de contrato sirve para todos.
 
@@ -230,7 +230,7 @@ Toda la configuración sale de variables de entorno, validada con zod al arranca
 | `COBRO_DEMORA_MS` | trips | `0` |
 | `BLOQUEO_VIAJES` | trips | `on` |
 | `LOCATION_PORT`, `LOCATION_DATABASE_URL` | location | `3003` |
-| `UBICACIONES_MODO` | location | `ingenuo` (`optimizado` desde S2; `memoria` solo en tests) |
+| `UBICACIONES_MODO` | location | `ingenuo` u `optimizado` (`memoria` solo en tests) |
 | `UBICACION_TTL_S`, `GRILLA_CELDA_M`, `HISTORIAL_FLUSH_MS`, `HISTORIAL_MIN_INTERVALO_S`, `HISTORIAL_RETENCION_DIAS` | location | `15`, `1000`, `1000`, `5`, `7` |
 | `*_TEST_DATABASE_URL` | tests | bases `*_test`; `SHARED_TEST_DATABASE_URL` (`shared_test`) es la de los tests de `packages/shared` |
 
