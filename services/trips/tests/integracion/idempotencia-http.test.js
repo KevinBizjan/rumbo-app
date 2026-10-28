@@ -178,7 +178,7 @@ test('un rechazo de negocio también se guarda: repetir la misma clave devuelve 
   await sembrarOferta(trips.base, { viajeId: viaje.id, choferId: choferB.id });
   const segunda = await cliente.pedir('POST', `/viajes/${viaje.id}/aceptar`, { token: tokenDe(choferB), encabezados });
 
-  assert.equal(primera.estado, 409);
+  assert.equal(primera.estado, 404);
   assert.deepEqual(segunda.cuerpo, primera.cuerpo);
   assert.equal((await trips.base.query('SELECT estado FROM viajes WHERE id = $1', [viaje.id])).rows[0].estado, 'solicitado');
 });

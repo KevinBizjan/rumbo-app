@@ -1,4 +1,4 @@
-import { ChoferOcupado, NoEncontrado, OfertaInvalida, ViajeNoDisponible } from '../errores.js';
+import { ChoferOcupado, NoEncontrado, ViajeNoDisponible } from '../errores.js';
 import { eventoDeEstado } from '../eventos.js';
 
 export function crearAceptarOferta({ uow, notificador, eventos, reloj, margenMin }) {
@@ -8,7 +8,8 @@ export function crearAceptarOferta({ uow, notificador, eventos, reloj, margenMin
       const actual = await viajes.bloquearPorId(viajeId);
       if (!actual) throw new NoEncontrado();
       const oferta = await ofertas.buscarPorViajeYChofer(viajeId, usuario.id);
-      if (!oferta) throw new OfertaInvalida();
+      // Sin oferta el viaje es ajeno para este chofer: se responde igual que si no existiera.
+      if (!oferta) throw new NoEncontrado();
       if (!actual.estaBuscandoChofer()) throw new ViajeNoDisponible();
 
       const ahora = reloj.ahora();

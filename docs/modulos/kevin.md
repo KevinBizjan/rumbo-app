@@ -99,10 +99,10 @@ Secuencia: **K1 → K2 → K3 → K4**. Cada módulo se le pasa completo a Claud
 - Zonas: solo el administrador las lista y las guarda (403 para el resto); `radioM` 0, coordenadas fuera de rango o campo extra → 400; después de desactivar la única zona, estimar responde `FUERA_DE_ZONA`.
 
 **Criterios de aceptación.**
-- [ ] Ninguna consulta de viaje ajeno devuelve datos; ninguna revela existencia (404 y no 403).
-- [ ] El front puede seguir un viaje leyendo el stream con `fetch`.
-- [ ] ADR 0009 (SSE vs WebSocket) escrito en la semana 6.
-- [ ] Control 2 (semana 5): autenticación y autorización por recurso demostrables.
+- [x] Ninguna consulta de viaje ajeno devuelve datos; ninguna revela existencia (404 y no 403).
+- [x] El front puede seguir un viaje leyendo el stream con `fetch`.
+- [x] ADR 0009 (SSE vs WebSocket) escrito en la semana 6.
+- [x] Control 2 (semana 5): autenticación y autorización por recurso demostrables.
 
 ---
 

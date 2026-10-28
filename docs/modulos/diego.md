@@ -60,7 +60,7 @@ Secuencia: **D1 → D2 → D3**. Diego es dueño del servicio `trips`, del probl
 - **`idempotencia.test.js`:** `POST /viajes` dos veces con la misma clave → un solo viaje; 10 simultáneas con la misma clave → un solo viaje; aceptar, cancelar y finalizar igual (un solo cobro, una sola notificación de cancelación).
 - **Worker (integración):** un ciclo que falla queda registrado y el ciclo siguiente se ejecuta ("el worker sigue después de un ciclo fallido").
 - **Vencimiento sin cliente (integración):** con `OFERTA_TTL_S` bajo o reloj inyectado, sin ninguna llamada del chofer la oferta vence y el viaje pasa a la siguiente oleada y luego a `sin_choferes_disponibles`.
-- **Seguridad:** un chofer sin oferta no puede aceptar (`OFERTA_INVALIDA`); un pasajero no puede aceptar (403).
+- **Seguridad:** un chofer sin oferta no puede aceptar (404 `NO_ENCONTRADO`, igual que un viaje que no existe; `OFERTA_INVALIDA` queda para una oferta vencida, resuelta o en espera); un pasajero no puede aceptar (403).
 
 ### Criterios de aceptación
 - [ ] Los tests de `tests/concurrencia/` pasan repetidos 10 veces seguidas sin fallar.

@@ -9,7 +9,7 @@ Convenciones: ids `uuid`; fechas `timestamptz`; importes en **centavos enteros**
 | Entidad | Servicio | Descripción |
 |---|---|---|
 | Usuario | identity | Persona con credenciales y un rol: pasajero, chofer, operador o administrador |
-| Chofer | trips | Perfil operativo de un usuario chofer: vehículo, habilitación (la otorga el administrador) y disponibilidad (la declara el chofer). Comparte id con el usuario |
+| Chofer | trips | Perfil operativo de un usuario chofer: vehículo, habilitación (la otorga el administrador) y disponibilidad (la declara el chofer; si el administrador le quita la habilitación, queda no disponible). Comparte id con el usuario |
 | Viaje | trips | Solicitud de traslado de un pasajero. Puede ser inmediato o programado |
 | Oferta | trips | Ofrecimiento de un viaje a un chofer candidato, con vencimiento |
 | Cobro | trips | Registro (simulado) del cobro de un viaje finalizado. Uno por viaje |

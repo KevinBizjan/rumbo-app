@@ -1,4 +1,5 @@
 import { ChoferOcupado, ViajeNoDisponible } from '../../dominio/errores.js';
+import { ESTADOS_NO_TERMINALES } from '../../dominio/estados.js';
 import { seSolapan } from '../../dominio/ventana.js';
 import { Viaje } from '../../dominio/viaje.js';
 import { crearTablasMemoria } from './tablas-memoria.js';
@@ -56,6 +57,27 @@ export function crearRepositorioViajesMemoria(tablas = crearTablasMemoria()) {
         .map((viaje) => leer(viaje.id));
     },
 
+    async listarDelUsuario({ usuarioId, rol, estado, limite, despuesDe }) {
+      const dueno = (viaje) => (rol === 'pasajero' ? viaje.pasajeroId : viaje.choferId);
+      if (rol !== 'pasajero' && rol !== 'chofer') throw new Error(`Rol sin viajes propios: ${rol}`);
+      return [...tablas.viajes.values()]
+        .filter((viaje) => dueno(viaje) === usuarioId)
+        .filter((viaje) => estado === null || viaje.estado === estado)
+        .filter((viaje) => despuesDe === null || esAnterior(viaje, despuesDe))
+        .sort(masNuevoPrimero)
+        .slice(0, limite)
+        .map((viaje) => leer(viaje.id));
+    },
+
+    async listarNoTerminales({ estado, limite }) {
+      return [...tablas.viajes.values()]
+        .filter((viaje) => ESTADOS_NO_TERMINALES.includes(viaje.estado))
+        .filter((viaje) => estado === null || viaje.estado === estado)
+        .sort(masNuevoPrimero)
+        .slice(0, limite)
+        .map((viaje) => leer(viaje.id));
+    },
+
     async registrarCobro(cobro) {
       if (tablas.cobros.has(cobro.viajeId)) throw new Error(`El viaje ${cobro.viajeId} ya tiene un cobro`);
       tablas.cobros.set(cobro.viajeId, structuredClone(cobro));
@@ -77,6 +99,15 @@ function verificarRestricciones(viaje, existentes) {
     const ventanasSolapadas = ocupaAgenda(viaje) && ocupaAgenda(otro) && seSolapan(viaje.ventana, otro.ventana);
     if (dosActivosAhora || ventanasSolapadas) throw new ChoferOcupado();
   }
+}
+
+function masNuevoPrimero(a, b) {
+  return b.creadoEn - a.creadoEn || (a.id < b.id ? 1 : -1);
+}
+
+function esAnterior(viaje, cursor) {
+  const diferencia = viaje.creadoEn - cursor.creadoEn;
+  return diferencia < 0 || (diferencia === 0 && viaje.id < cursor.id);
 }
 
 function ocupaAhora(viaje) {

@@ -30,6 +30,14 @@
  * @property {(consulta: { ahora: Date, limite: number }) => Promise<Viaje[]>} bloquearConOfertasVencidas
  *   Viajes solicitados o programados con alguna oferta pendiente cuyo vencimiento es `ahora` o anterior, hasta
  *   `limite`, ordenados por id y bloqueados (FOR UPDATE SKIP LOCKED): los que otro tiene bloqueados se saltean.
+ * @property {(consulta: { usuarioId: string, rol: 'pasajero' | 'chofer', estado: string | null, limite: number, despuesDe: { creadoEn: Date, id: string } | null }) => Promise<Viaje[]>} listarDelUsuario
+ *   Los viajes propios: los que pidió el pasajero o los que tiene asignados el chofer (no los que solo se le
+ *   ofrecieron). Del más nuevo al más viejo (`creadoEn` y `id` descendentes), hasta `limite`, opcionalmente solo
+ *   de un `estado`. `despuesDe` es el cursor: devuelve los que vienen estrictamente después de ese (creadoEn, id),
+ *   así una página no se corre aunque entren viajes nuevos. Lectura sin bloqueo.
+ * @property {(consulta: { estado: string | null, limite: number }) => Promise<Viaje[]>} listarNoTerminales
+ *   Los viajes que todavía no llegaron a un estado terminal, opcionalmente de un `estado`, del más nuevo al más
+ *   viejo y hasta `limite`. Lectura sin bloqueo.
  * @property {(cobro: Cobro) => Promise<void>} registrarCobro  Falla si el viaje ya tiene un cobro.
  * @property {(viajeId: string) => Promise<Cobro | null>} buscarCobro
  */

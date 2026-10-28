@@ -281,6 +281,111 @@ function contratoDelRepositorioDeViajes(nombre, adaptador) {
 
       assert.deepEqual(await viajes.buscarCobro(viaje.id), primero);
     });
+
+    describe('listados', () => {
+      const antes = (segundos) => new Date(AHORA.getTime() - segundos * 1000);
+      const ids = (lista) => lista.map((viaje) => viaje.id);
+      const todos = { estado: null, despuesDe: null, limite: 50 };
+
+      test('listarDelUsuario devuelve solo los viajes del pasajero, del más nuevo al más viejo', async () => {
+        const pasajeroId = randomUUID();
+        const viejo = await viajes.crear(viajeDePrueba({ pasajeroId, creadoEn: antes(30) }));
+        const nuevo = await viajes.crear(viajeDePrueba({ pasajeroId, creadoEn: antes(10) }));
+        await viajes.crear(viajeDePrueba({ creadoEn: antes(20) }));
+
+        const propios = await viajes.listarDelUsuario({ usuarioId: pasajeroId, rol: 'pasajero', ...todos });
+
+        assert.deepEqual(ids(propios), [nuevo.id, viejo.id]);
+        assert.deepEqual(propios[0], nuevo);
+      });
+
+      test('listarDelUsuario del chofer devuelve los viajes que tiene asignados y no los de otro', async () => {
+        const choferId = await crearChofer(choferes);
+        const otroChoferId = await crearChofer(choferes);
+        const finalizado = await viajes.crear(viajeDePrueba({ choferId, estado: 'finalizado', creadoEn: antes(20) }));
+        const activo = await viajes.crear(viajeAsignado({ choferId, inicio: DIEZ, fin: ONCE, creadoEn: antes(10) }));
+        await viajes.crear(viajeAsignado({ choferId: otroChoferId, inicio: DIEZ, fin: ONCE }));
+        await viajes.crear(viajeDePrueba());
+
+        const propios = await viajes.listarDelUsuario({ usuarioId: choferId, rol: 'chofer', ...todos });
+
+        assert.deepEqual(ids(propios), [activo.id, finalizado.id]);
+      });
+
+      test('listarDelUsuario filtra por estado y respeta el límite', async () => {
+        const pasajeroId = randomUUID();
+        const cancelado = await viajes.crear(viajeDePrueba({ pasajeroId, estado: 'cancelado_pasajero', creadoEn: antes(5) }));
+        await viajes.crear(viajeDePrueba({ pasajeroId, creadoEn: antes(4) }));
+        await viajes.crear(viajeDePrueba({ pasajeroId, creadoEn: antes(3) }));
+
+        const soloCancelados = await viajes.listarDelUsuario({ usuarioId: pasajeroId, rol: 'pasajero', ...todos, estado: 'cancelado_pasajero' });
+        const dos = await viajes.listarDelUsuario({ usuarioId: pasajeroId, rol: 'pasajero', ...todos, limite: 2 });
+
+        assert.deepEqual(ids(soloCancelados), [cancelado.id]);
+        assert.equal(dos.length, 2);
+      });
+
+      test('listarDelUsuario con cursor sigue después del último viaje aunque entren viajes nuevos', async () => {
+        const pasajeroId = randomUUID();
+        const creados = [];
+        for (const segundos of [40, 30, 20, 10]) creados.push(await viajes.crear(viajeDePrueba({ pasajeroId, creadoEn: antes(segundos) })));
+        const primera = await viajes.listarDelUsuario({ usuarioId: pasajeroId, rol: 'pasajero', ...todos, limite: 2 });
+        await viajes.crear(viajeDePrueba({ pasajeroId, creadoEn: antes(1) }));
+
+        const ultimo = primera.at(-1);
+        const segunda = await viajes.listarDelUsuario({
+          usuarioId: pasajeroId, rol: 'pasajero', ...todos, limite: 2, despuesDe: { creadoEn: ultimo.creadoEn, id: ultimo.id },
+        });
+
+        assert.deepEqual(ids(primera), [creados[3].id, creados[2].id]);
+        assert.deepEqual(ids(segunda), [creados[1].id, creados[0].id]);
+      });
+
+      test('listarDelUsuario desempata por id cuando los viajes se crearon en el mismo instante', async () => {
+        const pasajeroId = randomUUID();
+        for (let i = 0; i < 4; i += 1) await viajes.crear(viajeDePrueba({ pasajeroId }));
+
+        const vistos = [];
+        let despuesDe = null;
+        for (let pagina = 0; pagina < 4; pagina += 1) {
+          const [viaje] = await viajes.listarDelUsuario({ usuarioId: pasajeroId, rol: 'pasajero', ...todos, limite: 1, despuesDe });
+          vistos.push(viaje.id);
+          despuesDe = { creadoEn: viaje.creadoEn, id: viaje.id };
+        }
+
+        assert.equal(new Set(vistos).size, 4);
+        assert.deepEqual(vistos, [...vistos].sort().reverse());
+        assert.deepEqual(await viajes.listarDelUsuario({ usuarioId: pasajeroId, rol: 'pasajero', ...todos, despuesDe }), []);
+      });
+
+      test('listarDelUsuario rechaza un rol que no tiene viajes propios', async () => {
+        await assert.rejects(viajes.listarDelUsuario({ usuarioId: randomUUID(), rol: 'operador', ...todos }));
+      });
+
+      test('listarNoTerminales devuelve solo los viajes que siguen abiertos, del más nuevo al más viejo', async () => {
+        const choferId = await crearChofer(choferes);
+        const solicitado = await viajes.crear(viajeDePrueba({ creadoEn: antes(30) }));
+        const asignado = await viajes.crear(viajeAsignado({ choferId, inicio: DIEZ, fin: ONCE, creadoEn: antes(20) }));
+        await viajes.crear(viajeDePrueba({ estado: 'finalizado', creadoEn: antes(10) }));
+        await viajes.crear(viajeDePrueba({ estado: 'cancelado_operador', creadoEn: antes(9) }));
+        await viajes.crear(viajeDePrueba({ estado: 'sin_choferes_disponibles', creadoEn: antes(8) }));
+
+        const abiertos = await viajes.listarNoTerminales({ estado: null, limite: 50 });
+
+        assert.deepEqual(ids(abiertos), [asignado.id, solicitado.id]);
+      });
+
+      test('listarNoTerminales filtra por estado y respeta el límite', async () => {
+        const choferId = await crearChofer(choferes);
+        await viajes.crear(viajeDePrueba({ creadoEn: antes(30) }));
+        await viajes.crear(viajeDePrueba({ creadoEn: antes(25) }));
+        const asignado = await viajes.crear(viajeAsignado({ choferId, inicio: DIEZ, fin: ONCE, creadoEn: antes(20) }));
+
+        assert.deepEqual(ids(await viajes.listarNoTerminales({ estado: 'asignado', limite: 50 })), [asignado.id]);
+        assert.deepEqual(await viajes.listarNoTerminales({ estado: 'finalizado', limite: 50 }), []);
+        assert.equal((await viajes.listarNoTerminales({ estado: null, limite: 2 })).length, 2);
+      });
+    });
   });
 }
 

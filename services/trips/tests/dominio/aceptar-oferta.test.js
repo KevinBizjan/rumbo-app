@@ -69,12 +69,12 @@ test('un viaje que no existe responde NO_ENCONTRADO', async () => {
   await assert.rejects(dominio.aceptarOferta({ usuario: chofer('c1'), viajeId: 'no-existe' }), { codigo: 'NO_ENCONTRADO' });
 });
 
-test('un chofer sin oferta para el viaje responde OFERTA_INVALIDA y no cambia nada', async () => {
+test('un chofer sin oferta para el viaje responde NO_ENCONTRADO y no cambia nada', async () => {
   const dominio = prepararDominio();
   const viaje = await viajeConOfertas(dominio, 'c1');
   await sembrarCandidato(dominio, 'intruso');
 
-  await assert.rejects(dominio.aceptarOferta({ usuario: chofer('intruso'), viajeId: viaje.id }), { codigo: 'OFERTA_INVALIDA' });
+  await assert.rejects(dominio.aceptarOferta({ usuario: chofer('intruso'), viajeId: viaje.id }), { codigo: 'NO_ENCONTRADO' });
 
   assert.equal((await dominio.viajes.buscarPorId(viaje.id)).estado, 'solicitado');
   assert.deepEqual(await estadoDeLasOfertas(dominio, viaje.id), [['c1', 'pendiente']]);

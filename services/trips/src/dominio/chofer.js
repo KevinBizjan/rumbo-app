@@ -9,6 +9,12 @@ export class Chofer {
     if (disponible && !this.habilitado) throw new ChoferNoHabilitado();
     this.disponible = disponible;
   }
+
+  // Un chofer sin habilitación no puede seguir disponible: quitarla lo saca de las búsquedas.
+  cambiarHabilitacion(habilitado) {
+    this.habilitado = habilitado;
+    if (!habilitado) this.disponible = false;
+  }
 }
 
 export function validarPerfil({ nombre, patente, modelo }) {

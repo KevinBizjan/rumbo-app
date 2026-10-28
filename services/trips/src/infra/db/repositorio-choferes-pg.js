@@ -26,6 +26,14 @@ export function crearRepositorioChoferesPg(consultor) {
       return rows.map(aChofer);
     },
 
+    async listar({ habilitado }) {
+      const { rows } = await consultor.query(
+        `SELECT ${COLUMNAS} FROM choferes WHERE ($1::boolean IS NULL OR habilitado = $1) ORDER BY nombre, usuario_id`,
+        [habilitado],
+      );
+      return rows.map(aChofer);
+    },
+
     async guardarPerfil({ usuarioId, nombre, patente, modelo, ahora }) {
       const { rows: [fila] } = await consultor.query(
         `INSERT INTO choferes (usuario_id, nombre, patente, modelo, creado_en)

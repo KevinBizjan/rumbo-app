@@ -24,6 +24,13 @@ export function crearRepositorioChoferesMemoria(tablas = crearTablasMemoria()) {
         .map(leer);
     },
 
+    async listar({ habilitado }) {
+      return [...tablas.choferes.values()]
+        .filter((datos) => habilitado === null || datos.habilitado === habilitado)
+        .sort((a, b) => a.nombre.localeCompare(b.nombre) || a.usuarioId.localeCompare(b.usuarioId))
+        .map((datos) => leer(datos.usuarioId));
+    },
+
     async guardarPerfil({ usuarioId, nombre, patente, modelo, ahora }) {
       const existente = tablas.choferes.get(usuarioId);
       tablas.choferes.set(usuarioId, existente

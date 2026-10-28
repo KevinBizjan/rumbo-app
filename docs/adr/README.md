@@ -59,5 +59,6 @@ Son trece; la cátedra pide seis como mínimo, de los cuales cinco son obligator
 | [0005](0005-bloqueo-del-viaje-y-despues-del-chofer.md) | Bloqueamos primero el viaje y después el chofer al asignar | propuesto |
 | [0007](0007-grilla-en-memoria-para-buscar-choferes.md) | Buscamos choferes cercanos con una grilla en memoria | propuesto |
 | [0008](0008-cola-en-memoria-y-escritura-por-lotes-de-ubicaciones.md) | Sacamos la escritura de ubicaciones del pedido con una cola en memoria y lotes | propuesto |
+| [0009](0009-sse-para-el-seguimiento-en-tiempo-real.md) | Usamos SSE para el seguimiento en tiempo real | propuesto |
 | [0010](0010-idempotencia-con-tabla-de-claves.md) | Garantizamos la idempotencia con una tabla de claves y reserva previa | propuesto |
 | [0011](0011-vencimiento-de-ofertas-con-worker-persistente.md) | Procesamos el vencimiento de ofertas con un worker que lee la base | propuesto |

@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { puedeOperarComoChofer } from '../autorizacion.js';
 import { NoEncontrado } from '../errores.js';
 import { eventoDeEstado } from '../eventos.js';
 import { calcularTarifa } from '../tarifa.js';
@@ -6,7 +7,7 @@ import { calcularTarifa } from '../tarifa.js';
 export function crearFinalizarViaje({ viajes, parametros, ubicaciones, pasarela, uow, eventos, reloj }) {
   return async function finalizarViaje({ usuario, viajeId }) {
     const previo = await viajes.buscarPorId(viajeId);
-    if (!previo || !previo.esDelChofer(usuario.id)) throw new NoEncontrado();
+    if (!previo || !puedeOperarComoChofer(usuario, previo)) throw new NoEncontrado();
     previo.exigirTransicion('finalizado');
     // La consulta a location va antes de abrir la transacción: adentro solo se espera a la pasarela.
     const tarifa = await parametros.obtener();
@@ -18,7 +19,7 @@ export function crearFinalizarViaje({ viajes, parametros, ubicaciones, pasarela,
 
     const { viaje, cobro } = await uow.ejecutar(async ({ viajes: enTransaccion }) => {
       const actual = await enTransaccion.bloquearPorId(viajeId);
-      if (!actual || !actual.esDelChofer(usuario.id)) throw new NoEncontrado();
+      if (!actual || !puedeOperarComoChofer(usuario, actual)) throw new NoEncontrado();
       actual.exigirTransicion('finalizado');
       const ahora = reloj.ahora();
       const cierre = calcularCierre({ viaje: actual, recorrido, tarifa, ahora });

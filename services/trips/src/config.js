@@ -18,6 +18,7 @@ export const esquemaConfig = z
     RADIO_BUSQUEDA_M: z.coerce.number().int().min(1).max(50000),
     VENTANA_MARGEN_MIN: z.coerce.number().int().min(0),
     WORKER_INTERVALO_MS: z.coerce.number().int().positive(),
+    SEGUIMIENTO_INTERVALO_S: z.coerce.number().int().positive(),
     BLOQUEO_VIAJES: z.enum(['on', 'off']),
   })
   .transform((variables) => ({
@@ -37,5 +38,6 @@ export const esquemaConfig = z
     radioBusquedaM: variables.RADIO_BUSQUEDA_M,
     margenVentanaMin: variables.VENTANA_MARGEN_MIN,
     workerIntervaloMs: variables.WORKER_INTERVALO_MS,
+    seguimientoIntervaloS: variables.SEGUIMIENTO_INTERVALO_S,
     bloqueoViajes: variables.BLOQUEO_VIAJES,
   }));
