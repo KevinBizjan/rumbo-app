@@ -27,7 +27,7 @@ Contrato de los tres servicios. Cada módulo actualiza este archivo cuando agreg
 | `NO_ENCONTRADO` | 404 | No existe o no le pertenece al usuario |
 | `CUERPO_DEMASIADO_GRANDE` | 413 | Cuerpo mayor a 100 kb |
 | `VIAJE_NO_DISPONIBLE` | 409 | El viaje ya fue tomado, cancelado o venció |
-| `OFERTA_INVALIDA` | 409 | El chofer no tiene oferta pendiente y vigente para ese viaje |
+| `OFERTA_INVALIDA` | 409 | La oferta del chofer ya venció, se resolvió o todavía está en espera |
 | `CHOFER_OCUPADO` | 409 | El chofer tiene un viaje activo o una ventana solapada |
 | `TRANSICION_INVALIDA` | 409 | El estado actual no permite la acción |
 | `EMAIL_YA_REGISTRADO` | 409 | Registro con email existente |
@@ -100,9 +100,13 @@ El chofer que solo tiene una oferta ve el viaje con `origen`/`destino` y sin `pa
 
 **Solicitud y ofertas.** `POST /viajes` busca choferes antes de guardar el viaje y le ofrece el viaje a hasta `CANDIDATOS_MAX` choferes habilitados, disponibles y libres, por oleadas de `OLEADA_TAMANO`. Cada oferta dura `OFERTA_TTL_S` segundos. Si no hay candidatos, o `location` no responde, el viaje se crea directamente en `sin_choferes_disponibles`. Cada pasajero puede pedir hasta 30 viajes por minuto.
 
-**Aceptar.** `POST /viajes/:id/aceptar` no lleva cuerpo y revisa en este orden: que el viaje exista (404); que el chofer tenga una oferta para ese viaje (409 `OFERTA_INVALIDA`); que el viaje todavía busque chofer (409 `VIAJE_NO_DISPONIBLE`: ya lo tomó otro, se canceló o se agotaron las oleadas); que la oferta esté pendiente y no haya vencido (409 `OFERTA_INVALIDA`); que el chofer esté habilitado (403 `CHOFER_NO_HABILITADO`); y que no tenga un viaje activo ni una ventana solapada (409 `CHOFER_OCUPADO`). Con la misma `Idempotency-Key` devuelve la respuesta guardada; con otra clave sobre un viaje ya asignado responde `VIAJE_NO_DISPONIBLE`.
+**Aceptar.** `POST /viajes/:id/aceptar` no lleva cuerpo y revisa en este orden: que el viaje exista y que el chofer tenga una oferta para él (404 en los dos casos, así un chofer sin oferta no puede saber si el viaje existe); que el viaje todavía busque chofer (409 `VIAJE_NO_DISPONIBLE`: ya lo tomó otro, se canceló o se agotaron las oleadas); que la oferta esté pendiente y no haya vencido (409 `OFERTA_INVALIDA`); que el chofer esté habilitado (403 `CHOFER_NO_HABILITADO`); y que no tenga un viaje activo ni una ventana solapada (409 `CHOFER_OCUPADO`). Con la misma `Idempotency-Key` devuelve la respuesta guardada; con otra clave sobre un viaje ya asignado responde `VIAJE_NO_DISPONIBLE`.
 
 **Ofertas del chofer.** `GET /choferes/yo/ofertas` devuelve solo las ofertas `pendiente` que no vencieron, la que vence antes primero, sin datos del pasajero.
+
+**Historial.** `GET /viajes` devuelve solo los viajes propios: los que pidió el pasajero o los que tiene asignados el chofer (no los que solo se le ofrecieron), del más nuevo al más viejo. `limite` es un entero de 1 a 100 (20 por defecto), `estado` es uno de los estados del viaje y `desde` es el cursor opaco que devolvió la página anterior en `siguiente`; `siguiente` es `null` en la última página. Una página no se corre aunque entren viajes nuevos. Un parámetro de más, un valor fuera de rango o un cursor falso responde 400.
+
+**Seguimiento.** `GET /viajes/:id/seguimiento` solo responde mientras el viaje está `asignado`, `chofer_en_camino` o `en_curso`; antes o después responde 404, igual que para un viaje ajeno. `posicion` es `null` si `location` no responde o el chofer no tiene una posición vigente; nunca se devuelve una posición vencida.
 
 Límites de los campos: `motivo` de 1 a 500 caracteres; `nombre` y `modelo` de 1 a 100; `patente` de 1 a 20; todos sin espacios en los extremos.
 
@@ -116,6 +120,8 @@ Límites de los campos: `motivo` de 1 a 500 caracteres; `nombre` y `modelo` de 1
 | `GET /choferes` | administrador | `?habilitado` | 200 `{ items: [chofer] }` |
 | `PATCH /choferes/:id/habilitacion` | administrador | `{ habilitado: boolean }` | 200 chofer · 404 |
 
+Quitarle la habilitación a un chofer también lo deja no disponible, y no afecta a un viaje que ya tiene asignado. Un chofer que todavía no cargó su perfil responde 404. La habilitación se vuelve a verificar al aceptar un viaje, bajo el bloqueo del chofer.
+
 ### 4.3 Operador, administrador y notificaciones
 
 | Método y ruta | Rol | Respuestas |
@@ -126,6 +132,8 @@ Límites de los campos: `motivo` de 1 a 500 caracteres; `nombre` y `modelo` de 1
 | `GET /admin/zonas` | administrador | 200 `{ items: [{ id, nombre, centro: {lat,lng}, radioM, activa }] }` |
 | `PUT /admin/zonas/:id` | administrador | Cuerpo `{ nombre, centro: {lat,lng}, radioM (entero > 0), activa }`. Crea la zona con ese id o la reemplaza · 200 zona |
 | `GET /notificaciones` | pasajero, chofer | 200 `{ items: [{ id, tipo, mensaje, viajeId, leida, creadoEn }] }` solo las propias |
+
+Límites: `GET /operador/viajes` devuelve a lo sumo 200 viajes, los más nuevos, y `?estado` solo acepta estados no terminales. En la tarifa, los importes son enteros de 0 a 1.000.000.000 y `distanciaMaxM` de 1 a 1.000.000.000. En una zona, `nombre` tiene de 1 a 100 caracteres y `radioM` es un entero de 1 a 1.000.000. Cualquier campo de más, un tipo equivocado o un valor fuera de rango responde 400 y no cambia nada.
 
 ### 4.4 Matriz de acceso resumida
 
@@ -159,6 +167,8 @@ data: {"lat":-27.451,"lng":-58.986,"actualizadoEn":"…"}
 - `estado` se envía en cada transición. `posicion` se envía cada `SEGUIMIENTO_INTERVALO_S` mientras el viaje está `asignado`, `chofer_en_camino` o `en_curso`.
 - Latido (comentario) cada 15 s. Al llegar a un estado terminal el servidor envía el último `estado` y cierra el stream.
 - Al apagarse el proceso, el servidor cierra los streams.
+- El `id` de cada `estado` es la `version` del viaje. Un evento con una versión menor o igual a la última enviada se descarta, así el cliente nunca ve un estado más viejo después de uno más nuevo.
+- Un viaje que ya terminó entrega su último `estado` al conectar y cierra enseguida. Un viaje ajeno responde 404 antes de abrir el stream, sin conexión larga.
 
 ## 5. location (3003)
 

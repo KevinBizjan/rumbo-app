@@ -303,6 +303,7 @@ Todos los scripts son Node o npm puro (nada de bash), porque el equipo desarroll
 
 ## 13. Límites conocidos (se declaran, no se ocultan)
 - `trips` en una sola instancia (SSE y workers en proceso).
+- Cada stream SSE de `trips` consulta la posición a `location` por su cuenta cada `SEGUIMIENTO_INTERVALO_S`, y no hay un tope de streams por usuario (ADR 0009).
 - `location` en modo `optimizado` pierde, ante un corte abrupto, hasta `HISTORIAL_FLUSH_MS` de historial; el estado vivo se reconstruye porque los choferes reenvían cada 2 s.
 - El rol y la habilitación del token pueden estar desactualizados hasta `JWT_EXPIRA_MIN`; la habilitación del chofer se vuelve a verificar en base al aceptar un viaje. Del mismo modo, un usuario desactivado (`activo = false`) ya no inicia sesión, pero conserva el token que tenía hasta que vence: los JWT no se revocan (ADR 0003).
 - Los tiempos de viaje son simulados (`CalculadorDeRuta` no usa un servicio de mapas real).
