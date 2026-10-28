@@ -4,7 +4,7 @@ Proyecto: **Rumbo**, plataforma de viajes. TFI de Programación IV (UTN FRRe), g
 
 ## 1. Antes de escribir código
 
-1. Leé este archivo, `docs/arquitectura.md`, `docs/modelo.md`, `docs/api.md` y la sección del módulo que te asignaron en `docs/modulos/`. `docs/requisitos.md` tiene todo lo que exige la cátedra y es la fuente de verdad: el enunciado original no está en el repositorio.
+1. Leé este archivo, `docs/arquitectura.md`, `docs/modelo.md`, `docs/api.md` y la sección del módulo que te asignaron en `docs/modulos/`, junto con los documentos que ese módulo cite (por ejemplo `docs/front-demo.md` en S3). `docs/requisitos.md` tiene todo lo que exige la cátedra y es la fuente de verdad: el enunciado original no está en el repositorio.
 2. Implementá **solo** lo que pide el módulo y esos documentos. Si algo no está escrito, no se hace. Si un documento es ambiguo o se contradice, preguntá antes de inventar.
 3. Si cambiás el modelo, la API o una decisión, actualizá `docs/modelo.md`, `docs/api.md` o el ADR en el mismo cambio.
 
