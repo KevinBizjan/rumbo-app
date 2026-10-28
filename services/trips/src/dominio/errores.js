@@ -72,3 +72,16 @@ export class ServicioNoDisponible extends ErrorDeDominio {
     super('SERVICIO_NO_DISPONIBLE', mensaje);
   }
 }
+
+export class ProgramacionInvalida extends ErrorDeDominio {
+  constructor(mensaje) {
+    super('PROGRAMACION_INVALIDA', mensaje);
+  }
+}
+
+// Comparte el código con las demás transiciones rechazadas: el estado es válido pero todavía no es la hora.
+export class AunNoEsHora extends ErrorDeDominio {
+  constructor(mensaje) {
+    super('TRANSICION_INVALIDA', mensaje);
+  }
+}
