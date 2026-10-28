@@ -1,0 +1,161 @@
+[
+  {
+    "escenario": "base",
+    "corrida": 1,
+    "modo": "ingenuo",
+    "choferes": 0,
+    "duracionS": 60,
+    "solicitud": {
+      "latenciaMs": {
+        "cantidad": 300,
+        "p50": 38.5,
+        "p95": 55.49,
+        "p99": 65.43,
+        "max": 193.5
+      },
+      "estados": {
+        "201": 300
+      },
+      "errores": 0,
+      "pedidosPorSegundo": 5
+    },
+    "health": {
+      "latenciaMs": {
+        "cantidad": 3000,
+        "p50": 1.09,
+        "p95": 2.82,
+        "p99": 4.73,
+        "max": 31.02
+      },
+      "estados": {
+        "200": 3000
+      },
+      "errores": 0,
+      "pedidosPorSegundo": 50
+    },
+    "simulador": null,
+    "pedidosPorSegundo": 55,
+    "lagEventLoopMs": {
+      "location": {
+        "p50": 5.93,
+        "p99": 15.35,
+        "max": 36.14
+      },
+      "trips": {
+        "p50": 5.85,
+        "p99": 15.36,
+        "max": 39.61
+      }
+    },
+    "rssMb": {
+      "location": 74,
+      "trips": 91
+    }
+  },
+  {
+    "escenario": "base",
+    "corrida": 2,
+    "modo": "ingenuo",
+    "choferes": 0,
+    "duracionS": 60,
+    "solicitud": {
+      "latenciaMs": {
+        "cantidad": 300,
+        "p50": 38.35,
+        "p95": 58.95,
+        "p99": 88.98,
+        "max": 192.08
+      },
+      "estados": {
+        "201": 300
+      },
+      "errores": 0,
+      "pedidosPorSegundo": 5
+    },
+    "health": {
+      "latenciaMs": {
+        "cantidad": 3000,
+        "p50": 1.05,
+        "p95": 2.84,
+        "p99": 5.6,
+        "max": 22
+      },
+      "estados": {
+        "200": 3000
+      },
+      "errores": 0,
+      "pedidosPorSegundo": 50
+    },
+    "simulador": null,
+    "pedidosPorSegundo": 55,
+    "lagEventLoopMs": {
+      "location": {
+        "p50": 6.02,
+        "p99": 16.21,
+        "max": 39.68
+      },
+      "trips": {
+        "p50": 5.91,
+        "p99": 16.02,
+        "max": 42.46
+      }
+    },
+    "rssMb": {
+      "location": 78,
+      "trips": 97
+    }
+  },
+  {
+    "escenario": "base",
+    "corrida": 3,
+    "modo": "ingenuo",
+    "choferes": 0,
+    "duracionS": 60,
+    "solicitud": {
+      "latenciaMs": {
+        "cantidad": 300,
+        "p50": 38.36,
+        "p95": 53.89,
+        "p99": 65.22,
+        "max": 203.08
+      },
+      "estados": {
+        "201": 300
+      },
+      "errores": 0,
+      "pedidosPorSegundo": 5
+    },
+    "health": {
+      "latenciaMs": {
+        "cantidad": 3000,
+        "p50": 1.07,
+        "p95": 2.64,
+        "p99": 4.09,
+        "max": 26.22
+      },
+      "estados": {
+        "200": 3000
+      },
+      "errores": 0,
+      "pedidosPorSegundo": 50
+    },
+    "simulador": null,
+    "pedidosPorSegundo": 55,
+    "lagEventLoopMs": {
+      "location": {
+        "p50": 5.99,
+        "p99": 15.8,
+        "max": 33.12
+      },
+      "trips": {
+        "p50": 5.9,
+        "p99": 15.79,
+        "max": 33.12
+      }
+    },
+    "rssMb": {
+      "location": 76,
+      "trips": 92
+    }
+  }
+]

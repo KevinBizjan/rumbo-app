@@ -17,10 +17,12 @@
     "start:identity": "node --env-file=.env services/identity/src/servidor.js",
     "start:trips": "node --env-file=.env services/trips/src/servidor.js",
     "start:location": "node --env-file=.env services/location/src/servidor.js",
-    "test": "node --env-file=.env --test --test-concurrency=1 \"packages/*/tests/**/*.test.js\" \"services/*/tests/**/*.test.js\"",
+    "test": "node --env-file=.env --test --test-concurrency=1 \"packages/*/tests/**/*.test.js\" \"services/*/tests/**/*.test.js\" \"tools/*/tests/**/*.test.js\"",
     "test:concurrencia": "node --env-file=.env --test --test-concurrency=1 \"services/*/tests/concurrencia/**/*.test.js\"",
     "lint": "eslint .",
     "audit": "npm audit --audit-level=high",
+    "medir:solicitud": "node --env-file=.env tools/medir/src/medir-solicitud.js",
+    "simular": "node --env-file=.env tools/simulador/src/simular.js",
     "migrar": "npm run migrar --workspaces --if-present",
     "seed": "npm run seed --workspaces --if-present",
     "setup": "npm run migrar && npm run seed"

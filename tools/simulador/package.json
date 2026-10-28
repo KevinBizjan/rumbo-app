@@ -1,0 +1,14 @@
+{
+  "name": "@rumbo/simulador",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./src/*"
+  },
+  "dependencies": {
+    "@rumbo/shared": "*",
+    "jose": "^6.2.12",
+    "pg": "^8.23.1",
+    "zod": "^4.6.5"
+  }
+}

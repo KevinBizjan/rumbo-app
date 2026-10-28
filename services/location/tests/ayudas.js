@@ -33,6 +33,8 @@ export function tokenDe(usuario) {
   return firmarToken(usuario);
 }
 
+export const MODOS = ['ingenuo', 'optimizado'];
+
 export function claveInterna() {
   return { 'X-Internal-Key': process.env.INTERNAL_API_KEY };
 }
@@ -47,7 +49,7 @@ export async function levantarLocation({ variables = {} } = {}) {
   const lineasDeLog = [];
   const logger = crearLogger({ nivel: 'debug', escribir: (linea) => lineasDeLog.push(linea) });
   const reloj = crearRelojManual(INICIO_DEL_RELOJ);
-  const { app, purga, alCerrar } = componer({ config, logger, externos: { reloj } });
+  const { app, purga, ubicaciones, alCerrar } = componer({ config, logger, externos: { reloj } });
   const servidor = app.listen(0);
   await once(servidor, 'listening');
 
@@ -58,6 +60,10 @@ export async function levantarLocation({ variables = {} } = {}) {
     reloj,
     purga,
     lineasDeLog,
+    // En modo optimizado la base se escribe por lotes: antes de mirarla hay que vaciar el buffer.
+    async sincronizar() {
+      await ubicaciones.vaciar?.();
+    },
     async vaciar() {
       await base.query(`TRUNCATE ${TABLAS}`);
       lineasDeLog.length = 0;

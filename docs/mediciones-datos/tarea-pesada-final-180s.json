@@ -1,0 +1,71 @@
+[
+  {
+    "escenario": "optimizado",
+    "corrida": 1,
+    "modo": "optimizado",
+    "choferes": 500,
+    "duracionS": 180,
+    "solicitud": {
+      "latenciaMs": {
+        "cantidad": 895,
+        "p50": 80.56,
+        "p95": 114.15,
+        "p99": 147.16,
+        "max": 188.17
+      },
+      "estados": {
+        "201": 895
+      },
+      "errores": 0,
+      "pedidosPorSegundo": 5
+    },
+    "health": {
+      "latenciaMs": {
+        "cantidad": 8950,
+        "p50": 0.94,
+        "p95": 4.16,
+        "p99": 7.51,
+        "max": 28.2
+      },
+      "estados": {
+        "200": 8950
+      },
+      "errores": 0,
+      "pedidosPorSegundo": 50
+    },
+    "asignacion": {
+      "cantidad": 63,
+      "p50": 1780.91,
+      "p95": 2649.26,
+      "p99": 2945.03,
+      "max": 2945.03
+    },
+    "simulador": {
+      "pedidosPorSegundo": 536.5,
+      "contadores": {
+        "viajes_pedidos": 64,
+        "viajes_aceptados": 960,
+        "aceptar_409": 1315,
+        "viajes_finalizados": 960,
+        "sin_asignar_al_terminar": 1
+      }
+    },
+    "pedidosPorSegundo": 591.5,
+    "lagEventLoopMs": {
+      "location": {
+        "p50": 4.2,
+        "p99": 14.99,
+        "max": 34.14
+      },
+      "trips": {
+        "p50": 0.76,
+        "p99": 13.84,
+        "max": 22.93
+      }
+    },
+    "rssMb": {
+      "location": 139,
+      "trips": 209
+    }
+  }
+]
