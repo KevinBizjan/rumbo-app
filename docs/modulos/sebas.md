@@ -64,10 +64,10 @@ Secuencia: **S1 → S2 → S3**. Sebas es dueño del servicio `location`, de la 
 - **Seguridad y regresión:** los mismos tests de S1 pasan en ambos modos.
 
 ### Criterios de aceptación
-- [ ] `UBICACIONES_MODO=ingenuo` y `optimizado` intercambiables sin tocar código (solo variable de entorno).
-- [ ] Con 500 choferes cada 2 s por varios minutos las asignaciones siguen ocurriendo dentro del objetivo declarado (o se documenta con números por qué no).
-- [ ] Primeras mediciones con tres corridas por escenario para el Control 3 (semana 8).
-- [ ] ADR 0008 (estrategia de la tarea pesada: cola en memoria con escritura por lotes frente a worker threads, streams y cola externa, con el riesgo de perder hasta un intervalo de historial) escrito en la semana 6.
+- [x] `UBICACIONES_MODO=ingenuo` y `optimizado` intercambiables sin tocar código (solo variable de entorno).
+- [x] Con 500 choferes cada 2 s por varios minutos las asignaciones siguen ocurriendo dentro del objetivo declarado (o se documenta con números por qué no).
+- [x] Primeras mediciones con tres corridas por escenario para el Control 3 (semana 8).
+- [x] ADR 0008 (estrategia de la tarea pesada: cola en memoria con escritura por lotes frente a worker threads, streams y cola externa, con el riesgo de perder hasta un intervalo de historial) escrito en la semana 6.
 
 ---
 

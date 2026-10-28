@@ -1,0 +1,209 @@
+[
+  {
+    "escenario": "optimizado",
+    "corrida": 1,
+    "modo": "optimizado",
+    "choferes": 500,
+    "duracionS": 60,
+    "solicitud": {
+      "latenciaMs": {
+        "cantidad": 300,
+        "p50": 87.68,
+        "p95": 276.3,
+        "p99": 443.3,
+        "max": 539.65
+      },
+      "estados": {
+        "201": 300
+      },
+      "errores": 0,
+      "pedidosPorSegundo": 5
+    },
+    "health": {
+      "latenciaMs": {
+        "cantidad": 3000,
+        "p50": 0.97,
+        "p95": 5.87,
+        "p99": 14.36,
+        "max": 42.31
+      },
+      "estados": {
+        "200": 3000
+      },
+      "errores": 0,
+      "pedidosPorSegundo": 50
+    },
+    "asignacion": {
+      "cantidad": 23,
+      "p50": 2026.6,
+      "p95": 2951.93,
+      "p99": 4111.47,
+      "max": 4111.47
+    },
+    "simulador": {
+      "pedidosPorSegundo": 536.7,
+      "contadores": {
+        "viajes_pedidos": 24,
+        "viajes_aceptados": 326,
+        "aceptar_409": 451,
+        "viajes_finalizados": 326,
+        "sin_asignar_al_terminar": 1
+      }
+    },
+    "pedidosPorSegundo": 591.7,
+    "lagEventLoopMs": {
+      "location": {
+        "p50": 4.98,
+        "p99": 20.33,
+        "max": 90.53
+      },
+      "trips": {
+        "p50": 1.03,
+        "p99": 17.71,
+        "max": 142.83
+      }
+    },
+    "rssMb": {
+      "location": 145,
+      "trips": 202
+    }
+  },
+  {
+    "escenario": "optimizado",
+    "corrida": 2,
+    "modo": "optimizado",
+    "choferes": 500,
+    "duracionS": 60,
+    "solicitud": {
+      "latenciaMs": {
+        "cantidad": 300,
+        "p50": 83.22,
+        "p95": 105.56,
+        "p99": 111.48,
+        "max": 129.99
+      },
+      "estados": {
+        "201": 300
+      },
+      "errores": 0,
+      "pedidosPorSegundo": 5
+    },
+    "health": {
+      "latenciaMs": {
+        "cantidad": 3000,
+        "p50": 0.96,
+        "p95": 3.7,
+        "p99": 6.78,
+        "max": 15.44
+      },
+      "estados": {
+        "200": 3000
+      },
+      "errores": 0,
+      "pedidosPorSegundo": 50
+    },
+    "asignacion": {
+      "cantidad": 22,
+      "p50": 1572.71,
+      "p95": 3132.89,
+      "p99": 3143.08,
+      "max": 3143.08
+    },
+    "simulador": {
+      "pedidosPorSegundo": 547.9,
+      "contadores": {
+        "viajes_pedidos": 24,
+        "viajes_aceptados": 325,
+        "aceptar_409": 421,
+        "viajes_finalizados": 325,
+        "sin_asignar_al_terminar": 2
+      }
+    },
+    "pedidosPorSegundo": 602.9,
+    "lagEventLoopMs": {
+      "location": {
+        "p50": 5.01,
+        "p99": 15.02,
+        "max": 30.73
+      },
+      "trips": {
+        "p50": 0.81,
+        "p99": 13.79,
+        "max": 27.36
+      }
+    },
+    "rssMb": {
+      "location": 140,
+      "trips": 196
+    }
+  },
+  {
+    "escenario": "optimizado",
+    "corrida": 3,
+    "modo": "optimizado",
+    "choferes": 500,
+    "duracionS": 60,
+    "solicitud": {
+      "latenciaMs": {
+        "cantidad": 299,
+        "p50": 81.53,
+        "p95": 220.9,
+        "p99": 404.73,
+        "max": 981.39
+      },
+      "estados": {
+        "201": 299
+      },
+      "errores": 0,
+      "pedidosPorSegundo": 4.99
+    },
+    "health": {
+      "latenciaMs": {
+        "cantidad": 3000,
+        "p50": 0.98,
+        "p95": 4.44,
+        "p99": 7.95,
+        "max": 42.05
+      },
+      "estados": {
+        "200": 3000
+      },
+      "errores": 0,
+      "pedidosPorSegundo": 50
+    },
+    "asignacion": {
+      "cantidad": 23,
+      "p50": 1631.91,
+      "p95": 3127.93,
+      "p99": 3869.98,
+      "max": 3869.98
+    },
+    "simulador": {
+      "pedidosPorSegundo": 543.8,
+      "contadores": {
+        "viajes_pedidos": 24,
+        "viajes_aceptados": 324,
+        "aceptar_409": 429,
+        "viajes_finalizados": 324,
+        "sin_asignar_al_terminar": 1
+      }
+    },
+    "pedidosPorSegundo": 598.8,
+    "lagEventLoopMs": {
+      "location": {
+        "p50": 5.05,
+        "p99": 15.51,
+        "max": 83
+      },
+      "trips": {
+        "p50": 0.92,
+        "p99": 14.82,
+        "max": 58.22
+      }
+    },
+    "rssMb": {
+      "location": 140,
+      "trips": 198
+    }
+  }
+]
