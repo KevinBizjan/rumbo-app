@@ -78,7 +78,7 @@ Secuencia: **S1 → S2 → S3**. Sebas es dueño del servicio `location`, de la 
 **Depende de:** D3 (viajes programados), K3 (SSE), S2. 
 
 ### Entregables
-1. **Front mínimo** en `web/` (HTML + JavaScript sin frameworks ni build; sin diseño más allá de lo legible; servido por nginx en compose). Un archivo `config.js` arma las URLs de los servicios con `location.hostname` y los puertos, para que el mismo front funcione en `localhost` y en el host del entorno de ataque. Las operaciones que lo exigen envían `Idempotency-Key`. Solo estas vistas:
+1. **Front mínimo** en `web/` (HTML + JavaScript sin frameworks ni build; sin diseño más allá de lo legible; servido por nginx en compose). Un archivo `config.js` arma las URLs de los servicios con `location.hostname` y los puertos, para que el mismo front funcione en `localhost` y en el host del entorno de ataque. Las operaciones que lo exigen envían `Idempotency-Key`. Vistas del núcleo (P1); el alcance completo para la presentación, con mapa, pantalla dividida, observabilidad y gráficos de mediciones, está en `docs/front-demo.md` por prioridades, y lo último se recorta primero:
    - **Login** (guarda el token en memoria de la página) y registro de pasajero/chofer.
    - **Pasajero:** estimar y pedir viaje, agendar viaje programado, ver el estado en vivo (lee el stream SSE con `fetch`, reconecta si se corta), cancelar, historial y notificaciones.
    - **Chofer:** perfil del vehículo, disponibilidad, enviar ubicación (botón "usar punto de prueba" y envío periódico), lista de ofertas con "aceptar", y botones para en camino, iniciar y finalizar.
@@ -91,6 +91,7 @@ Secuencia: **S1 → S2 → S3**. Sebas es dueño del servicio `location`, de la 
 
 ### Criterios de aceptación
 - [ ] Ningún archivo de `web/` supera lo necesario para la demo; sin dependencias de terceros.
+- [ ] Se cumplen los criterios de `docs/front-demo.md` sección 8: P1 completo, sin pedidos a internet, sin secretos y con el texto de la API insertado como texto.
 - [ ] Todos los pasos del guion de la demo se pueden reproducir con la colección `demo/`.
 - [ ] `docs/mediciones.md` completo y verificado (los comandos se copian y se ejecutan).
 - [ ] El clon limpio funciona en una máquina distinta a la de desarrollo.
