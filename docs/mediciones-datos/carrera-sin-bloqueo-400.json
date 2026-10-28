@@ -1,0 +1,107 @@
+[
+  {
+    "bloqueo": "off",
+    "corrida": 1,
+    "viajes": 400,
+    "aceptacionesPorViaje": 50,
+    "duracionTotalS": 38.7,
+    "duracionRafagasS": 34.5,
+    "exitosas": {
+      "viajes": 400,
+      "minimo": 1,
+      "maximo": 10,
+      "viajesConMasDeUna": 389
+    },
+    "viajesConVariasOfertasAceptadasEnLaBase": 389,
+    "aceptar": {
+      "latenciaMs": {
+        "cantidad": 20000,
+        "p50": 68.95,
+        "p95": 125.85,
+        "p99": 171.67,
+        "max": 207.73
+      },
+      "estados": {
+        "200": 2666,
+        "409": 17334
+      }
+    },
+    "pedidosPorSegundo": 579.2,
+    "lagEventLoopMs": {
+      "p50": 0.12,
+      "p99": 8.66,
+      "max": 14.26
+    },
+    "rssMb": 307
+  },
+  {
+    "bloqueo": "off",
+    "corrida": 2,
+    "viajes": 400,
+    "aceptacionesPorViaje": 50,
+    "duracionTotalS": 34.8,
+    "duracionRafagasS": 31.1,
+    "exitosas": {
+      "viajes": 400,
+      "minimo": 1,
+      "maximo": 10,
+      "viajesConMasDeUna": 380
+    },
+    "viajesConVariasOfertasAceptadasEnLaBase": 380,
+    "aceptar": {
+      "latenciaMs": {
+        "cantidad": 20000,
+        "p50": 65.79,
+        "p95": 90.75,
+        "p99": 112.84,
+        "max": 147.71
+      },
+      "estados": {
+        "200": 2647,
+        "409": 17353
+      }
+    },
+    "pedidosPorSegundo": 643.7,
+    "lagEventLoopMs": {
+      "p50": 0.08,
+      "p99": 7.76,
+      "max": 15.74
+    },
+    "rssMb": 302
+  },
+  {
+    "bloqueo": "off",
+    "corrida": 3,
+    "viajes": 400,
+    "aceptacionesPorViaje": 50,
+    "duracionTotalS": 78.1,
+    "duracionRafagasS": 70.8,
+    "exitosas": {
+      "viajes": 400,
+      "minimo": 1,
+      "maximo": 10,
+      "viajesConMasDeUna": 393
+    },
+    "viajesConVariasOfertasAceptadasEnLaBase": 393,
+    "aceptar": {
+      "latenciaMs": {
+        "cantidad": 20000,
+        "p50": 118.01,
+        "p95": 319.35,
+        "p99": 749.19,
+        "max": 1389.37
+      },
+      "estados": {
+        "200": 3419,
+        "409": 16581
+      }
+    },
+    "pedidosPorSegundo": 282.5,
+    "lagEventLoopMs": {
+      "p50": 0.93,
+      "p99": 11.43,
+      "max": 15.66
+    },
+    "rssMb": 244
+  }
+]

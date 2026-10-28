@@ -103,7 +103,7 @@ Secuencia: **D1 → D2 → D3**. Diego es dueño del servicio `trips`, del probl
 - [ ] La variante B funciona de punta a punta y se demuestra en menos de cinco minutos.
 - [x] Los tests de concurrencia (a) y (b) pasan 10 veces seguidas.
 - [x] ADR 0006 (solapamiento de ventanas con `EXCLUDE` frente a verificar en la aplicación o con bloqueo de agenda) escrito.
-- [ ] Sección 2 de `docs/mediciones.md` completa con hipótesis previa, tabla y conclusión honesta.
+- [x] Sección 2 de `docs/mediciones.md` completa con hipótesis previa, tabla y conclusión honesta.
 
 ---
 
