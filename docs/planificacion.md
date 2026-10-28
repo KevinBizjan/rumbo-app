@@ -112,6 +112,7 @@ Claude CLI carga `CLAUDE.md` solo al abrir el repositorio.
 | Variante B | D3 |
 | Tarea pesada (500 choferes) | S1, S2, S3 |
 | Demo del proyecto y de los bloques | S3 (`demo/`), K4 |
+| Front de la presentación: mapa, observabilidad y gráficos (`docs/front-demo.md`) | S3 (por prioridades), apoyo de K4 punto 11 |
 | ADR ≥ 6 | `docs/adr/README.md` |
 | Informe de medición | S2, S3 (sección 1), D3 (sección 2) |
 | Entorno de ataque y congelamiento | C1 |

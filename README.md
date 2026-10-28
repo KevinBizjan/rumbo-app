@@ -88,6 +88,7 @@ Creados por `npm run setup`.
 | [`docs/api.md`](docs/api.md) | Endpoints, errores y contrato SSE |
 | [`docs/planificacion.md`](docs/planificacion.md) | Reparto por integrante y cronograma |
 | [`docs/modulos/`](docs/modulos) | Módulos de Kevin, Diego y Sebas, y módulo de cierre |
+| [`docs/front-demo.md`](docs/front-demo.md) | Qué muestra la web en la presentación y en qué orden se construye |
 | [`docs/adr/`](docs/adr) | Decisiones de arquitectura |
 | [`docs/mediciones.md`](docs/mediciones.md) | Informe de medición |
 | [`docs/ataque.md`](docs/ataque.md) | Bitácora de ataque y respuestas a los hallazgos recibidos |

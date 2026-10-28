@@ -144,7 +144,8 @@ Secuencia: **K1 → K2 → K3 → K4**. Cada módulo se le pasa completo a Claud
     3. Detectarlo en menos de un minuto: "servicios activos" de `location` cae a 0 y salta la alerta; en `trips` aparecen logs `warn` de `location` sin respuesta; la traza de una solicitud muestra el span `trips → location` con error y el timeout `UBICACIONES_TIMEOUT_MS`; `docker compose ps` lo muestra detenido. Del log se llega a la traza por el mismo `trace_id`.
     4. Solucionarlo: `docker compose start location`. (Con `docker kill` en vez de `stop`, Docker lo levanta solo por `restart: unless-stopped`.)
     5. Ver el cambio: el servicio vuelve a figurar activo, los errores bajan y la traza vuelve a mostrar el tiempo de cada tramo.
-    El tablero tiene que mostrar a los tres servicios: apagar cualquiera (`identity`, `trips` o `location`) se tiene que ver igual.
+    El tablero tiene que mostrar a los tres servicios: apagar cualquiera (`identity`, `trips` o `location`) se tiene que ver igual. La página `web/observabilidad.html` (Sebas, S3) repite este guion en el navegador: `docs/front-demo.md` sección 5.
+11. **Apoyo al front de la presentación** (`docs/front-demo.md` sección 7): `exposedHeaders` en el CORS de `shared` para `X-Request-Id`, `RateLimit-*` y `Retry-After` (con su test y `docs/api.md` 6), y el volumen de `docs/mediciones-datos` en el compose para que `web/` lo lea.
 
 **Criterios de aceptación.**
 - [ ] Cada punto del bloque 5 de `docs/requisitos.md` tiene un test que lo demuestra.
@@ -156,6 +157,7 @@ Secuencia: **K1 → K2 → K3 → K4**. Cada módulo se le pasa completo a Claud
 - [ ] `docker compose ps` muestra `healthy` en los tres servicios, Postgres y Redis.
 - [ ] La demo del punto 10 se reproduce copiando los comandos, con sus tres capturas.
 - [ ] `docs/arquitectura.md` (secciones 8, 9 y 11) actualizado con las variables, las métricas y los servicios nuevos; ADR 0012 y 0013 escritos.
+- [ ] El navegador puede leer `X-Request-Id` y `Retry-After` de una respuesta de otro origen.
 - [ ] Control 3: seguridad demostrable.
 
 ---
