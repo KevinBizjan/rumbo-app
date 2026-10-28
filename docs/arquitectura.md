@@ -204,7 +204,8 @@ sequenceDiagram
 1. `POST /viajes/programados` crea el viaje en `programado` con `busqueda_desde = programado_para − PROGRAMADO_ANTELACION_MIN`.
 2. El worker de programados toma los viajes con `busqueda_desde <= ahora` (`SKIP LOCKED`), busca candidatos que no tengan ventanas solapadas y crea las ofertas con la misma lógica de oleadas.
 3. Al aceptar, el viaje pasa a `asignado` con `ventana = [programado_para − margen, programado_para + duración_est + margen]`. La restricción `EXCLUDE` impide solapamientos con cualquier otro viaje activo del chofer, inmediato o programado.
-4. Si no hay chofer, pasa a `sin_choferes_disponibles` y se notifica al pasajero en ese momento, que ocurre `PROGRAMADO_ANTELACION_MIN` minutos antes de la hora pedida (el "aviso con antelación").
+4. Para un programado cuenta solo el solapamiento de ventanas: un chofer que termina un viaje antes de que empiece la ventana puede tomarlo. El índice parcial `viajes_un_activo_por_chofer` sigue impidiendo dos viajes "ahora" a la vez (ADR 0006).
+5. Si no hay chofer, pasa a `sin_choferes_disponibles` y se notifica al pasajero en ese momento, que ocurre `PROGRAMADO_ANTELACION_MIN` minutos antes de la hora pedida (el "aviso con antelación").
 
 ### Seguimiento en tiempo real
 `GET /viajes/:id/eventos` es un stream SSE. Detalle del contrato en `docs/api.md`. Al reconectar, el servidor siempre envía primero un `estado` con el snapshot completo, así que el cliente no puede quedar desincronizado. Se ignora `Last-Event-ID` a propósito porque el snapshot alcanza. El stream de posición consulta a `location` cada `SEGUIMIENTO_INTERVALO_S` mientras el viaje está activo.
@@ -303,6 +304,7 @@ Todos los scripts son Node o npm puro (nada de bash), porque el equipo desarroll
 
 ## 13. Límites conocidos (se declaran, no se ocultan)
 - `trips` en una sola instancia (SSE y workers en proceso).
+- La ventana de un viaje usa la duración estimada (simulada): un viaje real mucho más largo puede pisar al siguiente sin que ninguna restricción lo note (ADR 0006).
 - Cada stream SSE de `trips` consulta la posición a `location` por su cuenta cada `SEGUIMIENTO_INTERVALO_S`, y no hay un tope de streams por usuario (ADR 0009).
 - `location` en modo `optimizado` pierde, ante un corte abrupto, hasta `HISTORIAL_FLUSH_MS` de historial; el estado vivo se reconstruye porque los choferes reenvían cada 2 s.
 - El rol y la habilitación del token pueden estar desactualizados hasta `JWT_EXPIRA_MIN`; la habilitación del chofer se vuelve a verificar en base al aceptar un viaje. Del mismo modo, un usuario desactivado (`activo = false`) ya no inicia sesión, pero conserva el token que tenía hasta que vence: los JWT no se revocan (ADR 0003).
