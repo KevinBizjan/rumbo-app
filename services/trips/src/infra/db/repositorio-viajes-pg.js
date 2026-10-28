@@ -83,13 +83,14 @@ export function crearRepositorioViajesPg(consultor, { sinBloqueo = false } = {})
       }
     },
 
-    async buscarChoferesOcupados({ choferIds, ventana }) {
+    async buscarChoferesOcupados({ choferIds, ventana, incluirActivosAhora = true }) {
       const { rows } = await consultor.query(
         `SELECT DISTINCT chofer_id FROM viajes
          WHERE chofer_id = ANY($1::uuid[])
            AND estado IN ('asignado', 'chofer_en_camino', 'en_curso')
-           AND (estado <> 'asignado' OR programado_para IS NULL OR ventana && tstzrange($2::timestamptz, $3::timestamptz))`,
-        [choferIds, ventana.inicio, ventana.fin],
+           AND (ventana && tstzrange($2::timestamptz, $3::timestamptz)
+                OR ($4::boolean AND (estado <> 'asignado' OR programado_para IS NULL)))`,
+        [choferIds, ventana.inicio, ventana.fin, incluirActivosAhora],
       );
       return rows.map((fila) => fila.chofer_id);
     },
@@ -132,6 +133,18 @@ export function crearRepositorioViajesPg(consultor, { sinBloqueo = false } = {})
          ORDER BY creado_en DESC, id DESC
          LIMIT $3`,
         [ESTADOS_NO_TERMINALES, estado, limite],
+      );
+      return rows.map(aViaje);
+    },
+
+    async bloquearProgramadosParaBuscar({ ahora, limite }) {
+      const { rows } = await consultor.query(
+        `SELECT ${COLUMNAS} FROM viajes
+         WHERE estado = 'programado' AND busqueda_iniciada_en IS NULL AND busqueda_desde <= $1
+         ORDER BY id
+         LIMIT $2
+         FOR UPDATE SKIP LOCKED`,
+        [ahora, limite],
       );
       return rows.map(aViaje);
     },

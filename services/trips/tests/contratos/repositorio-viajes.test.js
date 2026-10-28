@@ -282,6 +282,70 @@ function contratoDelRepositorioDeViajes(nombre, adaptador) {
       assert.deepEqual(await viajes.buscarCobro(viaje.id), primero);
     });
 
+    describe('viajes programados', () => {
+      const programado = (cambios) => viajeDePrueba({
+        estado: 'programado',
+        programadoPara: new Date('2026-10-02T14:00:00.000Z'),
+        busquedaDesde: new Date('2026-10-02T13:30:00.000Z'),
+        ...cambios,
+      });
+      const ids = (lista) => lista.map((viaje) => viaje.id);
+
+      test('bloquearProgramadosParaBuscar devuelve solo los programados cuya búsqueda ya corresponde y todavía no empezó', async () => {
+        const listo = await viajes.crear(programado({ busquedaDesde: new Date(ONCE) }));
+        const justo = await viajes.crear(programado({ busquedaDesde: new Date(DOCE) }));
+        await viajes.crear(programado({ busquedaDesde: new Date(TRECE) }));
+        await viajes.crear(programado({ busquedaDesde: new Date(ONCE), busquedaIniciadaEn: new Date(ONCE) }));
+        await viajes.crear(programado({ busquedaDesde: new Date(ONCE), estado: 'cancelado_pasajero' }));
+        await viajes.crear(viajeDePrueba());
+
+        const pendientes = await viajes.bloquearProgramadosParaBuscar({ ahora: new Date(DOCE), limite: 10 });
+
+        assert.deepEqual(ids(pendientes), [listo.id, justo.id].sort());
+        assert.equal(pendientes[0].busquedaIniciadaEn, null);
+      });
+
+      test('bloquearProgramadosParaBuscar respeta el límite y los ordena por id', async () => {
+        const creados = [];
+        for (let i = 0; i < 4; i += 1) creados.push(await viajes.crear(programado({ busquedaDesde: new Date(ONCE) })));
+
+        const dos = await viajes.bloquearProgramadosParaBuscar({ ahora: new Date(DOCE), limite: 2 });
+
+        assert.deepEqual(ids(dos), ids(creados).sort().slice(0, 2));
+      });
+
+      test('un programado con la búsqueda marcada deja de aparecer', async () => {
+        const viaje = await viajes.crear(programado({ busquedaDesde: new Date(ONCE) }));
+        viaje.registrarInicioDeBusqueda({ ahora: new Date(DOCE) });
+
+        const guardado = await viajes.guardar(viaje);
+
+        assert.deepEqual(guardado.busquedaIniciadaEn, new Date(DOCE));
+        assert.deepEqual(await viajes.bloquearProgramadosParaBuscar({ ahora: new Date(TRECE), limite: 10 }), []);
+      });
+
+      test('buscarChoferesOcupados con incluirActivosAhora en false cuenta solo las ventanas que se solapan', async () => {
+        const choferId = await crearChofer(choferes);
+        await viajes.crear(viajeAsignado({ choferId, estado: 'en_curso', inicio: DIEZ, fin: ONCE }));
+        const despues = { inicio: new Date(TRECE), fin: new Date('2026-10-02T14:00:00.000Z') };
+        const encima = { inicio: new Date('2026-10-02T10:30:00.000Z'), fin: new Date(DOCE) };
+
+        assert.deepEqual(await viajes.buscarChoferesOcupados({ choferIds: [choferId], ventana: despues }), [choferId]);
+        assert.deepEqual(await viajes.buscarChoferesOcupados({ choferIds: [choferId], ventana: despues, incluirActivosAhora: false }), []);
+        assert.deepEqual(await viajes.buscarChoferesOcupados({ choferIds: [choferId], ventana: encima, incluirActivosAhora: false }), [choferId]);
+      });
+
+      test('buscarChoferesOcupados con incluirActivosAhora en false sigue contando los programados asignados que se solapan', async () => {
+        const choferId = await crearChofer(choferes);
+        await viajes.crear(viajeAsignado({ choferId, programadoPara: new Date(ONCE), inicio: DIEZ, fin: ONCE }));
+        const solapada = { inicio: new Date('2026-10-02T10:30:00.000Z'), fin: new Date(DOCE) };
+        const contigua = { inicio: new Date(ONCE), fin: new Date(DOCE) };
+
+        assert.deepEqual(await viajes.buscarChoferesOcupados({ choferIds: [choferId], ventana: solapada, incluirActivosAhora: false }), [choferId]);
+        assert.deepEqual(await viajes.buscarChoferesOcupados({ choferIds: [choferId], ventana: contigua, incluirActivosAhora: false }), []);
+      });
+    });
+
     describe('listados', () => {
       const antes = (segundos) => new Date(AHORA.getTime() - segundos * 1000);
       const ids = (lista) => lista.map((viaje) => viaje.id);

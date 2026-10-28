@@ -37,11 +37,11 @@ export function crearRepositorioViajesMemoria(tablas = crearTablasMemoria()) {
       return leer(viaje.id);
     },
 
-    async buscarChoferesOcupados({ choferIds, ventana }) {
+    async buscarChoferesOcupados({ choferIds, ventana, incluirActivosAhora = true }) {
       const buscados = new Set(choferIds);
       const ocupados = new Set();
       for (const viaje of tablas.viajes.values()) {
-        const ocupa = ocupaAhora(viaje) || (ocupaAgenda(viaje) && seSolapan(viaje.ventana, ventana));
+        const ocupa = (incluirActivosAhora && ocupaAhora(viaje)) || (ocupaAgenda(viaje) && seSolapan(viaje.ventana, ventana));
         if (buscados.has(viaje.choferId) && ocupa) ocupados.add(viaje.choferId);
       }
       return [...ocupados];
@@ -74,6 +74,14 @@ export function crearRepositorioViajesMemoria(tablas = crearTablasMemoria()) {
         .filter((viaje) => ESTADOS_NO_TERMINALES.includes(viaje.estado))
         .filter((viaje) => estado === null || viaje.estado === estado)
         .sort(masNuevoPrimero)
+        .slice(0, limite)
+        .map((viaje) => leer(viaje.id));
+    },
+
+    async bloquearProgramadosParaBuscar({ ahora, limite }) {
+      return [...tablas.viajes.values()]
+        .filter((viaje) => viaje.estado === 'programado' && viaje.busquedaIniciadaEn === null && viaje.busquedaDesde <= ahora)
+        .sort((a, b) => (a.id < b.id ? -1 : 1))
         .slice(0, limite)
         .map((viaje) => leer(viaje.id));
     },

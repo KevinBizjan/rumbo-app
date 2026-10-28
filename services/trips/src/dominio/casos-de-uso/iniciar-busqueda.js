@@ -13,10 +13,11 @@ export function crearIniciarBusqueda({ ubicaciones, choferes, viajes, busqueda }
     const ids = candidatos.map((candidato) => candidato.choferId);
     if (ids.length === 0) return [];
 
-    const ventana = calcularVentana({ inicio: ahora, duracionEstS: viaje.duracionEstS, margenMin: busqueda.margenMin });
+    const inicio = viaje.programadoPara ?? ahora;
+    const ventana = calcularVentana({ inicio, duracionEstS: viaje.duracionEstS, margenMin: busqueda.margenMin });
     const [disponibles, ocupados] = await Promise.all([
       choferes.buscarDisponibles(ids),
-      viajes.buscarChoferesOcupados({ choferIds: ids, ventana }),
+      viajes.buscarChoferesOcupados({ choferIds: ids, ventana, incluirActivosAhora: viaje.programadoPara === null }),
     ]);
     const aptos = new Set(disponibles.map((chofer) => chofer.usuarioId));
     for (const choferId of ocupados) aptos.delete(choferId);

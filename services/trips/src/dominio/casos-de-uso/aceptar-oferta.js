@@ -16,7 +16,11 @@ export function crearAceptarOferta({ uow, notificador, eventos, reloj, margenMin
       oferta.aceptar(ahora);
       const chofer = await choferes.bloquearPorId(usuario.id);
       actual.asignar({ chofer, margenMin, ahora });
-      const ocupados = await viajes.buscarChoferesOcupados({ choferIds: [chofer.usuarioId], ventana: actual.ventana });
+      const ocupados = await viajes.buscarChoferesOcupados({
+        choferIds: [chofer.usuarioId],
+        ventana: actual.ventana,
+        incluirActivosAhora: actual.programadoPara === null,
+      });
       if (ocupados.length > 0) throw new ChoferOcupado();
 
       const asignado = await viajes.guardar(actual);
