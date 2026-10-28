@@ -30,8 +30,8 @@ export const USUARIOS = {
   admin: { id: '00000000-0000-4000-8000-000000000001', rol: 'administrador' },
 };
 
-const TARIFA = { baseCent: 150000, porKmCent: 90000, porMinCent: 15000, minimaCent: 200000, distanciaMaxM: 50000 };
-const ZONA = { id: '00000000-0000-4000-8000-000000000101', nombre: 'Resistencia', centro: CENTRO, radioM: 15000, activa: true };
+export const TARIFA = { baseCent: 150000, porKmCent: 90000, porMinCent: 15000, minimaCent: 200000, distanciaMaxM: 50000 };
+export const ZONA = { id: '00000000-0000-4000-8000-000000000101', nombre: 'Resistencia', centro: CENTRO, radioM: 15000, activa: true };
 const TABLAS = 'cobros, notificaciones, ofertas, viajes, choferes, zonas, parametros_tarifa, idempotencia';
 
 export function firmarToken({ id, rol }, { secreto = process.env.JWT_SECRET, expiraEnS = 300 } = {}) {
@@ -66,6 +66,7 @@ export async function levantarTrips({ externos = {}, variables = {} } = {}) {
   await once(servidor, 'listening');
 
   return {
+    app,
     url: `http://localhost:${servidor.address().port}`,
     base,
     config,
@@ -134,6 +135,10 @@ export async function sembrarViaje(base, { pasajeroId = USUARIOS.pasajeroA.id, c
   if (nivel >= 1) viaje.marcarEnCamino({ ahora });
   if (nivel >= 2) viaje.iniciar({ ahora });
   return crearRepositorioViajesPg(base).crear(viaje);
+}
+
+export async function fecharViaje(base, viajeId, segundosAtras) {
+  await base.query("UPDATE viajes SET creado_en = now() - make_interval(secs => $2) WHERE id = $1", [viajeId, segundosAtras]);
 }
 
 export function ubicarChofer(ubicaciones, choferId, distancia = 1) {

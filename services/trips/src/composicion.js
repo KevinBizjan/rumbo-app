@@ -2,15 +2,25 @@ import path from 'node:path';
 import { crearPool } from '@rumbo/shared/db.js';
 import { crearStoreIdempotenciaPg } from '@rumbo/shared/idempotencia-pg.js';
 import { crearAceptarOferta } from './dominio/casos-de-uso/aceptar-oferta.js';
+import { crearAutorizarEventos } from './dominio/casos-de-uso/autorizar-eventos.js';
 import { crearCambiarDisponibilidad } from './dominio/casos-de-uso/cambiar-disponibilidad.js';
+import { crearCambiarHabilitacion } from './dominio/casos-de-uso/cambiar-habilitacion.js';
 import { crearCancelarViaje } from './dominio/casos-de-uso/cancelar-viaje.js';
 import { crearEstimarViaje } from './dominio/casos-de-uso/estimar-viaje.js';
 import { crearFinalizarViaje } from './dominio/casos-de-uso/finalizar-viaje.js';
 import { crearGuardarPerfilChofer } from './dominio/casos-de-uso/guardar-perfil-chofer.js';
+import { crearGuardarTarifa } from './dominio/casos-de-uso/guardar-tarifa.js';
+import { crearGuardarZona } from './dominio/casos-de-uso/guardar-zona.js';
 import { crearIniciarBusqueda } from './dominio/casos-de-uso/iniciar-busqueda.js';
 import { crearIniciarViaje } from './dominio/casos-de-uso/iniciar-viaje.js';
+import { crearListarChoferes } from './dominio/casos-de-uso/listar-choferes.js';
+import { crearListarMisViajes } from './dominio/casos-de-uso/listar-mis-viajes.js';
 import { crearListarOfertasDelChofer } from './dominio/casos-de-uso/listar-ofertas-del-chofer.js';
+import { crearListarViajesEnCurso } from './dominio/casos-de-uso/listar-viajes-en-curso.js';
+import { crearListarZonas } from './dominio/casos-de-uso/listar-zonas.js';
 import { crearMarcarEnCamino } from './dominio/casos-de-uso/marcar-en-camino.js';
+import { crearObtenerSeguimiento } from './dominio/casos-de-uso/obtener-seguimiento.js';
+import { crearObtenerTarifa } from './dominio/casos-de-uso/obtener-tarifa.js';
 import { crearObtenerViaje } from './dominio/casos-de-uso/obtener-viaje.js';
 import { crearProcesarOfertasVencidas } from './dominio/casos-de-uso/procesar-ofertas-vencidas.js';
 import { crearSolicitarViaje } from './dominio/casos-de-uso/solicitar-viaje.js';
@@ -79,6 +89,21 @@ export function componer({ config, logger, externos = {} }) {
     finalizarViaje: crearFinalizarViaje({ viajes, parametros, ubicaciones, pasarela, uow, eventos, reloj }),
     guardarPerfilChofer: crearGuardarPerfilChofer({ choferes, reloj }),
     cambiarDisponibilidad: crearCambiarDisponibilidad({ uow }),
+    listarChoferes: crearListarChoferes({ choferes }),
+    cambiarHabilitacion: crearCambiarHabilitacion({ uow }),
+    obtenerTarifa: crearObtenerTarifa({ parametros }),
+    guardarTarifa: crearGuardarTarifa({ parametros }),
+    listarZonas: crearListarZonas({ zonas }),
+    guardarZona: crearGuardarZona({ zonas }),
+    listarViajesEnCurso: crearListarViajesEnCurso({ viajes }),
+    listarMisViajes: crearListarMisViajes({ viajes }),
+    obtenerSeguimiento: crearObtenerSeguimiento({ viajes, choferes, ubicaciones }),
+    autorizarEventos: crearAutorizarEventos({ viajes }),
+  };
+  const enVivo = {
+    eventos,
+    posicionDe: (choferId) => ubicaciones.obtenerPosicion(choferId),
+    intervaloPosicionMs: config.seguimientoIntervaloS * 1000,
   };
 
   const storeIdempotencia = crearStoreIdempotenciaPg(pool);
@@ -90,7 +115,7 @@ export function componer({ config, logger, externos = {} }) {
     }),
   ];
 
-  const app = crearApp({ pool, carpetaMigraciones, casosDeUso, storeIdempotencia, config, logger });
+  const app = crearApp({ pool, carpetaMigraciones, casosDeUso, storeIdempotencia, enVivo, config, logger });
   return {
     app,
     workers,

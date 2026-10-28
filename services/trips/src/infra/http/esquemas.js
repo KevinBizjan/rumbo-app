@@ -1,4 +1,11 @@
 import { z } from 'zod';
+import { LIMITE_MAXIMO, LIMITE_POR_DEFECTO } from '../../dominio/casos-de-uso/listar-mis-viajes.js';
+import { ESTADOS, ESTADOS_NO_TERMINALES } from '../../dominio/estados.js';
+import { decodificarCursor } from './cursor.js';
+
+// Los enteros de la base son de 32 bits: sin tope, un valor enorme llegaría a PostgreSQL y daría un 500.
+const MAXIMO_CENTAVOS = 1_000_000_000;
+const MAXIMO_RADIO_M = 1_000_000;
 
 const punto = z.strictObject({
   lat: z.number().min(-90).max(90),
@@ -20,3 +27,38 @@ export const esquemaPerfil = z.strictObject({
 });
 
 export const esquemaDisponibilidad = z.strictObject({ disponible: z.boolean() });
+
+export const esquemaConsultaDeViajes = z.strictObject({
+  estado: z.enum(ESTADOS).optional(),
+  limite: z.coerce.number().int().min(1).max(LIMITE_MAXIMO).default(LIMITE_POR_DEFECTO),
+  desde: z.string().max(200).refine((texto) => decodificarCursor(texto) !== null, 'Cursor inválido').transform(decodificarCursor).optional(),
+});
+
+export const esquemaConsultaDeOperador = z.strictObject({ estado: z.enum(ESTADOS_NO_TERMINALES).optional() });
+
+export const esquemaConsultaDeChoferes = z.strictObject({
+  habilitado: z.enum(['true', 'false']).transform((texto) => texto === 'true').optional(),
+});
+
+export const esquemaIdDeChofer = z.strictObject({ id: z.uuid() });
+
+export const esquemaHabilitacion = z.strictObject({ habilitado: z.boolean() });
+
+const centavos = z.number().int().min(0).max(MAXIMO_CENTAVOS);
+
+export const esquemaTarifa = z.strictObject({
+  baseCent: centavos,
+  porKmCent: centavos,
+  porMinCent: centavos,
+  minimaCent: centavos,
+  distanciaMaxM: z.number().int().min(1).max(MAXIMO_CENTAVOS),
+});
+
+export const esquemaIdDeZona = z.strictObject({ id: z.uuid() });
+
+export const esquemaZona = z.strictObject({
+  nombre: z.string().trim().min(1).max(100),
+  centro: punto,
+  radioM: z.number().int().min(1).max(MAXIMO_RADIO_M),
+  activa: z.boolean(),
+});

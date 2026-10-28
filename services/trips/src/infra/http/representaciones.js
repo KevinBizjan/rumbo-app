@@ -45,6 +45,43 @@ export function representarCobro(cobro) {
   };
 }
 
+export function representarZona(zona) {
+  return {
+    id: zona.id,
+    nombre: zona.nombre,
+    centro: { lat: zona.centro.lat, lng: zona.centro.lng },
+    radioM: zona.radioM,
+    activa: zona.activa,
+  };
+}
+
+export function representarTarifa(parametros) {
+  return {
+    baseCent: parametros.baseCent,
+    porKmCent: parametros.porKmCent,
+    porMinCent: parametros.porMinCent,
+    minimaCent: parametros.minimaCent,
+    distanciaMaxM: parametros.distanciaMaxM,
+  };
+}
+
+export function representarSeguimiento({ viaje, chofer, posicion }) {
+  return {
+    estado: viaje.estado,
+    chofer: {
+      id: chofer.usuarioId,
+      nombre: chofer.nombre,
+      patente: chofer.patente,
+      modelo: chofer.modelo,
+      posicion: posicion && {
+        lat: posicion.lat,
+        lng: posicion.lng,
+        actualizadoEn: new Date(posicion.actualizadoEn).toISOString(),
+      },
+    },
+  };
+}
+
 export function representarChofer(chofer) {
   return {
     id: chofer.usuarioId,
