@@ -1,3 +1,4 @@
+import { NoEncontrado } from '../../dominio/errores.js';
 import { Oferta } from '../../dominio/oferta.js';
 
 const COLUMNAS = 'id, viaje_id, chofer_id, orden, oleada, estado, vence_en, creado_en, respondida_en';
@@ -20,6 +21,36 @@ export function crearRepositorioOfertasPg(consultor) {
         [viajeId, choferId],
       );
       return fila ? aOferta(fila) : null;
+    },
+
+    async listarDelViaje(viajeId) {
+      const { rows } = await consultor.query(`SELECT ${COLUMNAS} FROM ofertas WHERE viaje_id = $1 ORDER BY orden`, [viajeId]);
+      return rows.map(aOferta);
+    },
+
+    async listarVigentesDelChofer(choferId, ahora) {
+      const { rows } = await consultor.query(
+        `SELECT ${COLUMNAS} FROM ofertas
+         WHERE chofer_id = $1 AND estado = 'pendiente' AND vence_en > $2
+         ORDER BY vence_en, viaje_id`,
+        [choferId, ahora],
+      );
+      return rows.map(aOferta);
+    },
+
+    async guardar(oferta) {
+      const { rowCount } = await consultor.query(
+        'UPDATE ofertas SET estado = $2, vence_en = $3, respondida_en = $4 WHERE id = $1',
+        [oferta.id, oferta.estado, oferta.venceEn, oferta.respondidaEn],
+      );
+      if (rowCount === 0) throw new NoEncontrado();
+    },
+
+    async cancelarAbiertas(viajeId) {
+      await consultor.query(
+        "UPDATE ofertas SET estado = 'cancelada' WHERE viaje_id = $1 AND estado IN ('pendiente', 'en_espera')",
+        [viajeId],
+      );
     },
   };
 }

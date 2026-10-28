@@ -36,6 +36,26 @@ export function crearRepositorioViajesMemoria(tablas = crearTablasMemoria()) {
       return leer(viaje.id);
     },
 
+    async buscarChoferesOcupados({ choferIds, ventana }) {
+      const buscados = new Set(choferIds);
+      const ocupados = new Set();
+      for (const viaje of tablas.viajes.values()) {
+        const ocupa = ocupaAhora(viaje) || (ocupaAgenda(viaje) && seSolapan(viaje.ventana, ventana));
+        if (buscados.has(viaje.choferId) && ocupa) ocupados.add(viaje.choferId);
+      }
+      return [...ocupados];
+    },
+
+    async bloquearConOfertasVencidas({ ahora, limite }) {
+      const vencidas = [...tablas.ofertas.values()].filter((oferta) => oferta.estado === 'pendiente' && oferta.venceEn <= ahora);
+      const ids = new Set(vencidas.map((oferta) => oferta.viajeId));
+      return [...tablas.viajes.values()]
+        .filter((viaje) => ids.has(viaje.id) && ['solicitado', 'programado'].includes(viaje.estado))
+        .sort((a, b) => a.id.localeCompare(b.id))
+        .slice(0, limite)
+        .map((viaje) => leer(viaje.id));
+    },
+
     async registrarCobro(cobro) {
       if (tablas.cobros.has(cobro.viajeId)) throw new Error(`El viaje ${cobro.viajeId} ya tiene un cobro`);
       tablas.cobros.set(cobro.viajeId, structuredClone(cobro));

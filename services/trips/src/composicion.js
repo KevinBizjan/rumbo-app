@@ -1,13 +1,18 @@
 import path from 'node:path';
 import { crearPool } from '@rumbo/shared/db.js';
+import { crearStoreIdempotenciaPg } from '@rumbo/shared/idempotencia-pg.js';
+import { crearAceptarOferta } from './dominio/casos-de-uso/aceptar-oferta.js';
 import { crearCambiarDisponibilidad } from './dominio/casos-de-uso/cambiar-disponibilidad.js';
 import { crearCancelarViaje } from './dominio/casos-de-uso/cancelar-viaje.js';
 import { crearEstimarViaje } from './dominio/casos-de-uso/estimar-viaje.js';
 import { crearFinalizarViaje } from './dominio/casos-de-uso/finalizar-viaje.js';
 import { crearGuardarPerfilChofer } from './dominio/casos-de-uso/guardar-perfil-chofer.js';
+import { crearIniciarBusqueda } from './dominio/casos-de-uso/iniciar-busqueda.js';
 import { crearIniciarViaje } from './dominio/casos-de-uso/iniciar-viaje.js';
+import { crearListarOfertasDelChofer } from './dominio/casos-de-uso/listar-ofertas-del-chofer.js';
 import { crearMarcarEnCamino } from './dominio/casos-de-uso/marcar-en-camino.js';
 import { crearObtenerViaje } from './dominio/casos-de-uso/obtener-viaje.js';
+import { crearProcesarOfertasVencidas } from './dominio/casos-de-uso/procesar-ofertas-vencidas.js';
 import { crearSolicitarViaje } from './dominio/casos-de-uso/solicitar-viaje.js';
 import { crearRepositorioChoferesPg } from './infra/db/repositorio-choferes-pg.js';
 import { crearRepositorioOfertasPg } from './infra/db/repositorio-ofertas-pg.js';
@@ -15,6 +20,7 @@ import { crearRepositorioParametrosPg } from './infra/db/repositorio-parametros-
 import { crearRepositorioViajesPg } from './infra/db/repositorio-viajes-pg.js';
 import { crearRepositorioZonasPg } from './infra/db/repositorio-zonas-pg.js';
 import { crearUowPg } from './infra/db/uow-pg.js';
+import { crearWorkerOfertas } from './infra/db/worker-ofertas.js';
 import { crearClienteUbicacionesHttp } from './infra/externos/cliente-ubicaciones-http.js';
 import { crearCobroSimulado } from './infra/externos/cobro-simulado.js';
 import { crearEventosEmitter } from './infra/externos/eventos-emitter.js';
@@ -25,16 +31,18 @@ import { crearApp } from './infra/http/app.js';
 
 export const carpetaMigraciones = path.join(import.meta.dirname, 'infra', 'db', 'migraciones');
 
-// `externos` permite a los tests reemplazar la pasarela, las ubicaciones o el notificador sin tocar el resto.
+// `externos` permite a los tests reemplazar la pasarela, las ubicaciones, el notificador o el reloj sin tocar el resto.
 export function componer({ config, logger, externos = {} }) {
   const pool = crearPool({ url: config.urlBase, logger });
-  const reloj = relojSistema;
+  const reloj = externos.reloj ?? relojSistema;
   const viajes = crearRepositorioViajesPg(pool);
   const choferes = crearRepositorioChoferesPg(pool);
   const ofertas = crearRepositorioOfertasPg(pool);
   const parametros = crearRepositorioParametrosPg(pool);
   const zonas = crearRepositorioZonasPg(pool);
-  const uow = crearUowPg(pool);
+  const sinBloqueo = config.bloqueoViajes === 'off';
+  if (sinBloqueo) logger.warn('BLOQUEO_VIAJES=off: los viajes se asignan sin bloqueo. Solo para medir la carrera, nunca en producción');
+  const uow = crearUowPg(pool, { sinBloqueo });
   const ruta = crearRutaHaversine();
   const pasarela = externos.pasarela ?? crearCobroSimulado({ demoraMs: config.cobroDemoraMs });
   const notificador = externos.notificador ?? crearNotificadorPg({ pool, logger });
@@ -47,9 +55,23 @@ export function componer({ config, logger, externos = {} }) {
   });
 
   const estimarViaje = crearEstimarViaje({ zonas, parametros, ruta });
+  const iniciarBusqueda = crearIniciarBusqueda({
+    ubicaciones,
+    choferes,
+    viajes,
+    busqueda: {
+      radioM: config.radioBusquedaM,
+      candidatosMax: config.candidatosMax,
+      oleadaTamano: config.oleadaTamano,
+      ofertaTtlS: config.ofertaTtlS,
+      margenMin: config.margenVentanaMin,
+    },
+  });
   const casosDeUso = {
     estimarViaje,
-    solicitarViaje: crearSolicitarViaje({ estimarViaje, viajes, reloj }),
+    solicitarViaje: crearSolicitarViaje({ estimarViaje, iniciarBusqueda, uow, reloj }),
+    aceptarOferta: crearAceptarOferta({ uow, notificador, eventos, reloj, margenMin: config.margenVentanaMin }),
+    listarOfertasDelChofer: crearListarOfertasDelChofer({ ofertas, viajes, reloj }),
     obtenerViaje: crearObtenerViaje({ viajes, ofertas, reloj }),
     cancelarViaje: crearCancelarViaje({ uow, notificador, eventos, reloj }),
     marcarEnCamino: crearMarcarEnCamino({ uow, eventos, reloj }),
@@ -59,6 +81,23 @@ export function componer({ config, logger, externos = {} }) {
     cambiarDisponibilidad: crearCambiarDisponibilidad({ uow }),
   };
 
-  const app = crearApp({ pool, carpetaMigraciones, casosDeUso, config, logger });
-  return { app, alCerrar: () => pool.end() };
+  const storeIdempotencia = crearStoreIdempotenciaPg(pool);
+  const workers = [
+    crearWorkerOfertas({
+      procesar: crearProcesarOfertasVencidas({ uow, notificador, eventos, reloj, ofertaTtlS: config.ofertaTtlS }),
+      intervaloMs: config.workerIntervaloMs,
+      logger,
+    }),
+  ];
+
+  const app = crearApp({ pool, carpetaMigraciones, casosDeUso, storeIdempotencia, config, logger });
+  return {
+    app,
+    workers,
+    storeIdempotencia,
+    async alCerrar() {
+      await Promise.all(workers.map((worker) => worker.detener()));
+      await pool.end();
+    },
+  };
 }

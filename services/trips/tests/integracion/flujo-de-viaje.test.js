@@ -1,13 +1,11 @@
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, test } from 'node:test';
 import { calcularTarifa } from '../../src/dominio/tarifa.js';
-import { crearRepositorioChoferesPg } from '../../src/infra/db/repositorio-choferes-pg.js';
-import { crearRepositorioViajesPg } from '../../src/infra/db/repositorio-viajes-pg.js';
 import { crearClienteUbicacionesMemoria } from '../../src/infra/memoria/cliente-ubicaciones-memoria.js';
 import { crearCobroMemoria } from '../../src/infra/memoria/cobro-memoria.js';
 import { crearNotificadorMemoria } from '../../src/infra/memoria/notificador-memoria.js';
 import {
-  CENTRO, CERCA, crearCliente, LEJOS, levantarTrips, MUY_LEJOS_DEL_CENTRO, sembrarChofer, sembrarViaje, tokenDe, USUARIOS,
+  CENTRO, CERCA, crearCliente, LEJOS, levantarTrips, MUY_LEJOS_DEL_CENTRO, sembrarChofer, sembrarViaje, tokenDe, ubicarChofer, USUARIOS,
 } from '../ayudas.js';
 
 const TARIFA = { baseCent: 150000, porKmCent: 90000, porMinCent: 15000, minimaCent: 200000, distanciaMaxM: 50000 };
@@ -47,8 +45,9 @@ async function estadoEnBase(viajeId) {
   return fila;
 }
 
-test('estimar, solicitar, asignar, ir en camino, iniciar y finalizar con cobro', async () => {
-  await sembrarChofer(trips.base, { id: choferA.id });
+test('estimar, solicitar, aceptar la oferta, ir en camino, iniciar y finalizar con cobro', async () => {
+  await sembrarChofer(trips.base, { id: choferA.id, disponible: true });
+  ubicarChofer(ubicaciones, choferA.id);
 
   const estimacion = await cliente.pedir('POST', '/viajes/estimacion', { token: pasajero, cuerpo: { origen: CENTRO, destino: CERCA } });
   assert.equal(estimacion.estado, 200);
@@ -61,11 +60,13 @@ test('estimar, solicitar, asignar, ir en camino, iniciar y finalizar con cobro',
   assert.equal(solicitud.cuerpo.precioEstimadoCent, estimacion.cuerpo.precioEstimadoCent);
   const viajeId = solicitud.cuerpo.id;
 
-  // La asignación la hace D2 con ofertas: acá se prepara por el repositorio.
-  const viajes = crearRepositorioViajesPg(trips.base);
-  const viaje = await viajes.buscarPorId(viajeId);
-  viaje.asignar({ chofer: await crearRepositorioChoferesPg(trips.base).buscarPorId(choferA.id), margenMin: 10, ahora: new Date() });
-  await viajes.guardar(viaje);
+  const ofertas = await cliente.pedir('GET', '/choferes/yo/ofertas', { token: chofer });
+  assert.deepEqual(ofertas.cuerpo.items.map((oferta) => oferta.viajeId), [viajeId]);
+
+  const aceptado = await cliente.pedir('POST', `/viajes/${viajeId}/aceptar`, { token: chofer });
+  assert.equal(aceptado.estado, 200);
+  assert.equal(aceptado.cuerpo.estado, 'asignado');
+  assert.equal(aceptado.cuerpo.choferId, choferA.id);
 
   const enCamino = await cliente.pedir('POST', `/viajes/${viajeId}/en-camino`, { token: chofer });
   assert.equal(enCamino.estado, 200);

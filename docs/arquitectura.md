@@ -155,7 +155,19 @@ await uow.ejecutar(async ({ viajes, choferes, ofertas }) => {
 
 Defensa en profundidad: además del bloqueo, la base impide el estado inválido con un índice único parcial y una restricción `EXCLUDE` (ver `docs/modelo.md`). Un error `23505` o `23P01` se traduce a `CHOFER_OCUPADO` (409).
 
-`BLOQUEO_VIAJES=on|off` en `composicion.js` reemplaza `bloquearPorId` por una lectura sin bloqueo. Existe **solo** para la medición de la carrera y para la defensa ("qué pasa si se quita el bloqueo"). La composición imprime una advertencia si se usa `off`.
+`BLOQUEO_VIAJES=on|off` en `composicion.js` reemplaza `bloquearPorId` por una lectura sin bloqueo. Existe **solo** para la medición de la carrera y para la defensa ("qué pasa si se quita el bloqueo"). La composición imprime una advertencia si se usa `off`. En concreto, `uow-pg` entrega un repositorio de viajes que lee sin retener la fila en `bloquearPorId` y escribe por id en `guardar`, sin comparar la `version`: así el fallo sin bloqueo es visible y el control optimista no lo tapa. Los repositorios de chofer y de ofertas no cambian.
+
+### Qué bloquea cada operación
+
+| Operación | Bloquea, en este orden | Por qué no interbloquea |
+|---|---|---|
+| Aceptar una oferta | viaje, chofer | Es la única que toma dos bloqueos y respeta el orden global |
+| Cancelar, en camino, iniciar, finalizar | viaje | Una sola clase de bloqueo |
+| Vencer ofertas (worker) | viajes, `ORDER BY id`, `SKIP LOCKED` | Nunca espera: un viaje ocupado se deja para el ciclo siguiente |
+| Declarar disponibilidad | chofer | Una sola clase de bloqueo |
+| Solicitar un viaje | ninguno de los existentes | Inserta el viaje y sus ofertas; la clave foránea de `ofertas.chofer_id` toma un bloqueo compartido del chofer que, a lo sumo, espera a una aceptación en curso |
+
+Con `ORDER BY id` o `SKIP LOCKED` al tomar varios viajes y el orden viaje, chofer entre clases, no hay ciclo posible. El detalle y las alternativas están en el ADR 0005.
 
 ## 7. Flujos principales
 
@@ -244,7 +256,7 @@ Para demostrar viajes programados en minutos, la demo usa `PROGRAMADO_ANTELACION
 - Contraseñas con argon2id, costo declarado en variables (`m=19456 KiB, t=2, p=1`).
 - Autorización por recurso: los casos de uso reciben el usuario y comparan contra la relación real (pasajero dueño, chofer asignado u ofertado). Un recurso ajeno responde **404** (no revela existencia); un rol equivocado responde **403**.
 - Validación estricta de cuerpo, parámetros, query y encabezados propios (`Idempotency-Key`) con zod; `express.json({ limit: '100kb' })`.
-- Rate limit: login, registro, estimación, solicitud de viaje y envío de ubicaciones (esta última por usuario, no por IP). Respuesta 429 con encabezados `RateLimit-*` y `Retry-After`.
+- Rate limit: login, registro, estimación, solicitud de viaje (30 por minuto por pasajero) y envío de ubicaciones (esta última por usuario, no por IP). Respuesta 429 con encabezados `RateLimit-*` y `Retry-After`.
 - `helmet`, CORS con lista de orígenes, `X-Internal-Key` comparada con `timingSafeEqual` sobre el sha256 de cada lado (mismo largo siempre, así ni el tiempo ni el largo revelan la clave).
 - Fallar cerrado: cuando no responde algo de lo que depende una decisión de seguridad, cobro o acceso, se niega la operación y se registra.
 

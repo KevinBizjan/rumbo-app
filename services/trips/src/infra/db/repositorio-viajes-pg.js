@@ -7,7 +7,11 @@ const COLUMNAS = `id, pasajero_id, chofer_id, estado, origen_lat, origen_lng, de
   lower(ventana) AS ventana_inicio, upper(ventana) AS ventana_fin, cancelado_por, motivo_cancelacion,
   creado_en, asignado_en, iniciado_en, finalizado_en, actualizado_en, version`;
 
-export function crearRepositorioViajesPg(consultor) {
+// `sinBloqueo` existe solo para BLOQUEO_VIAJES=off: bloquearPorId lee sin retener la fila y guardar escribe por id.
+export function crearRepositorioViajesPg(consultor, { sinBloqueo = false } = {}) {
+  const bloqueo = sinBloqueo ? '' : ' FOR UPDATE';
+  const versionEsperada = (viaje) => (sinBloqueo ? null : viaje.version);
+
   return {
     async crear(viaje) {
       try {
@@ -46,7 +50,7 @@ export function crearRepositorioViajesPg(consultor) {
     },
 
     async bloquearPorId(id) {
-      const { rows: [fila] } = await consultor.query(`SELECT ${COLUMNAS} FROM viajes WHERE id = $1 FOR UPDATE`, [id]);
+      const { rows: [fila] } = await consultor.query(`SELECT ${COLUMNAS} FROM viajes WHERE id = $1${bloqueo}`, [id]);
       return fila ? aViaje(fila) : null;
     },
 
@@ -59,10 +63,10 @@ export function crearRepositorioViajesPg(consultor) {
              ventana = CASE WHEN $10::timestamptz IS NULL THEN NULL ELSE tstzrange($10::timestamptz, $11::timestamptz) END,
              cancelado_por = $12, motivo_cancelacion = $13, asignado_en = $14, iniciado_en = $15,
              finalizado_en = $16, actualizado_en = $17, version = version + 1
-           WHERE id = $1 AND version = $2
+           WHERE id = $1 AND ($2::integer IS NULL OR version = $2)
            RETURNING ${COLUMNAS}`,
           [
-            viaje.id, viaje.version, viaje.choferId, viaje.estado,
+            viaje.id, versionEsperada(viaje), viaje.choferId, viaje.estado,
             viaje.distanciaRealM, viaje.duracionRealS, viaje.precioFinalCent, viaje.baseTarifaFinal, viaje.busquedaIniciadaEn,
             viaje.ventana?.inicio ?? null, viaje.ventana?.fin ?? null,
             viaje.canceladoPor, viaje.motivoCancelacion, viaje.asignadoEn, viaje.iniciadoEn, viaje.finalizadoEn,
@@ -74,6 +78,32 @@ export function crearRepositorioViajesPg(consultor) {
       } catch (error) {
         throw traducirRestriccion(error);
       }
+    },
+
+    async buscarChoferesOcupados({ choferIds, ventana }) {
+      const { rows } = await consultor.query(
+        `SELECT DISTINCT chofer_id FROM viajes
+         WHERE chofer_id = ANY($1::uuid[])
+           AND estado IN ('asignado', 'chofer_en_camino', 'en_curso')
+           AND (estado <> 'asignado' OR programado_para IS NULL OR ventana && tstzrange($2::timestamptz, $3::timestamptz))`,
+        [choferIds, ventana.inicio, ventana.fin],
+      );
+      return rows.map((fila) => fila.chofer_id);
+    },
+
+    async bloquearConOfertasVencidas({ ahora, limite }) {
+      const { rows } = await consultor.query(
+        `SELECT ${COLUMNAS} FROM viajes
+         WHERE estado IN ('solicitado', 'programado')
+           AND EXISTS (
+             SELECT 1 FROM ofertas
+             WHERE ofertas.viaje_id = viajes.id AND ofertas.estado = 'pendiente' AND ofertas.vence_en <= $1)
+         ORDER BY id
+         LIMIT $2
+         FOR UPDATE SKIP LOCKED`,
+        [ahora, limite],
+      );
+      return rows.map(aViaje);
     },
 
     async registrarCobro(cobro) {

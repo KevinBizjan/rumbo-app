@@ -31,6 +31,12 @@ export class ChoferOcupado extends ErrorDeDominio {
   }
 }
 
+export class OfertaInvalida extends ErrorDeDominio {
+  constructor() {
+    super('OFERTA_INVALIDA', 'No tenés una oferta pendiente y vigente para ese viaje');
+  }
+}
+
 export class ViajeNoDisponible extends ErrorDeDominio {
   constructor() {
     super('VIAJE_NO_DISPONIBLE', 'El viaje ya no está disponible');

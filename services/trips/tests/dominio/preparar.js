@@ -1,12 +1,17 @@
+import { crearAceptarOferta } from '../../src/dominio/casos-de-uso/aceptar-oferta.js';
 import { crearCambiarDisponibilidad } from '../../src/dominio/casos-de-uso/cambiar-disponibilidad.js';
 import { crearCancelarViaje } from '../../src/dominio/casos-de-uso/cancelar-viaje.js';
 import { crearEstimarViaje } from '../../src/dominio/casos-de-uso/estimar-viaje.js';
 import { crearFinalizarViaje } from '../../src/dominio/casos-de-uso/finalizar-viaje.js';
 import { crearGuardarPerfilChofer } from '../../src/dominio/casos-de-uso/guardar-perfil-chofer.js';
+import { crearIniciarBusqueda } from '../../src/dominio/casos-de-uso/iniciar-busqueda.js';
 import { crearIniciarViaje } from '../../src/dominio/casos-de-uso/iniciar-viaje.js';
+import { crearListarOfertasDelChofer } from '../../src/dominio/casos-de-uso/listar-ofertas-del-chofer.js';
 import { crearMarcarEnCamino } from '../../src/dominio/casos-de-uso/marcar-en-camino.js';
 import { crearObtenerViaje } from '../../src/dominio/casos-de-uso/obtener-viaje.js';
+import { crearProcesarOfertasVencidas } from '../../src/dominio/casos-de-uso/procesar-ofertas-vencidas.js';
 import { crearSolicitarViaje } from '../../src/dominio/casos-de-uso/solicitar-viaje.js';
+import { Oferta } from '../../src/dominio/oferta.js';
 import { Viaje } from '../../src/dominio/viaje.js';
 import { crearClienteUbicacionesMemoria } from '../../src/infra/memoria/cliente-ubicaciones-memoria.js';
 import { crearCobroMemoria } from '../../src/infra/memoria/cobro-memoria.js';
@@ -24,6 +29,7 @@ import { crearUowMemoria } from '../../src/infra/memoria/uow-memoria.js';
 
 export const AHORA = new Date('2026-10-01T12:00:00.000Z');
 export const MARGEN_MIN = 10;
+export const BUSQUEDA = { radioM: 5000, candidatosMax: 15, oleadaTamano: 3, ofertaTtlS: 20, margenMin: MARGEN_MIN };
 export const TARIFA = { baseCent: 150000, porKmCent: 90000, porMinCent: 15000, minimaCent: 200000, distanciaMaxM: 50000 };
 export const CENTRO = { lat: -27.4512, lng: -58.9867 };
 export const CERCA = { lat: -27.4612, lng: -58.9767 };
@@ -36,7 +42,7 @@ export const OTRO_CHOFER = { id: 'chofer-2', rol: 'chofer' };
 export const OPERADOR = { id: 'operador-1', rol: 'operador' };
 export const ADMINISTRADOR = { id: 'admin-1', rol: 'administrador' };
 
-export function prepararDominio({ ruta = crearRutaFija(), zonas = [ZONA], tarifa = TARIFA } = {}) {
+export function prepararDominio({ ruta = crearRutaFija(), zonas = [ZONA], tarifa = TARIFA, busqueda = BUSQUEDA } = {}) {
   const tablas = crearTablasMemoria();
   const viajes = crearRepositorioViajesMemoria(tablas);
   const choferes = crearRepositorioChoferesMemoria(tablas);
@@ -50,11 +56,16 @@ export function prepararDominio({ ruta = crearRutaFija(), zonas = [ZONA], tarifa
   const notificador = crearNotificadorMemoria();
   const eventos = crearEventosMemoria();
   const estimarViaje = crearEstimarViaje({ zonas: repositorioZonas, parametros, ruta });
+  const iniciarBusqueda = crearIniciarBusqueda({ ubicaciones, choferes, viajes, busqueda });
 
   return {
     tablas, viajes, choferes, ofertas, zonas: repositorioZonas, parametros, uow, reloj, ubicaciones, pasarela, notificador, eventos,
     estimarViaje,
-    solicitarViaje: crearSolicitarViaje({ estimarViaje, viajes, reloj }),
+    iniciarBusqueda,
+    solicitarViaje: crearSolicitarViaje({ estimarViaje, iniciarBusqueda, uow, reloj }),
+    aceptarOferta: crearAceptarOferta({ uow, notificador, eventos, reloj, margenMin: busqueda.margenMin }),
+    listarOfertasDelChofer: crearListarOfertasDelChofer({ ofertas, viajes, reloj }),
+    procesarOfertasVencidas: crearProcesarOfertasVencidas({ uow, notificador, eventos, reloj, ofertaTtlS: busqueda.ofertaTtlS }),
     obtenerViaje: crearObtenerViaje({ viajes, ofertas, reloj }),
     cancelarViaje: crearCancelarViaje({ uow, notificador, eventos, reloj }),
     marcarEnCamino: crearMarcarEnCamino({ uow, eventos, reloj }),
@@ -88,4 +99,29 @@ export async function sembrarViaje(dominio, { pasajeroId = PASAJERO.id, choferId
   if (hasta >= 1) viaje.marcarEnCamino({ ahora });
   if (hasta >= 2) viaje.iniciar({ ahora });
   return dominio.viajes.crear(viaje);
+}
+
+export async function sembrarCandidato(dominio, id, { distancia = 1, habilitado = true, disponible = true } = {}) {
+  const chofer = await sembrarChofer(dominio, { id, habilitado });
+  chofer.disponible = disponible;
+  await dominio.choferes.guardar(chofer);
+  const posicion = { lat: CENTRO.lat + distancia * 0.001, lng: CENTRO.lng, actualizadoEn: dominio.reloj.ahora() };
+  dominio.ubicaciones.fijarPosicion(id, posicion);
+}
+
+export async function sembrarOferta(dominio, viaje, choferId, { estado = 'pendiente', oleada = 1, orden = 1, venceEn } = {}) {
+  const ahora = dominio.reloj.ahora();
+  const oferta = new Oferta({
+    id: `oferta-${viaje.id}-${choferId}`,
+    viajeId: viaje.id,
+    choferId,
+    orden,
+    oleada,
+    estado,
+    venceEn: venceEn === undefined ? new Date(ahora.getTime() + BUSQUEDA.ofertaTtlS * 1000) : venceEn,
+    creadoEn: ahora,
+    respondidaEn: null,
+  });
+  await dominio.ofertas.crear(oferta);
+  return oferta;
 }

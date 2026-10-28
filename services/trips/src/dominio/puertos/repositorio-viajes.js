@@ -23,6 +23,13 @@
  *   Actualiza el viaje solo si su `version` sigue siendo la guardada, la incrementa y devuelve lo guardado.
  *   Si el viaje cambió o no existe lanza VIAJE_NO_DISPONIBLE; si el chofer queda con dos viajes activos o
  *   con ventanas solapadas, CHOFER_OCUPADO.
+ * @property {(consulta: { choferIds: string[], ventana: { inicio: Date, fin: Date } }) => Promise<string[]>} buscarChoferesOcupados
+ *   Ids, sin repetir, de los choferes con un viaje activo ahora (en camino, en curso o asignado inmediato) o con un
+ *   viaje en agenda cuya ventana se solapa con `ventana`. Lectura sin bloqueo: es una pista y la decisión se toma
+ *   bajo bloqueo.
+ * @property {(consulta: { ahora: Date, limite: number }) => Promise<Viaje[]>} bloquearConOfertasVencidas
+ *   Viajes solicitados o programados con alguna oferta pendiente cuyo vencimiento es `ahora` o anterior, hasta
+ *   `limite`, ordenados por id y bloqueados (FOR UPDATE SKIP LOCKED): los que otro tiene bloqueados se saltean.
  * @property {(cobro: Cobro) => Promise<void>} registrarCobro  Falla si el viaje ya tiene un cobro.
  * @property {(viajeId: string) => Promise<Cobro | null>} buscarCobro
  */

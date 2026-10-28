@@ -37,6 +37,23 @@ function contratoDelRepositorioDeChoferes(nombre, adaptador) {
       assert.equal(await choferes.bloquearPorId(randomUUID()), null);
     });
 
+    test('buscarDisponibles devuelve solo a los habilitados que se declararon disponibles entre los ids pedidos', async () => {
+      const crear = async ({ habilitado, disponible }) => {
+        const chofer = await choferes.guardarPerfil(perfil(randomUUID()));
+        Object.assign(chofer, { habilitado, disponible });
+        return choferes.guardar(chofer);
+      };
+      const libre = await crear({ habilitado: true, disponible: true });
+      const sinHabilitar = await crear({ habilitado: false, disponible: true });
+      const noDisponible = await crear({ habilitado: true, disponible: false });
+      const ajeno = await crear({ habilitado: true, disponible: true });
+      const pedidos = [libre.usuarioId, sinHabilitar.usuarioId, noDisponible.usuarioId, randomUUID()];
+
+      assert.deepEqual(await choferes.buscarDisponibles(pedidos), [libre]);
+      assert.deepEqual(await choferes.buscarDisponibles([]), []);
+      assert.deepEqual(await choferes.buscarDisponibles([ajeno.usuarioId]), [ajeno]);
+    });
+
     test('guardar escribe habilitado y disponible', async () => {
       const id = randomUUID();
       const chofer = await choferes.guardarPerfil(perfil(id));
