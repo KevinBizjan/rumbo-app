@@ -45,6 +45,17 @@ export function representarCobro(cobro) {
   };
 }
 
+export function representarNotificacion(notificacion) {
+  return {
+    id: notificacion.id,
+    tipo: notificacion.tipo,
+    mensaje: notificacion.mensaje,
+    viajeId: notificacion.viajeId,
+    leida: notificacion.leida,
+    creadoEn: notificacion.creadoEn,
+  };
+}
+
 export function representarZona(zona) {
   return {
     id: zona.id,

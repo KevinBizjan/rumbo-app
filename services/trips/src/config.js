@@ -19,7 +19,14 @@ export const esquemaConfig = z
     VENTANA_MARGEN_MIN: z.coerce.number().int().min(0),
     WORKER_INTERVALO_MS: z.coerce.number().int().positive(),
     SEGUIMIENTO_INTERVALO_S: z.coerce.number().int().positive(),
+    PROGRAMADO_ANTELACION_MIN: z.coerce.number().int().min(1),
+    PROGRAMADO_MIN_ANTICIPACION_MIN: z.coerce.number().int().min(1),
+    PROGRAMADO_INICIO_ANTICIPACION_MIN: z.coerce.number().int().min(0),
     BLOQUEO_VIAJES: z.enum(['on', 'off']),
+  })
+  .refine((variables) => variables.PROGRAMADO_MIN_ANTICIPACION_MIN > variables.PROGRAMADO_ANTELACION_MIN, {
+    path: ['PROGRAMADO_MIN_ANTICIPACION_MIN'],
+    message: 'PROGRAMADO_MIN_ANTICIPACION_MIN tiene que ser mayor que PROGRAMADO_ANTELACION_MIN',
   })
   .transform((variables) => ({
     nivelLog: variables.LOG_LEVEL,
@@ -39,5 +46,10 @@ export const esquemaConfig = z
     margenVentanaMin: variables.VENTANA_MARGEN_MIN,
     workerIntervaloMs: variables.WORKER_INTERVALO_MS,
     seguimientoIntervaloS: variables.SEGUIMIENTO_INTERVALO_S,
+    programacion: {
+      antelacionMin: variables.PROGRAMADO_ANTELACION_MIN,
+      minAnticipacionMin: variables.PROGRAMADO_MIN_ANTICIPACION_MIN,
+      inicioAnticipacionMin: variables.PROGRAMADO_INICIO_ANTICIPACION_MIN,
+    },
     bloqueoViajes: variables.BLOQUEO_VIAJES,
   }));

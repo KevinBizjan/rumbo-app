@@ -14,6 +14,12 @@ const punto = z.strictObject({
 
 export const esquemaViaje = z.strictObject({ origen: punto, destino: punto });
 
+export const esquemaViajeProgramado = z.strictObject({
+  origen: punto,
+  destino: punto,
+  programadoPara: z.iso.datetime({ offset: true }).transform((texto) => new Date(texto)),
+});
+
 export const esquemaIdDeViaje = z.strictObject({ id: z.uuid() });
 
 export const esquemaCancelacion = z.strictObject({

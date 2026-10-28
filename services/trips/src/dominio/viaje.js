@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { ChoferNoHabilitado, DatosInvalidos, TransicionInvalida } from './errores.js';
+import { AunNoEsHora, ChoferNoHabilitado, DatosInvalidos, TransicionInvalida } from './errores.js';
 import { calcularVentana } from './ventana.js';
 
 const DESDE = {
@@ -54,6 +54,15 @@ export class Viaje {
     });
   }
 
+  static agendar({ pasajeroId, origen, destino, estimacion, programadoPara, antelacionMin, ahora }) {
+    const viaje = Viaje.solicitar({ pasajeroId, origen, destino, estimacion, ahora });
+    return Object.assign(viaje, {
+      estado: 'programado',
+      programadoPara,
+      busquedaDesde: new Date(programadoPara.getTime() - antelacionMin * 60_000),
+    });
+  }
+
   esDelPasajero(usuarioId) {
     return this.pasajeroId === usuarioId;
   }
@@ -80,6 +89,12 @@ export class Viaje {
     });
   }
 
+  registrarInicioDeBusqueda({ ahora }) {
+    if (this.estado !== 'programado' || this.busquedaIniciadaEn !== null) throw new TransicionInvalida(this.estado, 'búsqueda');
+    this.busquedaIniciadaEn = ahora;
+    this.actualizadoEn = ahora;
+  }
+
   marcarSinChoferes({ ahora }) {
     this.#pasarA('sin_choferes_disponibles', ahora);
   }
@@ -91,7 +106,12 @@ export class Viaje {
     this.#pasarA(CANCELACION_DE[actor], ahora, { canceladoPor: actor, motivoCancelacion: motivoLimpio });
   }
 
-  marcarEnCamino({ ahora }) {
+  // Un viaje programado puede salir recién `inicioAnticipacionMin` minutos antes de la hora pedida.
+  marcarEnCamino({ ahora, inicioAnticipacionMin = 0 }) {
+    this.exigirTransicion('chofer_en_camino');
+    if (this.programadoPara && ahora.getTime() < this.programadoPara.getTime() - inicioAnticipacionMin * 60_000) {
+      throw new AunNoEsHora(`El viaje programado puede salir desde ${inicioAnticipacionMin} minutos antes de la hora pedida`);
+    }
     this.#pasarA('chofer_en_camino', ahora);
   }
 

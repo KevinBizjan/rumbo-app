@@ -62,3 +62,17 @@ export function lanzarSimulador({ choferes, duracionS }) {
   });
   return { resumen, detener: () => proceso.kill() };
 }
+
+// Solo trips: la aceptación no consulta a location. El bloqueo se elige por variable de entorno, como en producción.
+export function levantarTrips({ bloqueo }) {
+  const env = { ...process.env, BLOQUEO_VIAJES: bloqueo, LOG_LEVEL: 'warn' };
+  const proceso = spawn(process.execPath, [path.join(RAIZ, 'services', 'trips', 'src', 'servidor.js')], { env, stdio: 'ignore' });
+
+  return {
+    async detener() {
+      const terminado = proceso.exitCode === null ? once(proceso, 'exit') : null;
+      proceso.kill();
+      await terminado;
+    },
+  };
+}

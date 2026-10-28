@@ -43,6 +43,12 @@ const ENDPOINTS = [
   { nombre: 'POST /viajes', roles: ['pasajero'], armar: async () => ({ metodo: 'POST', ruta: '/viajes', cuerpo: CUERPO_VIAJE }) },
   { nombre: 'GET /viajes', roles: ['pasajero', 'chofer'], armar: async () => ({ metodo: 'GET', ruta: '/viajes' }) },
   {
+    nombre: 'POST /viajes/programados',
+    roles: ['pasajero'],
+    armar: async () => ({ metodo: 'POST', ruta: '/viajes/programados', cuerpo: { ...CUERPO_VIAJE, programadoPara: new Date(Date.now() + 3 * 60 * 60_000).toISOString() } }),
+  },
+  { nombre: 'GET /notificaciones', roles: ['pasajero', 'chofer'], armar: async () => ({ metodo: 'GET', ruta: '/notificaciones' }) },
+  {
     nombre: 'GET /viajes/:id',
     roles: ['pasajero', 'chofer', 'operador'],
     armar: async () => ({ metodo: 'GET', ruta: `/viajes/${(await escenario('en_curso')).id}` }),

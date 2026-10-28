@@ -1,4 +1,5 @@
 import { crearAceptarOferta } from '../../src/dominio/casos-de-uso/aceptar-oferta.js';
+import { crearAgendarViaje } from '../../src/dominio/casos-de-uso/agendar-viaje.js';
 import { crearAutorizarEventos } from '../../src/dominio/casos-de-uso/autorizar-eventos.js';
 import { crearCambiarDisponibilidad } from '../../src/dominio/casos-de-uso/cambiar-disponibilidad.js';
 import { crearCambiarHabilitacion } from '../../src/dominio/casos-de-uso/cambiar-habilitacion.js';
@@ -9,9 +10,11 @@ import { crearGuardarPerfilChofer } from '../../src/dominio/casos-de-uso/guardar
 import { crearGuardarTarifa } from '../../src/dominio/casos-de-uso/guardar-tarifa.js';
 import { crearGuardarZona } from '../../src/dominio/casos-de-uso/guardar-zona.js';
 import { crearIniciarBusqueda } from '../../src/dominio/casos-de-uso/iniciar-busqueda.js';
+import { crearIniciarBusquedaProgramados } from '../../src/dominio/casos-de-uso/iniciar-busqueda-programados.js';
 import { crearIniciarViaje } from '../../src/dominio/casos-de-uso/iniciar-viaje.js';
 import { crearListarChoferes } from '../../src/dominio/casos-de-uso/listar-choferes.js';
 import { crearListarMisViajes } from '../../src/dominio/casos-de-uso/listar-mis-viajes.js';
+import { crearListarNotificaciones } from '../../src/dominio/casos-de-uso/listar-notificaciones.js';
 import { crearListarOfertasDelChofer } from '../../src/dominio/casos-de-uso/listar-ofertas-del-chofer.js';
 import { crearListarViajesEnCurso } from '../../src/dominio/casos-de-uso/listar-viajes-en-curso.js';
 import { crearListarZonas } from '../../src/dominio/casos-de-uso/listar-zonas.js';
@@ -39,6 +42,7 @@ import { crearUowMemoria } from '../../src/infra/memoria/uow-memoria.js';
 
 export const AHORA = new Date('2026-10-01T12:00:00.000Z');
 export const MARGEN_MIN = 10;
+export const PROGRAMACION = { antelacionMin: 30, minAnticipacionMin: 60, inicioAnticipacionMin: 15 };
 export const BUSQUEDA = { radioM: 5000, candidatosMax: 15, oleadaTamano: 3, ofertaTtlS: 20, margenMin: MARGEN_MIN };
 export const TARIFA = { baseCent: 150000, porKmCent: 90000, porMinCent: 15000, minimaCent: 200000, distanciaMaxM: 50000 };
 export const CENTRO = { lat: -27.4512, lng: -58.9867 };
@@ -52,7 +56,7 @@ export const OTRO_CHOFER = { id: 'chofer-2', rol: 'chofer' };
 export const OPERADOR = { id: 'operador-1', rol: 'operador' };
 export const ADMINISTRADOR = { id: 'admin-1', rol: 'administrador' };
 
-export function prepararDominio({ ruta = crearRutaFija(), zonas = [ZONA], tarifa = TARIFA, busqueda = BUSQUEDA } = {}) {
+export function prepararDominio({ ruta = crearRutaFija(), zonas = [ZONA], tarifa = TARIFA, busqueda = BUSQUEDA, programacion = PROGRAMACION } = {}) {
   const tablas = crearTablasMemoria();
   const viajes = crearRepositorioViajesMemoria(tablas);
   const choferes = crearRepositorioChoferesMemoria(tablas);
@@ -63,7 +67,7 @@ export function prepararDominio({ ruta = crearRutaFija(), zonas = [ZONA], tarifa
   const reloj = crearRelojManual(AHORA);
   const ubicaciones = crearClienteUbicacionesMemoria();
   const pasarela = crearCobroMemoria();
-  const notificador = crearNotificadorMemoria();
+  const notificador = crearNotificadorMemoria({ reloj });
   const eventos = crearEventosMemoria();
   const estimarViaje = crearEstimarViaje({ zonas: repositorioZonas, parametros, ruta });
   const iniciarBusqueda = crearIniciarBusqueda({ ubicaciones, choferes, viajes, busqueda });
@@ -78,7 +82,10 @@ export function prepararDominio({ ruta = crearRutaFija(), zonas = [ZONA], tarifa
     procesarOfertasVencidas: crearProcesarOfertasVencidas({ uow, notificador, eventos, reloj, ofertaTtlS: busqueda.ofertaTtlS }),
     obtenerViaje: crearObtenerViaje({ viajes, ofertas, reloj }),
     cancelarViaje: crearCancelarViaje({ uow, notificador, eventos, reloj }),
-    marcarEnCamino: crearMarcarEnCamino({ uow, eventos, reloj }),
+    marcarEnCamino: crearMarcarEnCamino({ uow, eventos, reloj, inicioAnticipacionMin: programacion.inicioAnticipacionMin }),
+    agendarViaje: crearAgendarViaje({ estimarViaje, uow, reloj, programacion }),
+    iniciarBusquedaProgramados: crearIniciarBusquedaProgramados({ uow, iniciarBusqueda, notificador, eventos, reloj }),
+    listarNotificaciones: crearListarNotificaciones({ notificador }),
     iniciarViaje: crearIniciarViaje({ uow, eventos, reloj }),
     finalizarViaje: crearFinalizarViaje({ viajes, parametros, ubicaciones, pasarela, uow, eventos, reloj }),
     guardarPerfilChofer: crearGuardarPerfilChofer({ choferes, reloj }),
@@ -144,4 +151,22 @@ export async function sembrarOferta(dominio, viaje, choferId, { estado = 'pendie
   });
   await dominio.ofertas.crear(oferta);
   return oferta;
+}
+
+// Un viaje programado para dentro de `minutosHasta` minutos, con la búsqueda por empezar `antelacionMin` antes.
+export async function sembrarProgramado(dominio, {
+  pasajeroId = PASAJERO.id, choferId = CHOFER.id, minutosHasta = 120, estado = 'programado', origen = CENTRO, destino = CERCA,
+} = {}) {
+  const ahora = dominio.reloj.ahora();
+  const viaje = Viaje.agendar({
+    pasajeroId,
+    origen,
+    destino,
+    estimacion: { distanciaM: 1800, duracionS: 216, precioEstimadoCent: 366000 },
+    programadoPara: new Date(ahora.getTime() + minutosHasta * 60_000),
+    antelacionMin: PROGRAMACION.antelacionMin,
+    ahora,
+  });
+  if (estado === 'asignado') viaje.asignar({ chofer: { usuarioId: choferId, habilitado: true }, margenMin: MARGEN_MIN, ahora });
+  return dominio.viajes.crear(viaje);
 }
