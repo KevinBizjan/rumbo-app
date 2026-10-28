@@ -8,10 +8,21 @@ El lag del event loop y la memoria salen de `GET /metricas` de cada servicio (me
 
 ## 1. Tarea pesada: recepción masiva de ubicaciones y búsqueda de candidatos
 
-### Hipótesis (escribir y comitear antes de medir)
-_Ejemplo del formato: "con la versión ingenua el p95 de POST /viajes pasará de ~X ms (sin carga) a más de Y ms con 500 choferes y el p95 de /health de ~A ms a más de B ms; con la versión final se mantendrán por debajo de Z ms y C ms, y el lag p99 del event loop de `location` será menor a W ms."_
+### Hipótesis (escrita y comiteada antes de medir)
 
-- Objetivo de tiempo razonable de asignación elegido por el grupo: _p95 ≤ … s_
+Razonamiento previo, sin haber corrido todavía las tres corridas por escenario. Cada `POST /ubicaciones` de la versión ingenua hace dos consultas a Postgres; con 500 choferes cada 2 s son 250 pedidos y unas 400 consultas por segundo sobre un pool de 10 conexiones, y cada `POST /viajes` trae todas las posiciones vigentes (unas 500 filas) y calcula la distancia en JavaScript. La versión final responde el `POST /ubicaciones` solo con la grilla en memoria y escribe la base una vez por segundo.
+
+| Medida | Base (sin carga de choferes) | Ingenua, 500 choferes | Final, 500 choferes |
+|---|---|---|---|
+| `POST /viajes` p95 | ≈ 30 ms | **> 100 ms** | **< 60 ms** |
+| `/health` de `location` p95 | ≈ 3 ms | **> 10 ms** | **< 6 ms** |
+| Lag del event loop de `location`, p99 | ≈ 20 ms | **> 40 ms** | **< 25 ms** |
+| Tiempo hasta la asignación p95 | — | **> 3 s** | **≤ 3 s** |
+| rss de `location` | ≈ 70 MB | ≈ 100 MB | ≈ 110 MB (la grilla y el buffer se suman) |
+
+- Objetivo de tiempo razonable de asignación elegido por el grupo: **p95 ≤ 3 s**, con choferes simulados que consultan sus ofertas cada 2 s y aceptan entre 0,5 y 1,5 s después de verla. Con esos tiempos la espera del chofer solo ya es de 1 a 2 s en promedio, así que el margen para el sistema es chico.
+- Si la diferencia entre ingenua y final no se ve con 500 choferes, se repite con 2000 y se informa.
+- Esta tabla no se corrige después de ver los datos: si falla, se explica en la conclusión.
 
 ### Entorno
 - Máquina, CPU, RAM:
