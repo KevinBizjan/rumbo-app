@@ -1,3 +1,4 @@
+import { puedeCancelar } from '../autorizacion.js';
 import { NoEncontrado } from '../errores.js';
 import { eventoDeEstado } from '../eventos.js';
 
@@ -21,12 +22,6 @@ export function crearCancelarViaje({ uow, notificador, eventos, reloj }) {
     await avisarALosDemas({ notificador, viaje, actor: usuario.rol });
     return viaje;
   };
-}
-
-function puedeCancelar(usuario, viaje) {
-  if (usuario.rol === 'pasajero') return viaje.esDelPasajero(usuario.id);
-  if (usuario.rol === 'chofer') return viaje.esDelChofer(usuario.id);
-  return usuario.rol === 'operador';
 }
 
 async function avisarALosDemas({ notificador, viaje, actor }) {
