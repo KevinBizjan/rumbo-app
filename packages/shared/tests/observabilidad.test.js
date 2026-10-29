@@ -42,7 +42,7 @@ test('con el SDK activo, un pedido deja spans de http, express, pg y fetch, mét
     OTEL_SDK_DISABLED: 'false',
     OTEL_SERVICE_NAME: 'prueba',
     OTEL_EXPORTER_OTLP_ENDPOINT: receptor.url,
-    OTEL_EXPORTER_OTLP_HEADERS: 'Authorization=Basic dG9rZW4=',
+    OTEL_EXPORTER_OTLP_HEADERS: 'Authorization=Basic%20dG9rZW4=',
   }, ['--import', INSTRUMENTACION]);
   await receptor.cerrar();
 
