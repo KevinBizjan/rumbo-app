@@ -114,3 +114,14 @@ export const cargasDeContaminacion = [
   { nombre: 'constructor.prototype en la raíz', cuerpo: '{"constructor":{"prototype":{"esAdmin":true}}}' },
   { nombre: 'constructor.prototype anidado', cuerpo: '{"origen":{"constructor":{"prototype":{"esAdmin":true}}}}' },
 ];
+
+export function rutasDocumentadas(markdown, secciones) {
+  const titulos = [...markdown.matchAll(/^## .*$/gm)];
+  const filas = /^\| `(GET|POST|PUT|PATCH|DELETE) (\S+)` \|/gm;
+  return secciones.flatMap((numero) => {
+    const inicio = titulos.findIndex((titulo) => titulo[0].startsWith(`## ${numero}. `));
+    const desde = titulos[inicio].index;
+    const hasta = titulos[inicio + 1]?.index ?? markdown.length;
+    return [...markdown.slice(desde, hasta).matchAll(filas)].map(([, metodo, ruta]) => `${metodo} ${ruta}`);
+  });
+}
