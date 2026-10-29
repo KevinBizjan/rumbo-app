@@ -8,7 +8,7 @@ Qué tiene que mostrar la web el día de la demo y de la defensa, y en qué orde
 - HTML, CSS y JavaScript nativos, **módulos ES sin build y sin librerías de terceros**. Sin CDN, sin fuentes ni mapas descargados: tiene que funcionar con la red desconectada (`docs/modulos/cierre.md` C4).
 - **Ningún endpoint nuevo.** El front usa solo lo que está en `docs/api.md` y respeta la matriz de acceso. No llama a `/metricas` ni a `/interno/*` (piden clave interna) y no lleva ningún secreto.
 - Todo texto que viene de la API (nombres, motivos, mensajes) se inserta con `textContent`, nunca con `innerHTML`: un motivo con `<script>` en el panel del operador sería un hallazgo del ataque cruzado.
-- El token vive en memoria de la página. `config.js` trae las URLs de los servicios, `MODO_DEMO` (botones de acceso rápido con los usuarios del seed; en el entorno de ataque va en `false`) y `GRAFANA_URL` (solo la URL pública del tablero, sin token).
+- El token vive en `sessionStorage` de la pestaña: son varias páginas HTML y la memoria de una página se pierde al navegar a la siguiente. Se borra al cerrar la pestaña o al salir, y nunca va a `localStorage` ni a una cookie. `escenario.html`, que maneja cuatro sesiones a la vez, las guarda también en `sessionStorage` (clave aparte) para no agotar el límite de logins al recargar. `config.js` trae las URLs de los servicios, `MODO_DEMO` (botones de acceso rápido con los usuarios del seed; en el entorno de ataque va en `false`) y `GRAFANA_URL` (solo la URL pública del tablero, sin token).
 
 ## 2. Estructura de `web/`
 
@@ -119,9 +119,19 @@ Opcional, sin decidir: si K4 devuelve el `trace_id` en un encabezado de respuest
 
 Orden de recorte: P3, después los gráficos de `mediciones.html`, después el mapa, después `escenario.html`, y por último `observabilidad.html` (queda el guion en `demo/observabilidad.md`). Nunca se recorta P1.
 
-- [ ] `web/` sin dependencias de terceros y sin ningún pedido a internet (se prueba con la red desconectada).
-- [ ] Las siete demos de `docs/requisitos.md` 5.8 y los bloques B3 a B6 se pueden mostrar desde la web o desde `demo/`.
-- [ ] Ningún archivo de `web/` contiene secretos ni llama a `/metricas` o `/interno/*`; todo texto de la API se inserta con `textContent`.
-- [ ] El incidente de la sección 5 se reproduce en menos de cinco minutos copiando los comandos.
-- [ ] La consola de requests muestra el `Idempotency-Key` y el `idCorrelacion` de cada llamada.
-- [ ] El README declara qué prioridades se entregaron y cuáles se recortaron.
+- [x] `web/` sin dependencias de terceros y sin ningún pedido a internet. `web/tests/seguridad-web.test.js` lo verifica en cada `npm test` (sin URL externas, imports locales que existen); la prueba con la red desconectada queda para el ensayo del clon limpio.
+- [x] Las siete demos de `docs/requisitos.md` 5.8 y los bloques B3 a B6 se pueden mostrar desde la web o desde `demo/`. Los comandos de terminal de B3 (variable faltante, SIGTERM) están en `demo/09-bloques-de-operacion.http`; los de Grafana los completa Kevin en `demo/observabilidad.md` (K4).
+- [x] Ningún archivo de `web/` contiene secretos ni llama a `/metricas` o `/interno/*`; todo texto de la API se inserta con `textContent`. Lo verifica el mismo test. Los accesos rápidos usan los usuarios del seed, que están en `js/usuarios-demo.js` y solo se cargan con `MODO_DEMO`: en el entorno de ataque se pone `MODO_DEMO: false` en `config.js` y se borra ese archivo.
+- [ ] El incidente de la sección 5 se reproduce en menos de cinco minutos copiando los comandos. Falta el tablero de Grafana (K4); los pasos 1, 2, 4 y 5 ya se hacen desde `observabilidad.html` con `docker compose stop location` y `start location`.
+- [ ] La consola de requests muestra el `Idempotency-Key` y el `idCorrelacion` de cada llamada. La clave se ve siempre; el `idCorrelacion` se ve en los errores (viene en el cuerpo) y, en las respuestas exitosas, recién cuando K4 agregue `exposedHeaders` al CORS: hasta entonces el navegador no puede leer `X-Request-Id` de otro origen. La consola ya lo lee de esa cabecera.
+- [x] El README declara qué prioridades se entregaron y cuáles se recortaron.
+
+## 9. Estado de la entrega (S3)
+
+| Prioridad | Estado |
+|---|---|
+| P1 | Entregada: inicio y login, pasajero, chofer, operador, administrador y consola de requests |
+| P2 | Entregada: mapa en las cuatro pantallas, `escenario.html`, indicador y corte de conexión en vivo, `observabilidad.html` (secciones 1 a 4, sin las capturas de Grafana de K4) y `mediciones.html` |
+| P3 | Parcial: modo oscuro, celular, desglose del precio, "hace N s" y estados vacíos. Sin campana de notificaciones con aviso al llegar ni atajos de teclado |
+
+Decisiones que se apartan del plan: el token va en `sessionStorage` (sección 1), la consola de requests quedó en `ui.js` en vez de un archivo propio, y `escenario.html` usa tres choferes y un pasajero del seed. Con `LOGIN_LIMITE=5` por minuto, cambiar de usuario con los accesos rápidos más de cinco veces por minuto responde 429: para ensayar la demo conviene subirlo en el `.env` (por ejemplo `LOGIN_LIMITE=30`).

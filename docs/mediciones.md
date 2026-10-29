@@ -10,7 +10,7 @@ El lag del event loop y la memoria salen de `GET /metricas` de cada servicio (me
 
 ### Hipótesis (escrita y comiteada antes de medir)
 
-Razonamiento previo, sin haber corrido todavía las tres corridas por escenario. Cada `POST /ubicaciones` de la versión ingenua hace dos consultas a Postgres; con 500 choferes cada 2 s son 250 pedidos y unas 400 consultas por segundo sobre un pool de 10 conexiones, y cada `POST /viajes` trae todas las posiciones vigentes (unas 500 filas) y calcula la distancia en JavaScript. La versión final responde el `POST /ubicaciones` solo con la grilla en memoria y escribe la base una vez por segundo.
+Commit de la hipótesis: `fd10357`, anterior al protocolo de medición (`5440e95`) y a los datos (`docs/mediciones-datos/`). Razonamiento previo, sin haber corrido todavía las tres corridas por escenario. Cada `POST /ubicaciones` de la versión ingenua hace dos consultas a Postgres; con 500 choferes cada 2 s son 250 pedidos y unas 400 consultas por segundo sobre un pool de 10 conexiones, y cada `POST /viajes` trae todas las posiciones vigentes (unas 500 filas) y calcula la distancia en JavaScript. La versión final responde el `POST /ubicaciones` solo con la grilla en memoria y escribe la base una vez por segundo.
 
 | Medida | Base (sin carga de choferes) | Ingenua, 500 choferes | Final, 500 choferes |
 |---|---|---|---|
@@ -128,7 +128,7 @@ Con tres minutos sostenidos las asignaciones siguieron dentro del objetivo (p95 
 ## 2. Condición de carrera principal: aceptación simultánea de un viaje
 
 ### Hipótesis (escribir y comitear antes de medir)
-Razonamiento previo, sin haber corrido todavía ninguna corrida de esta sección. En cada una se levanta un proceso nuevo de `trips`, se prepara un viaje con 50 ofertas `pendiente` (una por chofer) y se lanzan 50 `POST /viajes/:id/aceptar` a la vez, uno por chofer. Eso se repite en 100 viajes, uno detrás de otro.
+Commit de la hipótesis: `bc84666`, anterior a `npm run medir:carrera` (`f0a758a`) y a los datos. Razonamiento previo, sin haber corrido todavía ninguna corrida de esta sección. En cada una se levanta un proceso nuevo de `trips`, se prepara un viaje con 50 ofertas `pendiente` (una por chofer) y se lanzan 50 `POST /viajes/:id/aceptar` a la vez, uno por chofer. Eso se repite en 100 viajes, uno detrás de otro.
 
 - **Sin bloqueo (`BLOQUEO_VIAJES=off`).** `bloquearPorId` lee sin retener la fila y `guardar` escribe por id, sin mirar la versión. Cada aceptación abre una transacción con una conexión del pool, que es de 10: hasta 10 transacciones leen el viaje como `solicitado` antes de que alguna confirme, y todas lo asignan. Las que esperan conexión y arrancan después ya lo leen `asignado` y responden 409. Entonces espero **más de una aceptación exitosa en al menos 90 de los 100 viajes**, y que el máximo por viaje **no pase de 10** (el tamaño del pool).
 - **Con bloqueo (`BLOQUEO_VIAJES=on`).** La fila del viaje se retiene con `FOR UPDATE`: las aceptaciones se turnan y solo la primera lo toma. Espero **exactamente 1 aceptación exitosa en los 100 viajes** (0 viajes con más de una) y 49 respuestas `VIAJE_NO_DISPONIBLE` por viaje.
@@ -224,3 +224,20 @@ Otros datos de las corridas:
 - **Las corridas no son del todo comparables entre sí.** En la tanda 2, la corrida 3 sin bloqueo tardó 78 s contra 35 s de las otras dos, con p95 de 319 ms, p99 de 749 ms y 283 pedidos/s contra unos 600. Los datos de consistencia (cuántos viajes tuvieron más de una aceptación) no cambian, pero las latencias de esa corrida no son representativas. No sé la causa: la máquina compartía CPU con Docker, Postgres y otros procesos, pero no lo verifiqué. Se informa tal cual y no se descarta.
 - **Limitaciones.** Una sola máquina compartida con Postgres y la herramienta, con Node v24 (el proyecto declara ≥ 22). Los pedidos salen del mismo proceso que mide, y 50 choferes son los mismos en todos los viajes. Los números sirven para comparar los dos escenarios, no como capacidad de un servidor.
 - **Para la defensa.** Si se quita el bloqueo (`BLOQUEO_VIAJES=off`), el test de 50 aceptaciones falla porque varios choferes ganan el mismo viaje; el máximo que se espera es el tamaño del pool, 10, y se vio exactamente eso.
+
+## 3. Revisión del formato (S3)
+
+Revisión de las secciones 1 y 2 contra `docs/requisitos.md` 6.2, hecha por Sebas el 29 de octubre de 2026. Los gráficos de `web/mediciones.html` leen los mismos JSON de `docs/mediciones-datos/`.
+
+| Exigencia de 6.2 | Sección 1 (tarea pesada) | Sección 2 (carrera) |
+|---|---|---|
+| Hipótesis con número, escrita antes de medir | Sí, commit `fd10357` | Sí, commit `bc84666` |
+| Entorno (máquina, SO, Node, base, Docker, qué más corría) | Sí | Sí |
+| Comando exacto, copiable | Sí | Sí |
+| Resultados en tabla con unidades: p50, p95, p99, pedidos/s, lag (p99 y máximo), memoria | Sí, ingenua y final | Sí, sin y con bloqueo |
+| Conclusión honesta, hipótesis no ajustada | Sí (fallan dos números de la final y la memoria, y se informa) | Sí (falla la memoria y se informa) |
+| Al menos 30 s sostenidos y 3 corridas por escenario | Sí: 60 s y 3 corridas, más una de 180 s | Tanda 1 de 9 a 14 s (menos de 30 s, se declara); tanda 2 de 35 a 78 s |
+| Línea de base sobre un endpoint liviano | Sí, `/health` y el escenario base | No corresponde: la medición compara dos formas de resolver la misma carrera |
+| Lag medido desde adentro del servidor | Sí, `GET /metricas` | Sí, `GET /metricas` |
+
+**Los comandos se ejecutaron.** El 29 de octubre de 2026 se corrieron los dos comandos de `npm run` con parámetros más chicos para comprobar que arrancan y escriben el JSON: `npm run medir:solicitud -- --escenario optimizado --corridas 1 --duracion-s 30 --choferes 500` (30 s es el mínimo que acepta la herramienta) y `npm run medir:carrera -- --bloqueo on --corridas 1 --viajes 20`. Terminaron sin errores y con la misma forma de salida. Esas corridas, hechas con el navegador y otros procesos abiertos, **no reemplazan** a las tablas de arriba y no se usaron como datos. La repetición completa de las tres corridas por escenario queda para el clon limpio en otra máquina (S3, entregable 4).
