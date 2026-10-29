@@ -1,0 +1,92 @@
+# Demo 2: 50 aceptaciones simultáneas sobre el mismo viaje.
+# Un cliente .http envía de a un pedido, así que la carrera real se demuestra con el test:
+#
+#   npm run test:concurrencia
+#
+# Lanza 50 POST /viajes/:id/aceptar a la vez y verifica en la base que queda UNA sola oferta
+# aceptada y el viaje con un solo chofer. La medición con y sin bloqueo está en
+# docs/mediciones.md sección 2 (npm run medir:carrera). En la web: escenario.html, "Aceptar a la vez".
+#
+# Lo que sí se ve acá es el resultado para el perdedor: el segundo chofer que acepta recibe 409.
+
+@identity = http://localhost:3001
+@trips = http://localhost:3002
+@location = http://localhost:3003
+@passwordPasajero = {{$dotenv DEMO_PASSWORD_PASAJERO}}
+@passwordChofer = {{$dotenv DEMO_PASSWORD_CHOFER}}
+
+### Login del pasajero
+# @name loginPasajero
+POST {{identity}}/auth/login
+Content-Type: application/json
+
+{ "email": "pasajero1@rumbo.test", "password": "{{passwordPasajero}}" }
+
+### Login de los choferes 2 y 3
+# @name loginChofer2
+POST {{identity}}/auth/login
+Content-Type: application/json
+
+{ "email": "chofer2@rumbo.test", "password": "{{passwordChofer}}" }
+
+###
+# @name loginChofer3
+POST {{identity}}/auth/login
+Content-Type: application/json
+
+{ "email": "chofer3@rumbo.test", "password": "{{passwordChofer}}" }
+
+### Los dos quedan disponibles y cerca del origen
+PUT {{trips}}/choferes/yo/disponibilidad
+Authorization: Bearer {{loginChofer2.response.body.$.token}}
+Content-Type: application/json
+
+{ "disponible": true }
+
+###
+PUT {{trips}}/choferes/yo/disponibilidad
+Authorization: Bearer {{loginChofer3.response.body.$.token}}
+Content-Type: application/json
+
+{ "disponible": true }
+
+###
+POST {{location}}/ubicaciones
+Authorization: Bearer {{loginChofer2.response.body.$.token}}
+Content-Type: application/json
+
+{ "lat": -27.4515, "lng": -58.9867 }
+
+###
+POST {{location}}/ubicaciones
+Authorization: Bearer {{loginChofer3.response.body.$.token}}
+Content-Type: application/json
+
+{ "lat": -27.4518, "lng": -58.9867 }
+
+### El pasajero pide el viaje: las dos ofertas salen juntas (OLEADA_TAMANO=3)
+# @name pedido
+POST {{trips}}/viajes
+Authorization: Bearer {{loginPasajero.response.body.$.token}}
+Idempotency-Key: {{$guid}}
+Content-Type: application/json
+
+{ "origen": { "lat": -27.4512, "lng": -58.9867 }, "destino": { "lat": -27.465, "lng": -58.97 } }
+
+### El chofer 2 acepta: 200 asignado
+POST {{trips}}/viajes/{{pedido.response.body.$.id}}/aceptar
+Authorization: Bearer {{loginChofer2.response.body.$.token}}
+Idempotency-Key: {{$guid}}
+
+### El chofer 3 acepta tarde: 409 VIAJE_NO_DISPONIBLE
+POST {{trips}}/viajes/{{pedido.response.body.$.id}}/aceptar
+Authorization: Bearer {{loginChofer3.response.body.$.token}}
+Idempotency-Key: {{$guid}}
+
+### Limpieza: el pasajero cancela para dejar libre al chofer 2
+POST {{trips}}/viajes/{{pedido.response.body.$.id}}/cancelar
+Authorization: Bearer {{loginPasajero.response.body.$.token}}
+Idempotency-Key: {{$guid}}
+Content-Type: application/json
+
+{}

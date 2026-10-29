@@ -1,0 +1,69 @@
+# Bloques B3 y B4: variable faltante, apagado ordenado con un pedido lento, error con correlación y servicio caído.
+# Los comandos de consola completos y las capturas de Grafana los escribe Kevin en demo/observabilidad.md (K4).
+# Acá están los pedidos HTTP de cada demo; la web los repite en observabilidad.html.
+#
+# B3 variable faltante (terminal): borrar JWT_SECRET del .env y arrancar un servicio.
+#   npm run start:identity
+#   -> el mensaje nombra la variable JWT_SECRET y el proceso termina con código 1 (echo %ERRORLEVEL%).
+#
+# B3 SIGTERM con un pedido lento (terminal): con COBRO_DEMORA_MS=5000 en .env y trips reiniciado,
+# enviar "Finalizar" de abajo y, mientras corre, en la terminal:
+#   docker compose stop trips
+#   docker compose logs trips
+#   -> el log muestra el pedido terminado antes de la línea de salida.
+#
+# B4 error con correlación (terminal): docker compose stop postgres, enviar "Pedir mis viajes" de abajo;
+# la respuesta es 500 ERROR_INTERNO genérico con idCorrelacion. Buscar ese id en el log:
+#   docker compose logs trips | findstr <idCorrelacion>
+#   -> la línea JSON trae el detalle que el cliente no recibió. Después: docker compose start postgres.
+#
+# Servicio caído (terminal): docker compose stop location; pedir un viaje devuelve sin_choferes_disponibles
+# (trips falla cerrado) y web/observabilidad.html muestra la tarjeta de location en rojo.
+#   docker compose start location
+
+@identity = http://localhost:3001
+@trips = http://localhost:3002
+@location = http://localhost:3003
+@passwordPasajero = {{$dotenv DEMO_PASSWORD_PASAJERO}}
+@passwordChofer = {{$dotenv DEMO_PASSWORD_CHOFER}}
+
+### Login del pasajero y del chofer 1
+# @name loginPasajero
+POST {{identity}}/auth/login
+Content-Type: application/json
+
+{ "email": "pasajero1@rumbo.test", "password": "{{passwordPasajero}}" }
+
+###
+# @name loginChofer
+POST {{identity}}/auth/login
+Content-Type: application/json
+
+{ "email": "chofer1@rumbo.test", "password": "{{passwordChofer}}" }
+
+### Salud de los tres servicios (públicos): vivo y listo
+GET {{identity}}/health
+
+###
+GET {{trips}}/ready
+
+###
+GET {{location}}/ready
+
+### B4: pedir mis viajes (con Postgres apagado devuelve el 500 genérico con idCorrelacion)
+GET {{trips}}/viajes
+Authorization: Bearer {{loginPasajero.response.body.$.token}}
+
+### Servicio caído: con location detenido, el pedido responde sin_choferes_disponibles
+POST {{trips}}/viajes
+Authorization: Bearer {{loginPasajero.response.body.$.token}}
+Idempotency-Key: {{$guid}}
+Content-Type: application/json
+
+{ "origen": { "lat": -27.4512, "lng": -58.9867 }, "destino": { "lat": -27.465, "lng": -58.97 } }
+
+### B3: Finalizar con COBRO_DEMORA_MS=5000 (necesita un viaje en_curso: ver demo/01-ciclo-completo.http pasos 1 a 11)
+# Reemplazar el id por el del viaje en curso.
+POST {{trips}}/viajes/00000000-0000-4000-8000-00000000ffff/finalizar
+Authorization: Bearer {{loginChofer.response.body.$.token}}
+Idempotency-Key: {{$guid}}
