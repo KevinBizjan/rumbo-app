@@ -1,0 +1,15 @@
+# Bloque B5: rate limit. El login admite LOGIN_LIMITE intentos por LOGIN_VENTANA_S (5 por minuto por IP
+# y por email con los valores de .env.example). Enviar el pedido de abajo 6 veces seguidas
+# (Ctrl+Alt+R repetido): el sexto responde 429 LIMITE_EXCEDIDO con RateLimit-* y Retry-After.
+# El login queda bloqueado hasta que pasa la ventana. Con web/observabilidad.html, "Ráfaga de logins".
+
+@identity = http://localhost:3001
+
+### Login con contraseña incorrecta (sirve para agotar el límite sin tocar ninguna cuenta real)
+POST {{identity}}/auth/login
+Content-Type: application/json
+
+{ "email": "nadie@rumbo.test", "password": "{{$guid}}" }
+
+### El límite de ubicaciones es de 60 por minuto por chofer (el publicador envía una cada 2 s, unas 30 por minuto):
+# repetir POST /ubicaciones más de 60 veces en un minuto con el mismo chofer da 429.
