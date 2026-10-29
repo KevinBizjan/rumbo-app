@@ -9,6 +9,7 @@ import { crearRegistroDePedidos } from '../src/logger.js';
 import { nombreDelServicio } from '../src/servicio.js';
 import { ejecutarNode, levantar } from './ayudas.js';
 
+const CREDENCIAL_CODIFICADA = Buffer.from('usuario-de-prueba:valor-de-prueba').toString('base64');
 const APP_OBSERVADA = fileURLToPath(new URL('./fixtures/app-observada.js', import.meta.url));
 const INSTRUMENTACION = new URL('../src/instrumentacion.js', import.meta.url).href;
 
@@ -42,7 +43,7 @@ test('con el SDK activo, un pedido deja spans de http, express, pg y fetch, mét
     OTEL_SDK_DISABLED: 'false',
     OTEL_SERVICE_NAME: 'prueba',
     OTEL_EXPORTER_OTLP_ENDPOINT: receptor.url,
-    OTEL_EXPORTER_OTLP_HEADERS: 'Authorization=Basic%20dG9rZW4=',
+    OTEL_EXPORTER_OTLP_HEADERS: `Authorization=Basic%20${CREDENCIAL_CODIFICADA}`,
   }, ['--import', INSTRUMENTACION]);
   await receptor.cerrar();
 
@@ -55,7 +56,7 @@ test('con el SDK activo, un pedido deja spans de http, express, pg y fetch, mét
   assert.ok(delPedido.some((span) => atributos(span)['db.system.name'] === 'postgresql'), 'falta el span de pg');
   assert.ok(delPedido.some((span) => span.kind === CLIENTE && atributos(span)['url.full']?.endsWith('/eco')), 'falta el span del fetch saliente');
   assert.ok(delPedido.some((span) => span.name === 'request handler - /viajes/:id'), 'falta el span de express');
-  assert.ok(receptor.recibidos.traces.every(({ autorizacion }) => autorizacion === 'Basic dG9rZW4='));
+  assert.ok(receptor.recibidos.traces.every(({ autorizacion }) => autorizacion === `Basic ${CREDENCIAL_CODIFICADA}`));
 
   const lineaEnSalida = lineas.find((linea) => linea.mensaje === 'Dentro del pedido');
   assert.equal(lineaEnSalida.trace_id, servidor.traceId);
