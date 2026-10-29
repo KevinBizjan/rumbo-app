@@ -90,11 +90,11 @@ Secuencia: **S1 → S2 → S3**. Sebas es dueño del servicio `location`, de la 
 4. **Ensayo de clon limpio (semanas 9 y 12):** clonar el repositorio en otra máquina y ejecutar la secuencia del README sin tocar nada más que `.env`; anotar y corregir todo lo que falle.
 
 ### Criterios de aceptación
-- [ ] Ningún archivo de `web/` supera lo necesario para la demo; sin dependencias de terceros.
+- [x] Ningún archivo de `web/` supera lo necesario para la demo; sin dependencias de terceros. Lo verifica `web/tests/seguridad-web.test.js`.
 - [ ] Se cumplen los criterios de `docs/front-demo.md` sección 8: P1 completo, sin pedidos a internet, sin secretos y con el texto de la API insertado como texto.
-- [ ] Todos los pasos del guion de la demo se pueden reproducir con la colección `demo/`.
-- [ ] `docs/mediciones.md` completo y verificado (los comandos se copian y se ejecutan).
-- [ ] El clon limpio funciona en una máquina distinta a la de desarrollo.
+- [x] Todos los pasos del guion de la demo se pueden reproducir con la colección `demo/` (los comandos de Grafana los completa Kevin en `demo/observabilidad.md`, K4).
+- [x] `docs/mediciones.md` completo y verificado (los comandos se copian y se ejecutan). La revisión del formato y la comprobación de los comandos están en la sección 3 del informe.
+- [ ] El clon limpio funciona en una máquina distinta a la de desarrollo. Falta hacerlo en otra máquina (semanas 9 y 12); el ensayo en un directorio limpio de esta máquina está anotado en el PR.
 
 ---
 

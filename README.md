@@ -24,7 +24,9 @@ npm run setup
 npm test
 ```
 
-Después de `setup` los tres servicios quedan listos (`/ready` responde 200) y se puede ejecutar la colección de la demo en `demo/`.
+Después de `setup` los tres servicios quedan listos (`/ready` responde 200) y se puede ejecutar la colección de la demo en `demo/`. El front (http://localhost:8080) no necesita nada más: arma las URLs de los servicios con el host desde el que se abre.
+
+Para ensayar la demo conviene un `.env` con `LOGIN_LIMITE=30` (con 5 por minuto, los accesos rápidos de la web agotan el límite de logins), y para las demos 4 y 7 los valores de `docs/front-demo.md` sección 3.
 
 | Componente | URL |
 |---|---|
@@ -34,6 +36,25 @@ Después de `setup` los tres servicios quedan listos (`/ready` responde 200) y s
 | web (front mínimo) | http://localhost:8080 |
 
 Cada servicio expone `/health` (proceso vivo) y `/ready` (base disponible y migraciones aplicadas).
+
+## Front y demo
+
+HTML, CSS y JavaScript nativos (módulos ES), sin build ni librerías, servido por nginx. No sube la nota: sirve para mostrar el sistema.
+
+| Página | Qué muestra |
+|---|---|
+| `index.html` | Login, registro, accesos rápidos con los usuarios de prueba (`MODO_DEMO` en `web/js/config.js`), estado de los cuatro servicios y guion de la demo |
+| `pasajero.html` | Estimar, pedir, agendar (variante B), estado en vivo por SSE con mapa, cancelar, historial, notificaciones y consulta de un viaje por id (404 si es ajeno) |
+| `chofer.html` | Perfil, disponibilidad, ubicación (punto de prueba y envío periódico), ofertas con cuenta regresiva, en camino, iniciar, finalizar |
+| `operador.html` | Viajes en curso con mapa y cancelación con motivo |
+| `admin.html` | Habilitar choferes, tarifa y zonas con vista previa en el mapa |
+| `escenario.html` | Un pasajero y tres choferes a la vez: aceptar a la vez, cancelar y aceptar a la vez, cerrar app |
+| `observabilidad.html` | Estado de los servicios con línea de tiempo, recorrido de un error con su `idCorrelacion`, guion del incidente |
+| `mediciones.html` | Gráficos de la tarea pesada y de la carrera a partir de `docs/mediciones-datos/` |
+
+Todas tienen la consola de requests (método, ruta, estado, milisegundos, `Idempotency-Key`, `idCorrelacion`, copiar como curl y reintentar con la misma clave). **Prioridades entregadas** (`docs/front-demo.md` sección 9): P1 completa, P2 completa, P3 parcial (modo oscuro, celular, desglose del precio, "hace N s"); sin campana de notificaciones ni atajos de teclado.
+
+Los accesos rápidos de `index.html` piden una vez, por pestaña, las contraseñas de los usuarios de prueba (las de la tabla de abajo): no están escritas en el código del front. La carpeta `demo/` tiene la colección de requests (`.http`, extensión REST Client de VS Code; copiar `demo/.env.example` a `demo/.env` y completar las contraseñas) en el orden del guion: ciclo completo, 50 aceptaciones, cancelación simultánea, oferta que vence, viaje ajeno, variante B, idempotencia, 429, bloques de operación y carga de 500 choferes.
 
 ## Roles y permisos
 
@@ -71,7 +92,7 @@ Creados por `npm run setup`.
 | `npm run dev:identity`, `dev:trips`, `dev:location` | Arranca un servicio en el host con recarga |
 | `npm run start:identity`, `start:trips`, `start:location` | Producción |
 | `npm run migrar` / `seed` / `setup` | Esquema, datos de prueba, ambos |
-| `npm test` | Todos los tests |
+| `npm test` | Todos los tests (incluye `web/tests`: SSE, mapa, consola de requests y reglas de seguridad del front) |
 | `npm run test:concurrencia` | Solo las carreras |
 | `npm run lint` | ESLint |
 | `npm run audit` | `npm audit` (altas y críticas) |
