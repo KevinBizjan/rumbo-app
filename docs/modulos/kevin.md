@@ -152,10 +152,10 @@ Secuencia: **K1 → K2 → K3 → K4**. Cada módulo se le pasa completo a Claud
 - [x] `npm audit` limpio o justificado.
 - [x] Un pasajero no puede aceptar viajes, un chofer no puede cancelar el viaje de otro, nadie escala rol.
 - [ ] Las tres demos del punto 4 se reproducen copiando los comandos de `demo/`.
-- [ ] Con Grafana Cloud configurado, el tablero muestra los tres servicios con sus métricas y una traza `trips → location`; sin credenciales el sistema arranca igual.
+- [x] Con Grafana Cloud configurado, el tablero muestra los tres servicios con sus métricas y una traza `trips → location`; sin credenciales el sistema arranca igual.
 - [x] Un log de `trips` se encuentra por su `trace_id` en la traza correspondiente.
 - [x] `docker compose ps` muestra `healthy` en los tres servicios, Postgres y Redis.
-- [ ] La demo del punto 10 se reproduce copiando los comandos, con sus tres capturas.
+- [x] La demo del punto 10 se reproduce copiando los comandos, con sus tres capturas.
 - [x] `docs/arquitectura.md` (secciones 8, 9 y 11) actualizado con las variables, las métricas y los servicios nuevos; ADR 0012 y 0013 escritos.
 - [x] El navegador puede leer `X-Request-Id` y `Retry-After` de una respuesta de otro origen.
 - [ ] Control 3: seguridad demostrable.

@@ -79,7 +79,7 @@ OTEL_EXPORTER_OTLP_HEADERS=Authorization=Basic%20<base64>
 
 ## 5. Servicio caído
 
-1. **Antes.** Dejar corriendo la carga suave: `npm run simular`. Abrir el tablero **Rumbo**: los tres servicios en "ACTIVO", pedidos por segundo, p95 y p99, errores en cero. Captura: `docs/observabilidad/antes.png`.
+1. **Antes.** Dejar corriendo la carga suave: `npm run simular`. Abrir el tablero **Rumbo**: los tres servicios en "ACTIVO", pedidos por segundo, p95 y p99, errores en cero. Captura: `docs/observabilidad/antes.jpg`.
 2. **Apagar `location`.**
 
 ```powershell
@@ -93,7 +93,7 @@ docker compose stop location
    - Del log a la traza: copiar el `trace_id` de la línea `warn` y pegarlo en Tempo.
    - `docker compose ps -a`: `location` figura detenido (`docker compose ps` solo lista los que corren).
 
-   Captura: `docs/observabilidad/durante.png`.
+   Captura: `docs/observabilidad/durante.jpg`.
 4. **Solucionarlo.**
 
 ```powershell
@@ -101,7 +101,7 @@ docker compose start location
 ```
 
    Con `docker kill rumbo-app-location-1` en vez de `stop`, Docker lo levanta solo por `restart: unless-stopped`.
-5. **Después.** `location` vuelve a figurar activo, los errores bajan y la traza vuelve a mostrar el tiempo de cada tramo. Captura: `docs/observabilidad/despues.png`.
+5. **Después.** `location` vuelve a figurar activo, los errores bajan y la traza vuelve a mostrar el tiempo de cada tramo. Captura: `docs/observabilidad/despues.jpg`.
 
 Lo mismo vale para `identity` y `trips`: apagar cualquiera (`docker compose stop identity`) se ve igual en el tablero.
 
