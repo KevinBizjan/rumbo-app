@@ -91,7 +91,7 @@ docker compose stop location
    - Tablero, "Logs warn y error": `trips` registra `warn` por `location` sin respuesta.
    - Traza de una solicitud: en **Explore → Tempo** buscar `{ resource.service.name = "trips" && name =~ "POST.*" }`; el span del `fetch` a `location` sale con error (conexión rechazada porque el servicio está detenido; si estuviera colgado en vez de detenido, el span duraría hasta `UBICACIONES_TIMEOUT_MS`).
    - Del log a la traza: copiar el `trace_id` de la línea `warn` y pegarlo en Tempo.
-   - `docker compose ps`: `location` figura detenido.
+   - `docker compose ps -a`: `location` figura detenido (`docker compose ps` solo lista los que corren).
 
    Captura: `docs/observabilidad/durante.png`.
 4. **Solucionarlo.**

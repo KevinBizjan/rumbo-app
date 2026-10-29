@@ -148,16 +148,16 @@ Secuencia: **K1 → K2 → K3 → K4**. Cada módulo se le pasa completo a Claud
 11. **Apoyo al front de la presentación** (`docs/front-demo.md` sección 7): `exposedHeaders` en el CORS de `shared` para `X-Request-Id`, `RateLimit-*` y `Retry-After` (con su test y `docs/api.md` 6), y el volumen de `docs/mediciones-datos` en el compose para que `web/` lo lea.
 
 **Criterios de aceptación.**
-- [ ] Cada punto del bloque 5 de `docs/requisitos.md` tiene un test que lo demuestra.
-- [ ] `npm audit` limpio o justificado.
-- [ ] Un pasajero no puede aceptar viajes, un chofer no puede cancelar el viaje de otro, nadie escala rol.
+- [x] Cada punto del bloque 5 de `docs/requisitos.md` tiene un test que lo demuestra.
+- [x] `npm audit` limpio o justificado.
+- [x] Un pasajero no puede aceptar viajes, un chofer no puede cancelar el viaje de otro, nadie escala rol.
 - [ ] Las tres demos del punto 4 se reproducen copiando los comandos de `demo/`.
 - [ ] Con Grafana Cloud configurado, el tablero muestra los tres servicios con sus métricas y una traza `trips → location`; sin credenciales el sistema arranca igual.
-- [ ] Un log de `trips` se encuentra por su `trace_id` en la traza correspondiente.
-- [ ] `docker compose ps` muestra `healthy` en los tres servicios, Postgres y Redis.
+- [x] Un log de `trips` se encuentra por su `trace_id` en la traza correspondiente.
+- [x] `docker compose ps` muestra `healthy` en los tres servicios, Postgres y Redis.
 - [ ] La demo del punto 10 se reproduce copiando los comandos, con sus tres capturas.
-- [ ] `docs/arquitectura.md` (secciones 8, 9 y 11) actualizado con las variables, las métricas y los servicios nuevos; ADR 0012 y 0013 escritos.
-- [ ] El navegador puede leer `X-Request-Id` y `Retry-After` de una respuesta de otro origen.
+- [x] `docs/arquitectura.md` (secciones 8, 9 y 11) actualizado con las variables, las métricas y los servicios nuevos; ADR 0012 y 0013 escritos.
+- [x] El navegador puede leer `X-Request-Id` y `Retry-After` de una respuesta de otro origen.
 - [ ] Control 3: seguridad demostrable.
 
 ---

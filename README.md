@@ -112,12 +112,13 @@ Creados por `npm run setup`.
 | [`docs/front-demo.md`](docs/front-demo.md) | Qué muestra la web en la presentación y en qué orden se construye |
 | [`docs/adr/`](docs/adr) | Decisiones de arquitectura |
 | [`docs/mediciones.md`](docs/mediciones.md) | Informe de medición |
+| [`demo/observabilidad.md`](demo/observabilidad.md) | Demos de operación, Grafana Cloud y el servicio caído (el tablero está en `docs/observabilidad/tablero.json`) |
 | [`docs/ataque.md`](docs/ataque.md) | Bitácora de ataque y respuestas a los hallazgos recibidos |
 | [`docs/entorno-ataque.md`](docs/entorno-ataque.md) | Hoja que se entrega al grupo atacante |
 | [`CLAUDE.md`](CLAUDE.md) | Reglas de trabajo para Claude y el equipo |
 
 ## Declaraciones
 
-- **Vulnerabilidades de `npm audit` sin corregir:** ninguna.
+- **Vulnerabilidades de `npm audit` sin corregir:** ninguna alta ni crítica. Quedan tres moderadas (`uuid`, a través de `autocannon`), que viene de `tools/medir`, la herramienta de medición: ningún servicio la importa y solo corre cuando se ejecutan las mediciones.
 - **Código reutilizado de otra materia o trabajo:** ninguno.
 - **Reducción de alcance:** no corresponde (grupo de tres integrantes).
