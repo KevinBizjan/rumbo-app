@@ -151,7 +151,7 @@ Secuencia: **K1 → K2 → K3 → K4**. Cada módulo se le pasa completo a Claud
 - [x] Cada punto del bloque 5 de `docs/requisitos.md` tiene un test que lo demuestra.
 - [x] `npm audit` limpio o justificado.
 - [x] Un pasajero no puede aceptar viajes, un chofer no puede cancelar el viaje de otro, nadie escala rol.
-- [ ] Las tres demos del punto 4 se reproducen copiando los comandos de `demo/`.
+- [x] Las tres demos del punto 4 se reproducen copiando los comandos de `demo/`.
 - [x] Con Grafana Cloud configurado, el tablero muestra los tres servicios con sus métricas y una traza `trips → location`; sin credenciales el sistema arranca igual.
 - [x] Un log de `trips` se encuentra por su `trace_id` en la traza correspondiente.
 - [x] `docker compose ps` muestra `healthy` en los tres servicios, Postgres y Redis.
