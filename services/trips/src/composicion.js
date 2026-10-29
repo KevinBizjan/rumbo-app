@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { crearPool } from '@rumbo/shared/db.js';
 import { crearStoreIdempotenciaPg } from '@rumbo/shared/idempotencia-pg.js';
+import { crearContadoresDeCache } from '@rumbo/shared/observabilidad.js';
 import { crearAceptarOferta } from './dominio/casos-de-uso/aceptar-oferta.js';
 import { crearAgendarViaje } from './dominio/casos-de-uso/agendar-viaje.js';
 import { crearAutorizarEventos } from './dominio/casos-de-uso/autorizar-eventos.js';
@@ -42,18 +43,25 @@ import { crearNotificadorPg } from './infra/externos/notificador-pg.js';
 import { relojSistema } from './infra/externos/reloj-sistema.js';
 import { crearRutaHaversine } from './infra/externos/ruta-haversine.js';
 import { crearApp } from './infra/http/app.js';
+import { crearCacheRedis } from './infra/redis/cache-redis.js';
+import { crearRepositorioParametrosConCache } from './infra/redis/repositorio-parametros-cache.js';
+import { crearRepositorioZonasConCache } from './infra/redis/repositorio-zonas-cache.js';
 
 export const carpetaMigraciones = path.join(import.meta.dirname, 'infra', 'db', 'migraciones');
 
-// `externos` permite a los tests reemplazar la pasarela, las ubicaciones, el notificador o el reloj sin tocar el resto.
+// `externos` permite a los tests reemplazar la pasarela, las ubicaciones, el notificador, la caché o el reloj sin tocar el resto.
 export function componer({ config, logger, externos = {} }) {
   const pool = crearPool({ url: config.urlBase, logger });
   const reloj = externos.reloj ?? relojSistema;
   const viajes = crearRepositorioViajesPg(pool);
   const choferes = crearRepositorioChoferesPg(pool);
   const ofertas = crearRepositorioOfertasPg(pool);
-  const parametros = crearRepositorioParametrosPg(pool);
-  const zonas = crearRepositorioZonasPg(pool);
+  const cache = externos.cache ?? (config.urlRedis ? crearCacheRedis({ url: config.urlRedis, logger }) : null);
+  const opcionesDeCache = { cache, ttlS: config.cacheTtlS, contadores: crearContadoresDeCache({ servicio: 'trips' }), logger };
+  const parametrosPg = crearRepositorioParametrosPg(pool);
+  const zonasPg = crearRepositorioZonasPg(pool);
+  const parametros = cache ? crearRepositorioParametrosConCache({ base: parametrosPg, ...opcionesDeCache }) : parametrosPg;
+  const zonas = cache ? crearRepositorioZonasConCache({ base: zonasPg, ...opcionesDeCache }) : zonasPg;
   const sinBloqueo = config.bloqueoViajes === 'off';
   if (sinBloqueo) logger.warn('BLOQUEO_VIAJES=off: los viajes se asignan sin bloqueo. Solo para medir la carrera, nunca en producción');
   const uow = crearUowPg(pool, { sinBloqueo });
@@ -94,12 +102,12 @@ export function componer({ config, logger, externos = {} }) {
     cancelarViaje: crearCancelarViaje({ uow, notificador, eventos, reloj }),
     marcarEnCamino: crearMarcarEnCamino({ uow, eventos, reloj, inicioAnticipacionMin: config.programacion.inicioAnticipacionMin }),
     iniciarViaje: crearIniciarViaje({ uow, eventos, reloj }),
-    finalizarViaje: crearFinalizarViaje({ viajes, parametros, ubicaciones, pasarela, uow, eventos, reloj }),
+    finalizarViaje: crearFinalizarViaje({ viajes, parametros: parametrosPg, ubicaciones, pasarela, uow, eventos, reloj }),
     guardarPerfilChofer: crearGuardarPerfilChofer({ choferes, reloj }),
     cambiarDisponibilidad: crearCambiarDisponibilidad({ uow }),
     listarChoferes: crearListarChoferes({ choferes }),
     cambiarHabilitacion: crearCambiarHabilitacion({ uow }),
-    obtenerTarifa: crearObtenerTarifa({ parametros }),
+    obtenerTarifa: crearObtenerTarifa({ parametros: parametrosPg }),
     guardarTarifa: crearGuardarTarifa({ parametros }),
     listarZonas: crearListarZonas({ zonas }),
     guardarZona: crearGuardarZona({ zonas }),
@@ -128,6 +136,7 @@ export function componer({ config, logger, externos = {} }) {
     storeIdempotencia,
     async alCerrar() {
       await Promise.all(workers.map((worker) => worker.detener()));
+      await cache?.cerrar?.();
       await pool.end();
     },
   };

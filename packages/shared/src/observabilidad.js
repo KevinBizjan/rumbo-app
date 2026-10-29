@@ -72,3 +72,12 @@ export function registrarMetricasDelProceso({ servicio, meter = metrics.getMeter
     anterior = ahora;
   });
 }
+
+export function crearContadoresDeCache({ servicio, meter = metrics.getMeter('rumbo') }) {
+  const aciertos = meter.createCounter('cache_aciertos_total');
+  const fallos = meter.createCounter('cache_fallos_total');
+  return {
+    acierto: (recurso) => aciertos.add(1, { servicio, recurso }),
+    fallo: (recurso) => fallos.add(1, { servicio, recurso }),
+  };
+}
