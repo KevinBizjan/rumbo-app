@@ -53,7 +53,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "(count by (servicio) (last_over_time(proceso_memoria_bytes{tipo=\"rss\"}[45s]))) or label_replace(vector(0), \"servicio\", \"identity\", \"\", \"\") or label_replace(vector(0), \"servicio\", \"trips\", \"\", \"\") or label_replace(vector(0), \"servicio\", \"location\", \"\", \"\")",
+          "expr": "(count by (servicio) (last_over_time(proceso_memoria_bytes{tipo=\"rss\"}[30s]))) or label_replace(vector(0), \"servicio\", \"identity\", \"\", \"\") or label_replace(vector(0), \"servicio\", \"trips\", \"\", \"\") or label_replace(vector(0), \"servicio\", \"location\", \"\", \"\")",
           "legendFormat": "{{servicio}}",
           "datasource": {
             "type": "prometheus",

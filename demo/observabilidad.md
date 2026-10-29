@@ -73,8 +73,8 @@ OTEL_EXPORTER_OTLP_HEADERS=Authorization=Basic%20<base64>
 5. `docker compose up -d` para recrear los tres servicios con las variables.
 6. **Dashboards → New → Import** y subir `docs/observabilidad/tablero.json`. Elegir las fuentes de datos de métricas (`grafanacloud-…-prom`), logs (`…-logs`) y trazas (`…-traces`).
 7. **Alerting → Alert rules → New**, una regla por servicio (`identity`, `trips`, `location`):
-   - Consulta A: `count(last_over_time(proceso_memoria_bytes{tipo="rss", servicio="location"}[45s]))`
-   - Si no hay datos (`No data`): **Alerting**. Evaluar cada 15 s durante 15 s. Nombre: `Sin datos de location`.
+   - Consulta A: `count(last_over_time(proceso_memoria_bytes{tipo="rss", servicio="location"}[30s]))`
+   - Si no hay datos (`No data`): **Alerting**. Carpeta `Rumbo`, grupo `servicios`, evaluar cada 10 s (el mínimo; tiene que ser múltiplo de 10) y pendiente 0 s. Nombre: `Sin datos de location`.
 8. Si una consulta del tablero no devuelve nada, abrir **Explore** y buscar el nombre real de la métrica o de la etiqueta de logs (Grafana puede agregar sufijos); ajustar el panel.
 
 ## 5. Servicio caído
