@@ -35,10 +35,23 @@ services:
     restart: unless-stopped
     logging: *logs
 
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+    logging: *logs
+
   identity:
     <<: *servicio
-    command: ["node", "services/identity/src/servidor.js"]
+    command: ["node", "--import", "@rumbo/shared/instrumentacion.js", "services/identity/src/servidor.js"]
     environment:
+      OTEL_SERVICE_NAME: identity
       IDENTITY_DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/identity_db
     ports:
       - "3001:3001"
@@ -52,10 +65,17 @@ services:
 
   trips:
     <<: *servicio
-    command: ["node", "services/trips/src/servidor.js"]
+    command: ["node", "--import", "@rumbo/shared/instrumentacion.js", "services/trips/src/servidor.js"]
     environment:
+      OTEL_SERVICE_NAME: trips
       TRIPS_DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/trips_db
       UBICACIONES_URL: http://location:3003
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     ports:
       - "3002:3002"
     healthcheck:
@@ -68,8 +88,9 @@ services:
 
   location:
     <<: *servicio
-    command: ["node", "services/location/src/servidor.js"]
+    command: ["node", "--import", "@rumbo/shared/instrumentacion.js", "services/location/src/servidor.js"]
     environment:
+      OTEL_SERVICE_NAME: location
       LOCATION_DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/location_db
     ports:
       - "3003:3003"
