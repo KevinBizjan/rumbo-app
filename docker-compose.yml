@@ -64,6 +64,7 @@ services:
     image: nginx:1.28-alpine
     volumes:
       - ./web:/usr/share/nginx/html:ro
+      - ./docs/mediciones-datos:/usr/share/nginx/html/datos:ro
     ports:
       - "8080:80"
     restart: unless-stopped
