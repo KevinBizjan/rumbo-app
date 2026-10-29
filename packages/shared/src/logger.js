@@ -1,7 +1,7 @@
 import { obtenerContexto } from './contexto.js';
 
 const NIVELES = { debug: 10, info: 20, warn: 30, error: 40 };
-const CLAVE_SENSIBLE = /password|token|authorization/i;
+const CLAVE_SENSIBLE = /password|token|authorization|cookie|secret|internal-key|claveinterna/i;
 
 export function crearLogger({ nivel = 'info', escribir = escribirEnSalida } = {}) {
   const registrar = (nivelDeLinea) => (mensaje, campos = {}) => {
