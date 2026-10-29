@@ -67,7 +67,7 @@ Validación del registro: `email` con formato de email y hasta 254 caracteres (s
 
 | Método y ruta | Rol | Body / query | Respuestas |
 |---|---|---|---|
-| `POST /viajes/estimacion` | pasajero, rate limit | `{ origen: {lat,lng}, destino: {lat,lng} }` | 200 `{ distanciaM, duracionS, precioEstimadoCent }` · 422 `ORIGEN_IGUAL_DESTINO` / `FUERA_DE_ZONA` / `VIAJE_EXCEDE_MAXIMO` |
+| `POST /viajes/estimacion` | pasajero, rate limit por usuario (60/min) | `{ origen: {lat,lng}, destino: {lat,lng} }` | 200 `{ distanciaM, duracionS, precioEstimadoCent }` · 422 `ORIGEN_IGUAL_DESTINO` / `FUERA_DE_ZONA` / `VIAJE_EXCEDE_MAXIMO` · 429 `LIMITE_EXCEDIDO` |
 | `POST /viajes` | pasajero, `Idempotency-Key`, rate limit | `{ origen, destino }` | 201 viaje (`solicitado`, o `sin_choferes_disponibles` si no hubo candidatos) · 422 (los mismos de la estimación) · 429 `LIMITE_EXCEDIDO` |
 | `POST /viajes/programados` | pasajero, `Idempotency-Key`, rate limit | `{ origen, destino, programadoPara (ISO 8601) }` | 201 viaje `programado` · 422 `PROGRAMACION_INVALIDA` y los mismos de la estimación |
 | `GET /viajes` | pasajero, chofer | `?estado&limite&desde` | 200 `{ items: [viaje], siguiente }` solo los propios |
@@ -196,5 +196,5 @@ Las rutas `/interno/*` no se usan desde el front. `trips` las llama con timeout 
 ## 6. Cabeceras y CORS
 
 - Respuestas con cabeceras de `helmet`.
-- CORS: solo los orígenes de `CORS_ORIGENES`; métodos `GET, POST, PUT, PATCH, OPTIONS`; cabeceras permitidas `Authorization, Content-Type, Idempotency-Key`.
+- CORS: solo los orígenes de `CORS_ORIGENES`; métodos `GET, POST, PUT, PATCH, OPTIONS`; cabeceras permitidas `Authorization, Content-Type, Idempotency-Key`; cabeceras que el navegador puede leer de otro origen: `X-Request-Id`, `RateLimit-Limit`, `RateLimit-Remaining`, `RateLimit-Reset` y `Retry-After`.
 - Rate limit: encabezados estándar `RateLimit-Limit`, `RateLimit-Remaining`, `RateLimit-Reset` y `Retry-After` en 429.
