@@ -99,3 +99,18 @@ export const comprobacionesDeEndurecimiento = [
     },
   },
 ];
+
+export function rutasDeLaApp(pila, acumuladas = []) {
+  for (const capa of pila) {
+    if (capa.route) for (const metodo of Object.keys(capa.route.methods)) acumuladas.push(`${metodo.toUpperCase()} ${capa.route.path}`);
+    else if (capa.handle?.stack) rutasDeLaApp(capa.handle.stack, acumuladas);
+  }
+  return acumuladas;
+}
+
+export const cargasDeContaminacion = [
+  { nombre: '__proto__ en la raíz', cuerpo: '{"__proto__":{"esAdmin":true}}' },
+  { nombre: '__proto__ anidado', cuerpo: '{"origen":{"__proto__":{"esAdmin":true}},"destino":{"__proto__":{"esAdmin":true}}}' },
+  { nombre: 'constructor.prototype en la raíz', cuerpo: '{"constructor":{"prototype":{"esAdmin":true}}}' },
+  { nombre: 'constructor.prototype anidado', cuerpo: '{"origen":{"constructor":{"prototype":{"esAdmin":true}}}}' },
+];

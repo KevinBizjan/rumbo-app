@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
+import { rutasDeLaApp } from '@rumbo/shared/verificaciones-http.js';
 import { crearClienteUbicacionesMemoria } from '../../src/infra/memoria/cliente-ubicaciones-memoria.js';
 import {
   CENTRO, CERCA, crearCliente, levantarTrips, sembrarChofer, sembrarOferta, sembrarViaje, TARIFA, tokenDe, ubicarChofer, USUARIOS, ZONA,
@@ -162,14 +163,6 @@ test('toda ruta exige autenticación: sin token es 401 y no se ejecuta nada', as
 });
 
 // Se lee de la app real: una ruta nueva sin su fila en la matriz hace fallar este test.
-function rutasDeLaApp(pila, acumuladas = []) {
-  for (const capa of pila) {
-    if (capa.route) for (const metodo of Object.keys(capa.route.methods)) acumuladas.push(`${metodo.toUpperCase()} ${capa.route.path}`);
-    else if (capa.handle?.stack) rutasDeLaApp(capa.handle.stack, acumuladas);
-  }
-  return acumuladas;
-}
-
 test('la matriz cubre cada ruta de negocio que expone la app, sin sobrar ni faltar ninguna', () => {
   const operativas = ['GET /health', 'GET /ready', 'GET /metricas'];
   const expuestas = rutasDeLaApp(trips.app.router.stack).filter((ruta) => !operativas.includes(ruta));
