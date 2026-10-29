@@ -1,0 +1,72 @@
+# Demo 7: variante B, viajes programados.
+# Para verla en minutos usar un .env con PROGRAMADO_ANTELACION_MIN=2 y PROGRAMADO_MIN_ANTICIPACION_MIN=4
+# (reiniciar trips). Con los valores por defecto hay que agendar a más de 60 minutos y el worker
+# busca choferes 30 minutos antes. La carrera propia de la variante B (dos programados solapados
+# aceptados por un mismo chofer, restricción EXCLUDE de la base) se demuestra con:
+#
+#   npm run test:concurrencia
+#
+# Ver docs/mediciones.md sección 2 y el ADR 0006.
+
+@identity = http://localhost:3001
+@trips = http://localhost:3002
+
+### Login del pasajero y del operador
+# @name loginPasajero
+POST {{identity}}/auth/login
+Content-Type: application/json
+
+{ "email": "pasajero1@rumbo.test", "password": "Pasajero-2026-Rumbo" }
+
+###
+# @name loginOperador
+POST {{identity}}/auth/login
+Content-Type: application/json
+
+{ "email": "operador@rumbo.test", "password": "Operador-2026-Rumbo" }
+
+### Agendar para dentro de 65 minutos: 201 programado (cambiar a 5 m con la configuración de demo)
+# @name programado
+POST {{trips}}/viajes/programados
+Authorization: Bearer {{loginPasajero.response.body.$.token}}
+Idempotency-Key: {{$guid}}
+Content-Type: application/json
+
+{
+  "origen": { "lat": -27.4512, "lng": -58.9867 },
+  "destino": { "lat": -27.465, "lng": -58.97 },
+  "programadoPara": "{{$datetime iso8601 65 m}}"
+}
+
+### Fecha pasada o sin anticipación suficiente: 422 PROGRAMACION_INVALIDA
+POST {{trips}}/viajes/programados
+Authorization: Bearer {{loginPasajero.response.body.$.token}}
+Idempotency-Key: {{$guid}}
+Content-Type: application/json
+
+{
+  "origen": { "lat": -27.4512, "lng": -58.9867 },
+  "destino": { "lat": -27.465, "lng": -58.97 },
+  "programadoPara": "{{$datetime iso8601 -1 h}}"
+}
+
+### El operador lo ve en la lista de viajes no terminales (estado programado)
+GET {{trips}}/operador/viajes?estado=programado
+Authorization: Bearer {{loginOperador.response.body.$.token}}
+
+### El pasajero ve el viaje agendado
+GET {{trips}}/viajes/{{programado.response.body.$.id}}
+Authorization: Bearer {{loginPasajero.response.body.$.token}}
+
+### Notificaciones: cuando el worker busca choferes, el pasajero recibe el aviso con antelación
+# (si no hay choferes, el viaje pasa a sin_choferes_disponibles y el aviso llega en ese momento)
+GET {{trips}}/notificaciones
+Authorization: Bearer {{loginPasajero.response.body.$.token}}
+
+### Cancelar el agendado
+POST {{trips}}/viajes/{{programado.response.body.$.id}}/cancelar
+Authorization: Bearer {{loginPasajero.response.body.$.token}}
+Idempotency-Key: {{$guid}}
+Content-Type: application/json
+
+{}

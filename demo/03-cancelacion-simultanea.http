@@ -1,0 +1,69 @@
+# Demo 3: cancelar y aceptar a la vez.
+# Un cliente .http no dispara dos pedidos en el mismo instante. Para verlo en vivo:
+#   - web/escenario.html, botón "Cancelar y aceptar a la vez" (los dos pedidos salen juntos), o
+#   - npm run test:concurrencia (el test de cancelación simultánea verifica el dato final en la base).
+#
+# Hay solo dos resultados válidos y los dos dejan la base consistente:
+#   a) gana la cancelación: el viaje queda cancelado_pasajero y la aceptación recibe 409 VIAJE_NO_DISPONIBLE;
+#   b) gana la aceptación: el viaje pasa a asignado y enseguida la cancelación lo deja cancelado_pasajero.
+# Nunca queda un viaje asignado con una cancelación "perdida".
+#
+# Abajo, los dos pedidos por separado para ver cada respuesta.
+
+@identity = http://localhost:3001
+@trips = http://localhost:3002
+@location = http://localhost:3003
+
+### Login del pasajero y del chofer 1
+# @name loginPasajero
+POST {{identity}}/auth/login
+Content-Type: application/json
+
+{ "email": "pasajero1@rumbo.test", "password": "Pasajero-2026-Rumbo" }
+
+###
+# @name loginChofer
+POST {{identity}}/auth/login
+Content-Type: application/json
+
+{ "email": "chofer1@rumbo.test", "password": "Chofer-2026-Rumbo" }
+
+###
+PUT {{trips}}/choferes/yo/disponibilidad
+Authorization: Bearer {{loginChofer.response.body.$.token}}
+Content-Type: application/json
+
+{ "disponible": true }
+
+###
+POST {{location}}/ubicaciones
+Authorization: Bearer {{loginChofer.response.body.$.token}}
+Content-Type: application/json
+
+{ "lat": -27.4515, "lng": -58.9867 }
+
+### Pedir el viaje
+# @name pedido
+POST {{trips}}/viajes
+Authorization: Bearer {{loginPasajero.response.body.$.token}}
+Idempotency-Key: {{$guid}}
+Content-Type: application/json
+
+{ "origen": { "lat": -27.4512, "lng": -58.9867 }, "destino": { "lat": -27.465, "lng": -58.97 } }
+
+### El pasajero cancela
+POST {{trips}}/viajes/{{pedido.response.body.$.id}}/cancelar
+Authorization: Bearer {{loginPasajero.response.body.$.token}}
+Idempotency-Key: {{$guid}}
+Content-Type: application/json
+
+{ "motivo": "Cambié de planes" }
+
+### El chofer acepta después: 409 VIAJE_NO_DISPONIBLE
+POST {{trips}}/viajes/{{pedido.response.body.$.id}}/aceptar
+Authorization: Bearer {{loginChofer.response.body.$.token}}
+Idempotency-Key: {{$guid}}
+
+### Estado final del viaje
+GET {{trips}}/viajes/{{pedido.response.body.$.id}}
+Authorization: Bearer {{loginPasajero.response.body.$.token}}

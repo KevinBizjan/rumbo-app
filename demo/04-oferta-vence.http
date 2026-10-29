@@ -1,0 +1,99 @@
+# Demo 4: la oferta vence con la app del chofer cerrada y pasa al siguiente chofer.
+# Conviene un .env con OLEADA_TAMANO=1 y OFERTA_TTL_S=10 (reiniciar trips: docker compose up -d trips).
+# Con OLEADA_TAMANO=1 la oferta sale de a un chofer: el más cercano la recibe primero.
+#
+# "App cerrada" = el chofer 1 no consulta sus ofertas ni la acepta. No hay ningún temporizador
+# en la memoria de una app: el vencimiento está guardado como fecha en la base y lo procesa un
+# worker de trips (ADR 0011). La web lo muestra en escenario.html con el botón "Cerrar app".
+
+@identity = http://localhost:3001
+@trips = http://localhost:3002
+@location = http://localhost:3003
+
+### Login del pasajero y de los choferes 1 y 2
+# @name loginPasajero
+POST {{identity}}/auth/login
+Content-Type: application/json
+
+{ "email": "pasajero1@rumbo.test", "password": "Pasajero-2026-Rumbo" }
+
+###
+# @name loginChofer1
+POST {{identity}}/auth/login
+Content-Type: application/json
+
+{ "email": "chofer1@rumbo.test", "password": "Chofer-2026-Rumbo" }
+
+###
+# @name loginChofer2
+POST {{identity}}/auth/login
+Content-Type: application/json
+
+{ "email": "chofer2@rumbo.test", "password": "Chofer-2026-Rumbo" }
+
+### Chofer 1 (el más cercano) y chofer 2 disponibles
+PUT {{trips}}/choferes/yo/disponibilidad
+Authorization: Bearer {{loginChofer1.response.body.$.token}}
+Content-Type: application/json
+
+{ "disponible": true }
+
+###
+PUT {{trips}}/choferes/yo/disponibilidad
+Authorization: Bearer {{loginChofer2.response.body.$.token}}
+Content-Type: application/json
+
+{ "disponible": true }
+
+###
+POST {{location}}/ubicaciones
+Authorization: Bearer {{loginChofer1.response.body.$.token}}
+Content-Type: application/json
+
+{ "lat": -27.4513, "lng": -58.9867 }
+
+###
+POST {{location}}/ubicaciones
+Authorization: Bearer {{loginChofer2.response.body.$.token}}
+Content-Type: application/json
+
+{ "lat": -27.4540, "lng": -58.9867 }
+
+### Pedir el viaje
+# @name pedido
+POST {{trips}}/viajes
+Authorization: Bearer {{loginPasajero.response.body.$.token}}
+Idempotency-Key: {{$guid}}
+Content-Type: application/json
+
+{ "origen": { "lat": -27.4512, "lng": -58.9867 }, "destino": { "lat": -27.465, "lng": -58.97 } }
+
+### El chofer 1 tiene la oferta (items con una oferta); el chofer 2 todavía no tiene ninguna
+GET {{trips}}/choferes/yo/ofertas
+Authorization: Bearer {{loginChofer1.response.body.$.token}}
+
+###
+GET {{trips}}/choferes/yo/ofertas
+Authorization: Bearer {{loginChofer2.response.body.$.token}}
+
+### Esperar OFERTA_TTL_S segundos sin tocar nada con el chofer 1 y consultar de nuevo al chofer 2: ahora la tiene
+GET {{trips}}/choferes/yo/ofertas
+Authorization: Bearer {{loginChofer2.response.body.$.token}}
+
+### El chofer 1 intenta aceptar tarde: 409 OFERTA_INVALIDA (la oferta venció)
+POST {{trips}}/viajes/{{pedido.response.body.$.id}}/aceptar
+Authorization: Bearer {{loginChofer1.response.body.$.token}}
+Idempotency-Key: {{$guid}}
+
+### El chofer 2 acepta a tiempo: 200 asignado
+POST {{trips}}/viajes/{{pedido.response.body.$.id}}/aceptar
+Authorization: Bearer {{loginChofer2.response.body.$.token}}
+Idempotency-Key: {{$guid}}
+
+### Limpieza
+POST {{trips}}/viajes/{{pedido.response.body.$.id}}/cancelar
+Authorization: Bearer {{loginPasajero.response.body.$.token}}
+Idempotency-Key: {{$guid}}
+Content-Type: application/json
+
+{}

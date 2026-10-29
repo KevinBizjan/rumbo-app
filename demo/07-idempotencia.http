@@ -1,0 +1,55 @@
+# Bloque B6: idempotencia. La misma Idempotency-Key repite la respuesta guardada y no crea otro viaje.
+# La clave tiene que ser nueva cada vez que se repite la demo: cambiar "demo-clave-0001" por otra.
+
+@identity = http://localhost:3001
+@trips = http://localhost:3002
+
+### Login del pasajero
+# @name loginPasajero
+POST {{identity}}/auth/login
+Content-Type: application/json
+
+{ "email": "pasajero1@rumbo.test", "password": "Pasajero-2026-Rumbo" }
+
+### Sin Idempotency-Key: 400 CLAVE_IDEMPOTENCIA_REQUERIDA
+POST {{trips}}/viajes
+Authorization: Bearer {{loginPasajero.response.body.$.token}}
+Content-Type: application/json
+
+{ "origen": { "lat": -27.4512, "lng": -58.9867 }, "destino": { "lat": -27.465, "lng": -58.97 } }
+
+### Primera vez con la clave: 201 y un viaje nuevo
+POST {{trips}}/viajes
+Authorization: Bearer {{loginPasajero.response.body.$.token}}
+Idempotency-Key: demo-clave-0001
+Content-Type: application/json
+
+{ "origen": { "lat": -27.4512, "lng": -58.9867 }, "destino": { "lat": -27.465, "lng": -58.97 } }
+
+### Segunda vez, mismo pedido y misma clave: devuelve el MISMO viaje (mismo id) sin crear otro
+POST {{trips}}/viajes
+Authorization: Bearer {{loginPasajero.response.body.$.token}}
+Idempotency-Key: demo-clave-0001
+Content-Type: application/json
+
+{ "origen": { "lat": -27.4512, "lng": -58.9867 }, "destino": { "lat": -27.465, "lng": -58.97 } }
+
+### Misma clave con otro cuerpo: 422 IDEMPOTENCIA_CLAVE_REUTILIZADA
+POST {{trips}}/viajes
+Authorization: Bearer {{loginPasajero.response.body.$.token}}
+Idempotency-Key: demo-clave-0001
+Content-Type: application/json
+
+{ "origen": { "lat": -27.4512, "lng": -58.9867 }, "destino": { "lat": -27.47, "lng": -58.96 } }
+
+### Clave con formato inválido (menos de 8 caracteres): 400 VALIDACION_FALLIDA
+POST {{trips}}/viajes
+Authorization: Bearer {{loginPasajero.response.body.$.token}}
+Idempotency-Key: corta
+Content-Type: application/json
+
+{ "origen": { "lat": -27.4512, "lng": -58.9867 }, "destino": { "lat": -27.465, "lng": -58.97 } }
+
+### Comprobación: el historial muestra un solo viaje creado con demo-clave-0001
+GET {{trips}}/viajes?limite=5
+Authorization: Bearer {{loginPasajero.response.body.$.token}}

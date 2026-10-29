@@ -1,0 +1,90 @@
+# Demo 1: ciclo completo de un viaje con seguimiento en tiempo real.
+# Requisitos: npm run setup hecho y los tres servicios arriba (docker compose up -d).
+# Se envía de arriba hacia abajo, un pedido por vez (extensión REST Client de VS Code).
+# El seguimiento en vivo (SSE) se ve en web/pasajero.html; acá se consulta el estado con GET.
+
+@identity = http://localhost:3001
+@trips = http://localhost:3002
+@location = http://localhost:3003
+
+### 1. Login del pasajero
+# @name loginPasajero
+POST {{identity}}/auth/login
+Content-Type: application/json
+
+{ "email": "pasajero1@rumbo.test", "password": "Pasajero-2026-Rumbo" }
+
+### 2. Login del chofer 1 (habilitado)
+# @name loginChofer
+POST {{identity}}/auth/login
+Content-Type: application/json
+
+{ "email": "chofer1@rumbo.test", "password": "Chofer-2026-Rumbo" }
+
+### 3. El chofer se pone disponible
+PUT {{trips}}/choferes/yo/disponibilidad
+Authorization: Bearer {{loginChofer.response.body.$.token}}
+Content-Type: application/json
+
+{ "disponible": true }
+
+### 4. El chofer informa su ubicación (202 sin cuerpo)
+POST {{location}}/ubicaciones
+Authorization: Bearer {{loginChofer.response.body.$.token}}
+Content-Type: application/json
+
+{ "lat": -27.4515, "lng": -58.9867 }
+
+### 5. El pasajero estima: distancia, duración y precio en centavos
+POST {{trips}}/viajes/estimacion
+Authorization: Bearer {{loginPasajero.response.body.$.token}}
+Content-Type: application/json
+
+{ "origen": { "lat": -27.4512, "lng": -58.9867 }, "destino": { "lat": -27.465, "lng": -58.97 } }
+
+### 6. El pasajero pide el viaje (Idempotency-Key obligatoria)
+# @name pedido
+POST {{trips}}/viajes
+Authorization: Bearer {{loginPasajero.response.body.$.token}}
+Idempotency-Key: {{$guid}}
+Content-Type: application/json
+
+{ "origen": { "lat": -27.4512, "lng": -58.9867 }, "destino": { "lat": -27.465, "lng": -58.97 } }
+
+### 7. El chofer ve su oferta (vence en OFERTA_TTL_S segundos: enviar enseguida el paso 8)
+GET {{trips}}/choferes/yo/ofertas
+Authorization: Bearer {{loginChofer.response.body.$.token}}
+
+### 8. El chofer acepta: el viaje pasa a asignado
+POST {{trips}}/viajes/{{pedido.response.body.$.id}}/aceptar
+Authorization: Bearer {{loginChofer.response.body.$.token}}
+Idempotency-Key: {{$guid}}
+
+### 9. El pasajero ve al chofer y su posición
+GET {{trips}}/viajes/{{pedido.response.body.$.id}}/seguimiento
+Authorization: Bearer {{loginPasajero.response.body.$.token}}
+
+### 10. El chofer va hacia el origen
+POST {{trips}}/viajes/{{pedido.response.body.$.id}}/en-camino
+Authorization: Bearer {{loginChofer.response.body.$.token}}
+
+### 11. El chofer inicia el viaje
+POST {{trips}}/viajes/{{pedido.response.body.$.id}}/iniciar
+Authorization: Bearer {{loginChofer.response.body.$.token}}
+
+### 12. El chofer finaliza: precio final y cobro simulado
+POST {{trips}}/viajes/{{pedido.response.body.$.id}}/finalizar
+Authorization: Bearer {{loginChofer.response.body.$.token}}
+Idempotency-Key: {{$guid}}
+
+### 13. El pasajero ve el viaje terminado (precioEstimadoCent frente a precioFinalCent)
+GET {{trips}}/viajes/{{pedido.response.body.$.id}}
+Authorization: Bearer {{loginPasajero.response.body.$.token}}
+
+### 14. Historial del pasajero
+GET {{trips}}/viajes?limite=10
+Authorization: Bearer {{loginPasajero.response.body.$.token}}
+
+### 15. Notificaciones del pasajero
+GET {{trips}}/notificaciones
+Authorization: Bearer {{loginPasajero.response.body.$.token}}

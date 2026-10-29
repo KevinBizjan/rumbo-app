@@ -1,0 +1,40 @@
+# Demo 6: carga de 500 choferes con la medición antes y después.
+# La carga no se dispara desde un cliente .http: se usan los scripts del repositorio (Windows, Node puro).
+#
+# 1. Medición completa, las tres corridas por escenario (base, ingenua, final):
+#
+#      docker compose stop location trips
+#      npm run medir:solicitud -- --escenario base --corridas 3 --duracion-s 60 --salida docs/mediciones-datos/tarea-pesada-base.json
+#      npm run medir:solicitud -- --escenario ingenuo --corridas 3 --duracion-s 60 --choferes 500 --salida docs/mediciones-datos/tarea-pesada-ingenua.json
+#      npm run medir:solicitud -- --escenario optimizado --corridas 3 --duracion-s 60 --choferes 500 --salida docs/mediciones-datos/tarea-pesada-final.json
+#
+# 2. Demo corta en vivo, con los servicios de compose arriba y UBICACIONES_MODO elegido en .env
+#    (ingenuo u optimizado; reiniciar location al cambiarlo):
+#
+#      npm run simular -- --choferes 500 --intervalo-ms 2000 --duracion-s 180 --viajes-por-min 20
+#
+#    Mientras corre, enviar los dos pedidos de abajo varias veces y mirar la latencia en la consola
+#    de requests de la web (web/mediciones.html tiene los gráficos de las corridas ya medidas):
+#    con "ingenuo" el POST /viajes y /health se disparan; con "optimizado" casi no se mueven.
+
+@identity = http://localhost:3001
+@trips = http://localhost:3002
+@location = http://localhost:3003
+
+### Login del pasajero
+# @name loginPasajero
+POST {{identity}}/auth/login
+Content-Type: application/json
+
+{ "email": "pasajero1@rumbo.test", "password": "Pasajero-2026-Rumbo" }
+
+### Latencia de un endpoint liviano de location durante la carga
+GET {{location}}/health
+
+### Latencia de la solicitud de un viaje durante la carga
+POST {{trips}}/viajes
+Authorization: Bearer {{loginPasajero.response.body.$.token}}
+Idempotency-Key: {{$guid}}
+Content-Type: application/json
+
+{ "origen": { "lat": -27.4512, "lng": -58.9867 }, "destino": { "lat": -27.465, "lng": -58.97 } }
