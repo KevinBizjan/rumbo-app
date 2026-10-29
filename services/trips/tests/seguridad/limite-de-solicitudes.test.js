@@ -4,6 +4,7 @@ import { CENTRO, CERCA, crearCliente, levantarTrips, tokenDe, USUARIOS } from '.
 
 const { pasajeroA, pasajeroB, choferA } = USUARIOS;
 const LIMITE = 30;
+const LIMITE_DE_ESTIMACIONES = 60;
 let trips;
 let cliente;
 
@@ -31,6 +32,25 @@ test('el pedido 31 de un pasajero en un minuto responde 429 con los encabezados 
   assert.ok(excedido.encabezados.get('ratelimit-remaining'));
   const { rows: [{ cantidad }] } = await trips.base.query('SELECT count(*)::int AS cantidad FROM viajes');
   assert.equal(cantidad, 0);
+});
+
+test('la estimación número 61 de un pasajero en un minuto responde 429 con los encabezados de límite', async () => {
+  const token = tokenDe(pasajeroB);
+  const estimar = () => cliente.pedir('POST', '/viajes/estimacion', { token, cuerpo: { origen: CENTRO } });
+
+  for (let pedido = 1; pedido <= LIMITE_DE_ESTIMACIONES; pedido++) assert.equal((await estimar()).estado, 400, `estimación ${pedido}`);
+  const excedida = await estimar();
+
+  assert.equal(excedida.estado, 429);
+  assert.equal(excedida.cuerpo.error.codigo, 'LIMITE_EXCEDIDO');
+  assert.ok(Number(excedida.encabezados.get('retry-after')) > 0);
+  assert.equal(excedida.encabezados.get('ratelimit-limit'), String(LIMITE_DE_ESTIMACIONES));
+});
+
+test('el límite de estimaciones es aparte del de solicitudes y por pasajero', async () => {
+  const otro = await cliente.pedir('POST', '/viajes/estimacion', { token: tokenDe(pasajeroA), cuerpo: { origen: CENTRO } });
+
+  assert.equal(otro.estado, 400, 'otro pasajero no hereda el cupo agotado');
 });
 
 test('el límite es por pasajero: otro pasajero sigue pudiendo pedir', async () => {
