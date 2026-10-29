@@ -9,6 +9,12 @@ export default [
     },
   },
   {
+    files: ['web/js/**/*.js'],
+    languageOptions: {
+      globals: globals.browser,
+    },
+  },
+  {
     files: ['services/*/src/dominio/**/*.js'],
     rules: {
       'no-restricted-imports': ['error', {
