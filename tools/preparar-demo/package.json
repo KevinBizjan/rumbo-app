@@ -1,0 +1,9 @@
+{
+  "name": "@rumbo/preparar-demo",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@rumbo/shared": "*",
+    "zod": "^4.6.5"
+  }
+}
