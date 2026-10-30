@@ -2,7 +2,7 @@
 
 ## En números
 
-`npm test` corre **1129 tests, 0 fallas** (el clon limpio verificado dio 1128; después se agregó un test de dominio, ver `06-defensa.md` sección B). Usan el corredor integrado de Node (`node:test`) con `node:assert/strict`, sin librerías de test externas. Un solo comando, `npm test`, corre todo; no se commitea un test fallando ni con `.skip`.
+`npm test` corre **1156 tests, 0 fallas** (el clon limpio verificado dio 1128; después se agregó un test de dominio, ver `06-defensa.md` sección B, y los 27 de `tools/preparar-demo`). Usan el corredor integrado de Node (`node:test`) con `node:assert/strict`, sin librerías de test externas. Un solo comando, `npm test`, corre todo; no se commitea un test fallando ni con `.skip`.
 
 | Área | Tests | Qué cubre |
 |---|---|---|
@@ -10,9 +10,9 @@
 | `services/identity` | 47 | Registro, login, JWT, límites, seguridad |
 | `services/trips` | 784 | El servicio central: dominio, contratos, integración, seguridad y concurrencia |
 | `services/location` | 159 | Ubicaciones, grilla, buffer por lotes, seguridad |
-| `tools/medir` y `tools/simulador` | 25 | Las herramientas de medición y de carga |
+| `tools/medir`, `tools/simulador` y `tools/preparar-demo` | 52 | Las herramientas de medición, de carga y el preparador de la demo (`npm run demo:preparar`) |
 | `web` | 39 | El front: seguridad, SSE, mapa, formato |
-| **Total** | **1129** | |
+| **Total** | **1156** | |
 
 Detalle por carpeta:
 
@@ -29,7 +29,7 @@ Detalle por carpeta:
 | `trips/tests/concurrencia` | 31 |
 | `location/tests` (`arquitectura`) | 1 |
 | `location/tests/dominio` / `contratos` / `integracion` / `seguridad` / `concurrencia` | 53 / 25 / 26 / 50 / 4 |
-| `tools/medir/tests` / `tools/simulador/tests` | 11 / 14 |
+| `tools/medir/tests` / `tools/simulador/tests` / `tools/preparar-demo/tests` | 11 / 14 / 27 |
 | `web/tests` | 39 |
 
 ## Los cinco niveles (la misma estructura en cada servicio)

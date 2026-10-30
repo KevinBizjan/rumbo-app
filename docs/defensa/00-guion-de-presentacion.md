@@ -33,19 +33,32 @@ Las direcciones `localhost:3001`, `3002` y `3003` son las "APIs" de cada servici
 
 ## 4. Antes de empezar (15 minutos antes)
 
-### 4.1 Dejar el sistema limpio
+### 4.1 Dejar el sistema limpio (un solo comando)
 
 Si vas a cambiar el `.env` (sección 4.2), hacelo **antes** de este paso. En la terminal, dentro de la carpeta del repositorio:
 
 ```powershell
-docker compose down -v
-docker compose up -d --build --wait
-npm run setup
-docker compose ps
+npm run demo:preparar
 ```
 
-- `down -v` **borra los datos viejos**: así no aparecen viajes de pruebas anteriores ni los 500 "choferes simulados".
-- `docker compose ps` tiene que mostrar los **seis** servicios en `healthy` (identity, trips, location, postgres, redis, web).
+El comando **borra los datos viejos** (así no aparecen viajes de pruebas anteriores ni los 500 "choferes simulados"), por eso te pide que escribas `si`. Después levanta todo, carga los datos de prueba y comprueba. Al final tiene que decir **`Listo para presentar`**:
+
+```
+[ok]    Servicios de Docker (6 de 6 sanos)
+[ok]    identity responde /health y /ready
+[ok]    trips responde /health y /ready
+[ok]    location responde /health y /ready
+[ok]    web responde /
+[ok]    Datos de prueba cargados (usuarios, choferes, tarifa y zona)
+[ok]    Valores del .env para la demo
+Listo para presentar.
+```
+
+- Una línea `[aviso]` no impide presentar: te avisa de un valor del `.env` que no es el de la demo (por ejemplo, `PROGRAMADO_ANTELACION_MIN=30`, que haría esperar una hora en la escena 6).
+- Una línea `[falla]` dice qué servicio o qué dato no está bien. Corregilo y volvé a correr el comando.
+- **Justo antes de empezar**, corré `npm run demo:preparar -- --solo-comprobar`: no toca Docker ni los datos y confirma que todo sigue sano.
+- Si no querés borrar los datos: `npm run demo:preparar -- --sin-borrar`.
+- Si el script no anduviera, lo que hace por dentro son estos cuatro comandos: `docker compose down -v`, `docker compose up -d --build --wait`, `npm run setup` y `docker compose ps` (los seis servicios en `healthy`).
 - Si el puerto 5432 está ocupado por otro Postgres (el de Windows), ver `02-base-de-datos.md`.
 
 ### 4.2 Valores del `.env` para la demo
@@ -326,7 +339,7 @@ node --test "services/trips/tests/dominio/**/*.test.js"
 
 **Se ve:** una lista larga de `✔` y al final **`ℹ tests 316`, `ℹ pass 316`, `ℹ fail 0`** en pocos segundos: **sin base de datos ni servidor**. Se dice: "Las reglas de negocio se prueban con adaptadores en memoria. Por eso el dominio no depende de nada de afuera."
 
-- **La suite completa** es `npm test`: **1129 tests, 0 fallas, unos 3 minutos**. **Corrélo antes de la presentación** y dejá el resultado en una terminal visible, o corrélo cuando el docente pregunte. No la corras en medio de otra demo (usa la base y la CPU).
+- **La suite completa** es `npm test`: **1156 tests, 0 fallas, unos 3 minutos**. **Corrélo antes de la presentación** y dejá el resultado en una terminal visible, o corrélo cuando el docente pregunte. No la corras en medio de otra demo (usa la base y la CPU).
 - **Las carreras:** `npm run test:concurrencia` (35 tests, ~45 s).
 
 ### Cierre (1 min)

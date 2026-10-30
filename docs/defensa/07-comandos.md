@@ -9,12 +9,13 @@ Todo desde la raíz del repositorio. Los comandos de este proyecto son de Node o
 | `npm ci` | Instala las dependencias exactas del `package-lock.json` |
 | `npm run setup` | Migra y carga datos de prueba (`migrar` y `seed`), idempotente |
 | `npm run migrar` / `npm run seed` | Solo el esquema / solo los datos |
-| `npm test` | **Todos** los tests (unos 3 a 4 minutos; 1129 tests) |
+| `npm test` | **Todos** los tests (unos 3 a 4 minutos; 1156 tests) |
 | `npm run test:concurrencia` | Solo las carreras (35 tests, ~45 s) |
 | `npm run lint` | ESLint, incluida la regla que protege el dominio |
 | `npm run audit` | `npm audit` solo de altas y críticas |
 | `npm run dev:identity` / `dev:trips` / `dev:location` | Un servicio en el host con recarga (`--watch`) |
 | `npm run start:identity` / `start:trips` / `start:location` | Un servicio en el host, sin recarga |
+| `npm run demo:preparar` | **Deja todo listo para presentar**: reinicia con datos limpios (pide que escribas `si`), carga el seed y comprueba servicios, datos y `.env`. Opciones: `-- --sin-borrar` (conserva los datos), `-- --solo-comprobar` (no toca Docker), `-- --si` (no pregunta) |
 | `npm run simular` | Simulador de choferes y pasajeros (`-- --choferes 500 --intervalo-ms 2000 --duracion-s 180 --viajes-por-min 20`) |
 | `npm run medir:solicitud` | Medición de la tarea pesada (ver `05-demo-y-maquina.md`) |
 | `npm run medir:carrera` | Medición de la carrera (`-- --bloqueo off --corridas 3 --viajes 100 --salida ...`) |
