@@ -1,38 +1,35 @@
-# Módulo S4 — Front profesional, responsive y mapa en vivo
+# Front profesional (detalle de F1–F3 y T1)
 
-Origen: corrección del profesor (la app tiene que verse profesional y funcional, responsive para móvil, con mapa en vivo donde se vea a los choferes). El profesor aceptó Tailwind. Decisiones en los ADR [0014](../adr/0014-tailwind-para-el-front.md) (Tailwind) y [0015](../adr/0015-mapa-en-vivo-propio-y-posicion-del-chofer-en-operador.md) (mapa en vivo y posición del chofer en el operador).
+Parte del plan de `fase-2-produccion.md`. Reescribe el front como app Vue con diseño estilo app de viajes. Decisiones en los ADR [0014](../adr/0014-tailwind-para-el-front.md) (Tailwind + daisyUI), [0016](../adr/0016-vue-3-y-vite-para-el-front.md) (Vue 3 + Vite) y [0015](../adr/0015-mapa-en-vivo-propio-y-posicion-del-chofer-en-operador.md) (mapa en vivo).
 
-Este módulo **no reescribe el front**: lo pule. Sigue siendo HTML + JavaScript ESM sin framework ni bundler (`CLAUDE.md` §2 y §10). Tailwind es solo la hoja de estilos; el mapa es el SVG propio que ya existe, mejorado.
+## Stack
 
-## Alcance
+- **Vue 3 + Vite**, en JavaScript (sin TypeScript). Componentes `.vue` con `<script setup>`.
+- **Tailwind + daisyUI** para el estilo, integrados en el build de Vite.
+- **Vue Router** para las vistas por rol. Pinia solo si hace falta estado compartido.
+- Mapa en vivo: el SVG propio (sin tiles de internet), mejorado.
 
-1. **Tailwind** como única herramienta de build del front (ADR 0014).
-2. **Diseño profesional y responsive**, pensado para móvil, consistente entre todas las pantallas.
-3. **Mapa en vivo** más prolijo, con la zona de operación y los choferes moviéndose.
-4. **Vista de control del operador**: todos los choferes en viaje, en el mapa, en tiempo real. Necesita extender `GET /operador/viajes` (ADR 0015).
+## Qué se reutiliza del front actual
 
-Queda **fuera**: cambiar la lógica de negocio (valida y autoriza el backend, no la pantalla), agregar roles o pantallas nuevas, y tiles de mapa de internet.
+La lógica que no depende del DOM se adapta a composables, no se tira:
 
-## Orden de trabajo
+- Cliente de la API e idempotencia (`api.js`), SSE con reconexión (`sse.js`), sesión en `sessionStorage` (`sesion.js`), formato (`formato.js`), proyección y dibujo del mapa (`mapa.js`), lugares con nombre (`puntos.js`).
 
-1. **Preparación** (hecho en este módulo): ADR 0014 y 0015, `CLAUDE.md` actualizado, este documento.
-2. **Toolchain de Tailwind**: `devDependency`, `tailwind.config.js`, `web/css/tailwind-input.css` con `@layer components` (botón, tarjeta, insignia, tabla, nav), salida versionada en `web/css/tailwind.css`, script `npm run build:web`, verificación en el CI de que el CSS versionado coincide con el generado.
-3. **Base y componentes compartidos**: layout, encabezado con navegación responsive (menú para móvil), y las clases de componente en `ui.js`. Se mantiene el modo oscuro.
-4. **Migración página por página**, verificando en el navegador y en viewport de móvil, con los tests de `web/` en verde: inicio → pasajero → chofer → operador → administrador → escenario → observabilidad → mediciones.
-5. **Mapa en vivo**: mejorar `web/js/mapa.js` (zona de operación, choferes como marcadores con transición suave y etiqueta, origen/destino).
-6. **Operador en vivo**: extender `GET /operador/viajes` con la posición del chofer asignado (documentar antes en `docs/api.md`), y dibujar los choferes moviéndose en su mapa.
+## Estructura (propuesta)
 
-## Reglas que no cambian
+- La app Vue se desarrolla en paralelo; el front actual (`web/` estático) **sigue sirviendo la demo** hasta que la app Vue llegue a paridad. Recién ahí el contenedor `web` del compose pasa a servir el build de Vite.
+- Composables para la API, la sesión, el SSE y el mapa; componentes de layout (navbar, bottom sheet, tarjeta, insignia) con daisyUI; una vista por rol.
 
-- El front no baja nada de internet: sin Tailwind por CDN, sin Google Fonts, sin tiles de mapa externos. Lo verifica `web/tests/seguridad-web.test.js`.
-- Todo texto de la API se inserta con `textContent`, nunca `innerHTML`.
-- La validación y la autorización están en el backend. La pantalla solo refleja lo que la API permite.
-- El `tailwind.css` generado se versiona, para que la defensa no dependa de un build ni de internet.
+## Offline y seguridad (no cambian)
 
-## Reparto sugerido
+- El build no referencia nada de internet: sin Tailwind por CDN, sin Google Fonts, sin tiles de mapa externos.
+- Todo texto de la API se muestra por binding de Vue (equivale a `textContent`), nunca como HTML sin escapar.
+- La validación y la autorización están en el backend; la pantalla solo refleja lo que la API permite.
 
-El front es el área de Sebas (S1–S3). Este módulo se coordina con él. La extensión de `GET /operador/viajes` toca `trips` (Diego) y el puerto de ubicaciones; se hace con su ADR y sus tests (integración y seguridad), como cualquier endpoint.
+## Tests del front (T1)
 
-## Relación con los otros frentes nuevos
+Hoy `web/tests/seguridad-web.test.js` revisa los archivos de `web/`. Con un bundle de Vite eso no sirve (un bundle de framework contiene `innerHTML` por dentro), así que los tests pasan a revisar el **código fuente** de los componentes: que no haya URLs externas, que no se use HTML sin escapar, y que no se llame a `/interno` ni se filtren claves. Se suman pruebas de componentes y, en E1, Playwright para el flujo end-to-end.
 
-Son módulos aparte y no dependen de este: **despliegue + CD** (que el sistema quede accesible y se despliegue solo) y **carga con K6** (mejor forma de demostrar la concurrencia, sin reemplazar los tests de `node:test`). El orden recomendado es despliegue primero (hace falta igual para la semana de ataque), y el front en paralelo.
+## Coordinación
+
+El front es el área de Sebas. La extensión de `GET /operador/viajes` toca `trips` (Diego), con su ADR, su documentación y sus tests.
