@@ -2,15 +2,25 @@
 
 Esta carpeta es el material que **los tres** estudiamos para la defensa oral. Está escrita para consultarse sin internet y sin asistente: en la defensa se puede mirar el repositorio y la documentación propia, pero no usar IA (`docs/requisitos.md` 8.1). Todo lo que figura acá se comprobó contra el código y contra el sistema corriendo; si algo cambia en el código, cambia acá.
 
+## Si es la primera vez que entrás: leé esto
+
+Hay **dos clases de documentos** y no se usan igual:
+
+- **El guion** (`00-guion-de-presentacion.md`): dice **qué mostrar, en qué pantalla, con qué clics o comandos, qué se ve y qué decir**. Es lo que se usa **el día de la presentación** y en cada ensayo. Si querés saber "qué hago", es este.
+- **La teoría** (`01` a `07`): lo que hay que **saber y poder explicar** (cómo está hecho, por qué, qué responder si preguntan). Se estudia en casa; **no se "muestra"**.
+
+La presentación se hace sobre el sistema corriendo en tu computadora: el navegador abre `http://localhost:8080` (la app), la terminal corre los tests y los comandos de Docker, y el editor muestra el código. El guion explica cada paso.
+
 ## Orden de estudio
 
 | Paso | Archivo | Para qué sirve | Tiempo |
 |---|---|---|---|
+| 0 | [00-guion-de-presentacion.md](00-guion-de-presentacion.md) | **El guion de la presentación**: qué hacer paso a paso, en qué pantalla, qué se ve y qué decir. Se ensaya hasta que salga solo | 1 h leerlo y ensayarlo varias veces |
 | 1 | [01-vision-general.md](01-vision-general.md) | Qué es Rumbo, qué corre dónde, cómo está organizado el código y el vocabulario que se usa en la oral | 1 h |
 | 2 | [02-base-de-datos.md](02-base-de-datos.md) | Dónde está la base, cómo verla, qué tiene cada tabla y qué restricciones nos protegen | 1 h |
 | 3 | [03-modulos.md](03-modulos.md) | Qué se hizo en cada módulo (K1 a K4, D1 a D3, S1 a S3), con archivos, decisiones y qué saber explicar | 2 h |
 | 4 | [04-tests.md](04-tests.md) | Qué tests hay, qué prueba cada grupo, cómo correrlos y qué test falla si rompés algo | 1 h |
-| 5 | [05-demo-y-maquina.md](05-demo-y-maquina.md) | Qué tener instalado, qué correr, el guion de la demo paso a paso y la lista de la máquina de la defensa | 1 h |
+| 5 | [05-demo-y-maquina.md](05-demo-y-maquina.md) | Referencia técnica: qué tener instalado, la lista de la máquina de la defensa, cada demo con todos sus comandos y el plan B (el paso a paso está en el 00) | 1 h |
 | 6 | [06-defensa.md](06-defensa.md) | Los cuatro tipos de pregunta, con respuestas: predicción, diagnóstico, modificación en vivo y justificación de ADR | 3 h |
 | 7 | [07-comandos.md](07-comandos.md) | Hoja de comandos para tener a mano | consulta |
 

@@ -1,5 +1,7 @@
 # 5. Qué tener, qué correr y qué mostrar
 
+> **El guion paso a paso de la presentación está en [`00-guion-de-presentacion.md`](00-guion-de-presentacion.md).** Este documento es la referencia técnica: la lista de la máquina de la defensa, el detalle de cada demo con todos sus comandos y el plan B. Para saber exactamente qué clics y qué comandos hacer en cada momento, usá el 00.
+
 ## Lo que la cátedra va a hacer (`docs/requisitos.md` 2.3)
 
 En una máquina limpia, sin intervención ni preguntas:
