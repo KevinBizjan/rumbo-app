@@ -99,6 +99,8 @@ Creados por `npm run setup`.
 | `npm run simular` | Simulador de 500 choferes |
 | `npm run demo:preparar` | Deja el sistema listo para la demo: reinicia con datos limpios (pide confirmación), carga el seed y comprueba servicios, datos y `.env`. `-- --sin-borrar` conserva los datos y `-- --solo-comprobar` no toca Docker |
 | `npm run medir:solicitud`, `medir:carrera` | Mediciones con autocannon |
+| `npm run dev:frontend` | App Vue nueva en modo desarrollo (`http://localhost:5173`, con recarga). Necesita los servicios levantados |
+| `npm run build:frontend` | Genera la app Vue en `frontend/dist` (archivos estáticos, sin internet en el navegador) |
 
 ## Documentación
 

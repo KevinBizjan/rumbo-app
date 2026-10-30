@@ -12,7 +12,7 @@ Origen: corrección del profesor. La base pedida (tres servicios, concurrencia, 
 
 | Módulo | Qué incluye | Dueño | Depende de |
 |---|---|---|---|
-| **F1 — Front base** | Vue 3 + Vite + Tailwind + daisyUI. Layout estilo app de viajes (mapa protagonista, mobile-first), router por rol, sesión, cliente de la API y SSE como composables. El front actual sigue vivo hasta que este llegue a paridad | Sebas + Kevin | ADR 0014, 0016 |
+| **F1 — Front base** (hecho: ver `front-profesional.md`) | Vue 3 + Vite + Tailwind + daisyUI. Layout estilo app de viajes (mapa protagonista, mobile-first), router por rol, sesión, cliente de la API y SSE como composables. El front actual sigue vivo hasta que este llegue a paridad | Sebas + Kevin | ADR 0014, 0016 |
 | **F2 — Mapa en vivo** | Mapa SVG propio mejorado: zona, origen/destino y choferes moviéndose en tiempo real. Backend: extender `GET /operador/viajes` con la posición del chofer (api.md, modelo.md, tests) | Sebas + Diego | F1, ADR 0015 |
 | **F3 — Pantallas por rol** | Migrar a Vue: pasajero, chofer, operador, administrador, y escenario/observabilidad/mediciones, con el diseño nuevo | Sebas | F1 |
 | **T1 — Tests del front** | Rehacer `web/tests` para el código fuente de los componentes (no el bundle): seguridad del front y pruebas de componentes | Sebas | F1 |

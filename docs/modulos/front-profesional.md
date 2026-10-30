@@ -2,6 +2,17 @@
 
 Parte del plan de `fase-2-produccion.md`. Reescribe el front como app Vue con diseño estilo app de viajes. Decisiones en los ADR [0014](../adr/0014-tailwind-para-el-front.md) (Tailwind + daisyUI), [0016](../adr/0016-vue-3-y-vite-para-el-front.md) (Vue 3 + Vite) y [0015](../adr/0015-mapa-en-vivo-propio-y-posicion-del-chofer-en-operador.md) (mapa en vivo).
 
+## Estado: F1 hecho
+
+La app nueva vive en `frontend/` (workspace `@rumbo/frontend`) y **convive** con la web actual (`web/`, puerto 8080), que sigue sirviendo la demo hasta llegar a paridad.
+
+- **Cómo correrla:** con los servicios levantados, `npm run dev:frontend` abre `http://localhost:5173`. `npm run build:frontend` genera `frontend/dist` (estático, sin internet en el navegador; no se versiona).
+- **CORS:** `CORS_ORIGENES` incluye `http://localhost:5173` (ver `.env.example`).
+- **Qué incluye:** layout estilo app de viajes (mapa protagonista, panel inferior en móvil y panel flotante en escritorio, tema claro y oscuro), router con guardas por rol, sesión, cliente de la API con `Idempotency-Key`, SSE con reconexión, mapa en vivo propio en SVG con choferes moviéndose, inicio (login, registro y accesos de demo) y la **pantalla del pasajero completa** (estimar, pedir, seguimiento en vivo, cancelar, pasar al viaje activo).
+- **Pendiente (F3):** chofer, operador y administrador (hoy muestran una pantalla de transición que enlaza a la versión actual), agendar viajes (variante B), historial y notificaciones, y escenario, observabilidad y mediciones.
+- **Pendiente (F2):** zona de operación en el mapa y la vista del operador con todos los choferes (necesita extender `GET /operador/viajes`, ADR 0015).
+- **Tests:** `frontend/tests` (39, con `node:test`) cubren API, SSE, formato, proyección, lugares, sesión y las reglas de seguridad del código fuente.
+
 ## Stack
 
 - **Vue 3 + Vite**, en JavaScript (sin TypeScript). Componentes `.vue` con `<script setup>`.
