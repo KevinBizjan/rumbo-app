@@ -151,7 +151,7 @@ async function arrancar() {
   iniciarPagina(leerSesion());
   const aviso = crearAviso();
   if (!config.MODO_DEMO) {
-    principal.append(seccion('Escenario', el('p', {}, 'Esta pantalla usa los usuarios del seed y solo funciona con MODO_DEMO en config.js.')));
+    principal.append(seccion('Escenario', el('p', {}, 'Esta pantalla no está disponible en este entorno.')));
     return;
   }
 
@@ -194,7 +194,6 @@ async function arrancar() {
 
   principal.append(
     seccion('Escenario: un pasajero y tres choferes',
-      el('p', {}, 'Para la demo 4 usá OLEADA_TAMANO=1 y OFERTA_TTL_S=10 en .env y reiniciá trips.'),
       el('button', { type: 'button', class: 'principal', onclick: preparar }, 'Preparar'),
       el('button', { type: 'button', onclick: aceptarALaVez }, 'Aceptar a la vez'),
       el('button', { type: 'button', onclick: cancelarYAceptar }, 'Cancelar y aceptar a la vez'),

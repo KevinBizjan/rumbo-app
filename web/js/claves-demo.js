@@ -16,6 +16,6 @@ export function guardarClaves(claves) {
 
 export function claveDe(rol) {
   const clave = leerClaves()[rol];
-  if (!clave) throw new Error(`Falta la contraseña de prueba de ${rol}: cargala en el inicio (están en el README)`);
+  if (!clave) throw new Error(`Falta la contraseña de prueba de ${rol}: cargala en el inicio`);
   return clave;
 }

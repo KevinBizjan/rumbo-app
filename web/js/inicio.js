@@ -5,17 +5,6 @@ import { dibujarTarjetas, iniciarMonitor } from './salud.js';
 import { guardarSesion, leerSesion, PAGINA_DE_ROL } from './sesion.js';
 import { campo, conAviso, crearAviso, el, iniciarPagina, seccion } from './ui.js';
 
-const PASOS_DE_LA_DEMO = [
-  ['1. Ciclo completo con seguimiento en vivo', 'pasajero.html', 'Pedí un viaje como pasajero y aceptalo desde chofer.html en otra pestaña (o usá escenario.html).'],
-  ['2. 50 aceptaciones simultáneas', 'escenario.html', 'En la terminal: npm run test:concurrencia. En la web: "aceptar a la vez".'],
-  ['3. Cancelar y aceptar a la vez', 'escenario.html', 'Botón "cancelar y aceptar a la vez".'],
-  ['4. Oferta que vence con la app cerrada', 'escenario.html', 'Con OLEADA_TAMANO=1 y OFERTA_TTL_S=10 en .env: "cerrar app" en el chofer ofertado.'],
-  ['5. Ubicación de un viaje ajeno', 'pasajero.html', 'Consultar el seguimiento de un viaje de otro usuario: 404 sin datos.'],
-  ['6. 500 choferes y medición', 'mediciones.html', 'npm run simular y npm run medir:solicitud; los gráficos muestran ingenua frente a final.'],
-  ['7. Variante B: viajes programados', 'pasajero.html', 'Agendar con PROGRAMADO_ANTELACION_MIN=2 y PROGRAMADO_MIN_ANTICIPACION_MIN=4; ver operador.html.'],
-  ['Bloques B3 a B6', 'observabilidad.html', 'Servicios caídos, recorrido de un error, 429 e idempotencia.'],
-];
-
 function formularioDeLogin(aviso) {
   const email = campo('Email', { type: 'email', autocomplete: 'username', required: true });
   const password = campo('Contraseña', { type: 'password', autocomplete: 'current-password', required: true });
@@ -74,7 +63,7 @@ async function accesosRapidos(aviso) {
   const { usuariosDemo } = await import('./usuarios-demo.js');
   const botones = usuariosDemo.map((usuario) => el('button', { type: 'button', onclick: () => entrarComo(usuario, aviso) }, usuario.etiqueta));
   return seccion('Accesos rápidos (modo demo)',
-    el('p', {}, 'Las contraseñas de los usuarios de prueba están en el README. Se guardan solo en esta pestaña.'),
+    el('p', {}, 'Cada contraseña se escribe una vez y se guarda solo en esta pestaña.'),
     formularioDeClaves(), ...botones);
 }
 
@@ -97,9 +86,6 @@ async function montar() {
   const rejilla = el('div', { class: 'rejilla' }, formularioDeLogin(avisoSesion), formularioDeRegistro(avisoSesion));
   principal.append(avisoSesion.elemento, rejilla);
   if (config.MODO_DEMO) principal.append(await accesosRapidos(avisoSesion));
-
-  principal.append(seccion('Guion de la demo', el('ul', {}, ...PASOS_DE_LA_DEMO.map(([titulo, pagina, detalle]) => el('li', {},
-    el('a', { href: pagina }, titulo), ` - ${detalle}`)))));
 }
 
 montar().catch((error) => {
