@@ -37,10 +37,10 @@ Secuencia: **K1 → K2 → K3 → K4**. Cada módulo se le pasa completo a Claud
 **Tests obligatorios (en `packages/shared/tests/`):** variable faltante → mensaje exacto y salida ≠ 0; `idPedido` se conserva a través de `await` y de timers, y dos pedidos concurrentes no se pisan; el error devuelto al cliente no contiene stack ni texto de la base y el log con el mismo `idPedido` sí tiene el detalle; `detener()` deja terminar un pedido lento antes de cerrar y cierra un stream abierto; el migrador es idempotente; JWT con `alg: none`, vencido y con otra firma se rechaza; idempotencia (misma clave dos veces → un solo efecto; misma clave con otro cuerpo → 422; clave simultánea → 409; clave con formato inválido → 400; clave sin usuario usa el uuid nulo); rate limit devuelve 429 con `Retry-After`; una promesa rechazada sin capturar se registra y dispara `detener()`.
 
 **Criterios de aceptación.**
-- [ ] Desde un clon limpio: `.env.example → .env`, `docker compose up -d --build`, `npm ci`, `npm run setup`, `npm test` funcionan y `/health` de los tres servicios responde.
-- [ ] `/ready` da 503 antes de `setup` y 200 después.
-- [ ] `npm run lint` pasa y falla si un archivo de `dominio` importa Express o `pg`.
-- [ ] ADR 0001 (módulos), 0002 (persistencia), 0004 (microservicios), 0010 (idempotencia) escritos.
+- [x] Desde un clon limpio: `.env.example → .env`, `docker compose up -d --build`, `npm ci`, `npm run setup`, `npm test` funcionan y `/health` de los tres servicios responde.
+- [x] `/ready` da 503 antes de `setup` y 200 después.
+- [x] `npm run lint` pasa y falla si un archivo de `dominio` importa Express o `pg`.
+- [x] ADR 0001 (módulos), 0002 (persistencia), 0004 (microservicios), 0010 (idempotencia) escritos.
 - [ ] Repo privado con la cátedra como colaboradora (Control 1).
 
 ---
@@ -70,10 +70,10 @@ Secuencia: **K1 → K2 → K3 → K4**. Cada módulo se le pasa completo a Claud
 **Tests obligatorios.** Dominio: política de contraseña, registro, login (con adaptadores en memoria). Integración: registro y login contra la base real, email duplicado → 409. Seguridad: inyección SQL en `email` de login y registro, `__proto__` y `constructor.prototype` en el cuerpo (rechazado y sin contaminación), campo extra → 400, escalada `rol: "administrador"` en el registro → 400, token `alg: none`, vencido y firmado con otra clave → 401, 429 al superar el límite de login, el hash generado es `$argon2id$v=19$` con `m=19456`, `t=2` y `p=1` (el test compara los parámetros y no el texto, porque argon2 0.45 los escribe en el orden `m,p,t`). Contrato del repositorio (memoria y pg).
 
 **Criterios de aceptación.**
-- [ ] Los usuarios de prueba pueden iniciar sesión tras `npm run setup`.
-- [ ] Ningún archivo de `dominio/` importa `argon2`, `jose`, `pg` ni Express.
-- [ ] Cambiar `hasher-argon2` por `hasher-plano` requiere tocar solo `composicion.js`.
-- [ ] ADR 0003 (autenticación y autorización por recurso) escrito en la semana 4.
+- [x] Los usuarios de prueba pueden iniciar sesión tras `npm run setup`.
+- [x] Ningún archivo de `dominio/` importa `argon2`, `jose`, `pg` ni Express.
+- [x] Cambiar `hasher-argon2` por `hasher-plano` requiere tocar solo `composicion.js`.
+- [x] ADR 0003 (autenticación y autorización por recurso) escrito en la semana 4.
 
 ---
 
