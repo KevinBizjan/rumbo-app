@@ -80,8 +80,8 @@ Secuencia: **S1 → S2 → S3**. Sebas es dueño del servicio `location`, de la 
 ### Entregables
 1. **Front mínimo** en `web/` (HTML + JavaScript sin frameworks ni build; sin diseño más allá de lo legible; servido por nginx en compose). Un archivo `config.js` arma las URLs de los servicios con `location.hostname` y los puertos, para que el mismo front funcione en `localhost` y en el host del entorno de ataque. Las operaciones que lo exigen envían `Idempotency-Key`. Vistas del núcleo (P1); el alcance completo para la presentación, con mapa, pantalla dividida, observabilidad y gráficos de mediciones, está en `docs/front-demo.md` por prioridades, y lo último se recorta primero:
    - **Login** (guarda el token en memoria de la página) y registro de pasajero/chofer.
-   - **Pasajero:** estimar y pedir viaje, agendar viaje programado, ver el estado en vivo (lee el stream SSE con `fetch`, reconecta si se corta), cancelar, historial y notificaciones.
-   - **Chofer:** perfil del vehículo, disponibilidad, enviar ubicación (botón "usar punto de prueba" y envío periódico), lista de ofertas con "aceptar", y botones para en camino, iniciar y finalizar.
+   - **Pasajero:** elegir origen y destino de una lista de lugares con nombre (coordenadas exactas plegadas), estimar y pedir viaje, agendar viaje programado, ver el estado en vivo (lee el stream SSE con `fetch`, reconecta si se corta), cancelar, historial y notificaciones.
+   - **Chofer:** perfil del vehículo, disponibilidad (al ponerse disponible empieza el envío periódico de la ubicación), dónde está (lista de lugares con nombre), lista de ofertas con "aceptar", y botones para en camino, iniciar y finalizar.
    - **Operador:** lista de viajes en curso y cancelar con motivo.
    - **Administrador:** habilitar choferes, editar la tarifa y editar las zonas (nombre, centro, radio, activa).
    El objetivo es que cada demo de `docs/requisitos.md` 5.8 se pueda mostrar desde la interfaz o desde `demo/`.
