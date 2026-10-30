@@ -299,3 +299,37 @@ test('si la asignación falla no queda nada escrito ni se avisa a nadie', async 
   assert.deepEqual(dominio.notificador.avisos, []);
   assert.deepEqual(dominio.eventos.publicados, []);
 });
+
+test('la oferta se marca aceptada recién cuando el viaje ya terminó de guardarse', async () => {
+  const dominio = prepararDominio();
+  const viaje = await viajeConOfertas(dominio, 'c1', 'c2');
+  let viajeGuardado = false;
+  const uow = {
+    ejecutar: (trabajo) => dominio.uow.ejecutar((repositorios) => trabajo({
+      ...repositorios,
+      viajes: {
+        ...repositorios.viajes,
+        guardar: async (actual) => {
+          await new Promise((resolver) => setImmediate(resolver));
+          viajeGuardado = true;
+          return repositorios.viajes.guardar(actual);
+        },
+      },
+      ofertas: {
+        ...repositorios.ofertas,
+        guardar: async (oferta) => {
+          assert.ok(viajeGuardado, 'se guardó la oferta antes de terminar de guardar el viaje');
+          return repositorios.ofertas.guardar(oferta);
+        },
+      },
+    })),
+  };
+  const aceptarOferta = crearAceptarOferta({
+    uow, notificador: dominio.notificador, eventos: dominio.eventos, reloj: dominio.reloj, margenMin: MARGEN_MIN,
+  });
+
+  await aceptarOferta({ usuario: chofer('c1'), viajeId: viaje.id });
+
+  assert.equal((await dominio.viajes.buscarPorId(viaje.id)).estado, 'asignado');
+  assert.deepEqual(await estadoDeLasOfertas(dominio, viaje.id), [['c1', 'aceptada'], ['c2', 'cancelada']]);
+});
