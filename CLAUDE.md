@@ -10,7 +10,9 @@ Proyecto: **Rumbo**, plataforma de viajes. TFI de Programación IV (UTN FRRe), g
 
 ## 2. Stack fijo (no proponer alternativas)
 
-Node.js 22, **JavaScript ESM** (`"type": "module"`, imports con extensión `.js`), Express 5, PostgreSQL con `pg` y SQL directo, zod, jose, argon2, helmet, cors, express-rate-limit, `node:test`. Más lo que pidió el otro profesor en K4: `pino`, OpenTelemetry (SDK y exportadores OTLP) y el cliente de Redis. Sin TypeScript, sin ORM, sin NestJS, sin otras librerías sin acordarlo con el equipo. Un `package-lock.json` versionado; `engines.node` declarado.
+Node.js 22, **JavaScript ESM** (`"type": "module"`, imports con extensión `.js`), Express 5, PostgreSQL con `pg` y SQL directo, zod, jose, argon2, helmet, cors, express-rate-limit, `node:test`. Más lo que pidió el otro profesor en K4: `pino`, OpenTelemetry (SDK y exportadores OTLP) y el cliente de Redis. Sin TypeScript, sin ORM, sin NestJS, sin otras librerías en los servicios sin acordarlo con el equipo. Un `package-lock.json` versionado; `engines.node` declarado.
+
+En el **front** (`web/`) el stack sigue siendo HTML + JavaScript ESM sin framework de JS: nada de React, Vue ni un bundler que transforme el JS. La única herramienta de build permitida es **Tailwind CSS** vía su CLI, que genera un `web/css/tailwind.css` **estático y versionado** (ver ADR 0014): en el navegador no se baja nada de internet, así que sigue funcionando sin red y el test de seguridad del front sigue pasando. Ninguna otra dependencia del front sin acordarlo con el equipo.
 
 ## 3. Arquitectura hexagonal (obligatoria, se verifica con lint y tests)
 
@@ -81,8 +83,8 @@ Node.js 22, **JavaScript ESM** (`"type": "module"`, imports con extensión `.js`
 
 ## 10. Qué no hacer
 
-- No agregar funcionalidades, endpoints, roles ni tablas que no estén en `docs/`.
-- No construir un front elaborado: el front es mínimo (HTML + JS sin frameworks ni build) y solo sirve para mostrar que todo funciona.
+- No agregar funcionalidades, endpoints, roles ni tablas que no estén en `docs/`. Si el equipo decide una capacidad nueva (por ejemplo exponer la posición del chofer en los viajes del operador para el mapa en vivo), se documenta antes en `docs/api.md`, `docs/modelo.md` y un ADR, y recién después se implementa.
+- El front puede ser prolijo y responsive (Tailwind, pensado también para móvil), pero sin framework de JS ni bundler, y sin lógica de negocio: valida y autoriza el backend, no la pantalla. Sigue siendo una vista sobre la API, no una app aparte.
 - No crear abstracciones "por si acaso", ni configuración que nadie pidió, ni capas intermedias.
 - No desarrollar herramientas ni código para atacar al grupo 3: ese ataque se ejecuta en clase. Sí se prepara todo lo demás de `docs/modulos/cierre.md`: el entorno de ataque, la respuesta a los hallazgos recibidos con su test y el material de la defensa.
 - No usar `any` de librerías nuevas ni copiar código que el equipo no pueda explicar.
