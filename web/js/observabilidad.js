@@ -17,14 +17,6 @@ const PASOS_DE_LA_CORRECCION = [
   'Repetí el pedido con el botón de abajo: ahora tiene que responder bien.',
 ];
 
-const GUION_DEL_INCIDENTE = [
-  ['1', 'Carga suave: npm run simular', 'Cuatro tarjetas verdes', 'Tablero sano'],
-  ['2', 'docker compose stop location', 'location pasa a caído; pedir un viaje devuelve sin_choferes_disponibles', '"Servicios activos" cae y salta la alerta'],
-  ['3', 'Diagnosticar', 'El idCorrelacion de la respuesta lleva al log', 'Del log a la traza por trace_id'],
-  ['4', 'docker compose start location', 'La tarjeta vuelve a verde y queda la hora', 'El servicio vuelve a figurar activo'],
-  ['5', 'Verificar', '"Repetir el pedido": ahora asigna', 'Los errores bajan'],
-];
-
 const GLOSARIO = [
   ['p95', 'El 95 % de los pedidos tarda menos que este valor.'],
   ['Pedidos por segundo', 'Cuánto trabajo atiende el servicio.'],
@@ -85,7 +77,6 @@ function panelDelRecorrido() {
     tarjeta: seccion('2. Cómo viaja un error', el('label', {}, 'Error controlado', selector),
       el('button', { type: 'button', class: 'principal', onclick: ejecutar }, 'Ejecutar'),
       camino, el('h2', {}, 'Respuesta real'), respuesta,
-      el('p', {}, 'Para el 500 real: docker compose stop postgres, ejecutar, y docker compose start postgres.'),
       el('h2', {}, 'Buscarlo en el log'), el('p', {}, comando), el('button', { type: 'button', onclick: copiar }, 'Copiar comando'), aviso.elemento),
   };
 }
@@ -115,17 +106,11 @@ function panelDeLaCorreccion() {
 function panelDelTablero() {
   const enlace = config.GRAFANA_URL
     ? el('p', {}, el('a', { href: config.GRAFANA_URL, target: '_blank', rel: 'noopener' }, 'Abrir el tablero de Grafana'))
-    : el('p', {}, 'GRAFANA_URL no está configurada en js/config.js.');
+    : el('p', {}, 'El tablero de Grafana no está configurado en este entorno.');
   return seccion('4. Tablero y capturas', enlace,
     el('ul', {}, ...GLOSARIO.map(([termino, definicion]) => el('li', {}, el('strong', {}, `${termino}: `), definicion))),
     el('p', {}, 'Las capturas "antes, durante y después" quedan en docs/observabilidad/ como respaldo sin internet.'));
 }
 
-function panelDelGuion() {
-  const filas = GUION_DEL_INCIDENTE.map((fila) => el('tr', {}, ...fila.map((celda) => el('td', {}, celda))));
-  return seccion('Guion del incidente',
-    el('table', {}, el('thead', {}, el('tr', {}, ...['Paso', 'Acción', 'En esta página', 'En Grafana'].map((titulo) => el('th', {}, titulo)))), el('tbody', {}, ...filas)));
-}
-
 iniciarPagina(sesion);
-principal.append(panelDeServicios(), panelDelRecorrido().tarjeta, panelDeLaCorreccion(), panelDelTablero(), panelDelGuion());
+principal.append(panelDeServicios(), panelDelRecorrido().tarjeta, panelDeLaCorreccion(), panelDelTablero());

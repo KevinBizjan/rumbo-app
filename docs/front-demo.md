@@ -14,7 +14,7 @@ Qué tiene que mostrar la web el día de la demo y de la defensa, y en qué orde
 
 ```
 web/
-├── index.html          inicio: login, estado de los servicios y guion de la demo
+├── index.html          inicio: login, accesos rápidos, enlaces a las demos y estado de los servicios
 ├── pasajero.html  chofer.html  operador.html  admin.html
 ├── escenario.html      pantalla dividida: un pasajero y varios choferes a la vez (P2)
 ├── observabilidad.html servicios, cómo viaja un error, cómo se corrige (P2)
@@ -48,8 +48,8 @@ Para la demo 4 conviene un `.env` con `OLEADA_TAMANO=1` y `OFERTA_TTL_S=10`; par
 | Pantalla | Contenido |
 |---|---|
 | Inicio y login | Login, registro de pasajero y chofer, accesos rápidos si `MODO_DEMO`, tarjetas de estado de los tres servicios (sección 5) |
-| Pasajero | Estimar con precio y tiempo, pedir, agendar (variante B), estado en vivo por SSE, cancelar, historial y notificaciones |
-| Chofer | Perfil del vehículo, disponibilidad, enviar ubicación (punto de prueba y envío periódico), ofertas con "aceptar" y cuenta regresiva, en camino, iniciar y finalizar |
+| Pasajero | Origen y destino elegidos de una lista de lugares con nombre (las coordenadas exactas quedan plegadas; la lista incluye un lugar fuera de la zona y uno que excede la distancia máxima para mostrar `FUERA_DE_ZONA` y `VIAJE_EXCEDE_MAXIMO`), estimar con precio y tiempo, pedir, agendar (variante B), estado en vivo por SSE (con varios viajes, "Mi viaje" pasa al viaje activo cuando el que se seguía termina), cancelar (deshabilitado si el viaje ya terminó), historial y notificaciones |
+| Chofer | Perfil del vehículo, disponibilidad (al ponerse disponible empieza solo el envío periódico de la ubicación, que se corta al dejar de estarlo), dónde está elegido de la misma lista de lugares, ofertas con "aceptar" y cuenta regresiva, en camino, iniciar y finalizar |
 | Operador | Viajes en curso con estado, cancelar con motivo |
 | Administrador | Habilitar choferes, tarifa y zonas |
 | **Consola de requests** (panel lateral en todas) | Cada llamada: método, ruta, estado, milisegundos, `Idempotency-Key` e `idCorrelacion`; detalle del JSON; "copiar como curl" y "reintentar con la misma clave". Es la evidencia de la demo y de los bloques B5 y B6 |
@@ -81,7 +81,7 @@ Tres bloques que funcionan sin Grafana, más uno que lo enlaza.
 3. **Cómo se corrige.** Lista guiada con la misma disciplina de C3: copiar el id, buscarlo en el log, leer la causa en la línea JSON, escribir el test que reproduce el error (falla), corregir, y el botón **"repetir el pedido"** que confirma que ahora responde bien.
 4. **Tablero y capturas.** Enlace a `GRAFANA_URL`, glosario de cada panel (p95, pedidos por segundo, tasa de errores, servicios activos, memoria y CPU) y las tres capturas "antes, durante y después" de `docs/observabilidad/` como respaldo cuando no hay internet.
 
-**Guion del incidente** (el mismo de `docs/modulos/kevin.md` K4 punto 10, con lo que se ve en esta página):
+**Guion del incidente** (el mismo de `docs/modulos/kevin.md` K4 punto 10, con lo que se ve en esta página; la página no lo muestra, se sigue desde `demo/observabilidad.md`):
 
 | Paso | Acción | En la página | En Grafana |
 |---|---|---|---|

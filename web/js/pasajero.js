@@ -72,6 +72,7 @@ function panelDelViaje() {
   const mapa = crearMapa(contenedorMapa);
   const motivo = campo('Motivo (opcional)', { type: 'text', maxlength: 500 });
   const aviso = crearAviso();
+  const botonCancelar = el('button', { type: 'button', class: 'peligro', onclick: cancelar, disabled: true }, 'Cancelar viaje');
 
   async function cancelar() {
     if (!actual.viaje) return;
@@ -87,11 +88,12 @@ function panelDelViaje() {
   const tarjeta = seccion('Mi viaje', titulo, detalle, el('p', {}, 'Conexión en vivo: ', conexion,
     ' ', el('button', { type: 'button', onclick: cortarConexion }, 'Cortar conexión')),
   contenedorMapa, el('h2', {}, 'Línea de tiempo'), linea, motivo.fila,
-  el('button', { type: 'button', class: 'peligro', onclick: cancelar }, 'Cancelar viaje'), aviso.elemento);
+  botonCancelar, aviso.elemento);
 
   function dibujar() {
     linea.replaceChildren(...actual.linea.map((paso) => el('li', {}, `${hora(paso.instante)} ${ETIQUETA_ESTADO[paso.estado] ?? paso.estado}`)));
     const viaje = actual.viaje;
+    botonCancelar.disabled = !viaje || esTerminal(viaje.estado);
     if (!viaje) return;
     titulo.replaceChildren(`Viaje ${cortarId(viaje.id)} `, insignia(viaje.estado, ETIQUETA_ESTADO[viaje.estado]));
     const filas = [`Precio estimado ${precio(viaje.precioEstimadoCent)}`];
@@ -100,6 +102,7 @@ function panelDelViaje() {
       filas.push(`Precio final ${precio(viaje.precioFinalCent)} (base: ${viaje.baseTarifaFinal === 'recorrido_real' ? 'recorrido real' : 'estimación'})`);
     }
     if (actual.chofer) filas.push(`Chofer ${actual.chofer.nombre}, ${actual.chofer.modelo} ${actual.chofer.patente}`);
+    if (viaje.estado === 'sin_choferes_disponibles') filas.push('Ningún chofer disponible, cercano y con ubicación reciente aceptó el viaje.');
     detalle.replaceChildren(...filas.map((fila) => el('div', {}, fila)));
     const puntos = [{ ...viaje.origen, tipo: 'origen', etiqueta: 'origen' }, { ...viaje.destino, tipo: 'destino', etiqueta: 'destino' }];
     const posicion = actual.estela.at(-1);
@@ -126,7 +129,7 @@ async function alEstado(evento) {
   actual.viaje = await pedir('trips', 'GET', `/viajes/${evento.viajeId}`, { token }).catch(() => actual.viaje);
   if (ESTADOS_CON_CHOFER.has(evento.estado)) await actualizarSeguimiento(evento.viajeId);
   panelViaje.dibujar();
-  if (esTerminal(evento.estado)) await cargarHistorial();
+  if (esTerminal(evento.estado)) seguirElActivo(await cargarHistorial());
 }
 
 function alPosicion(posicion) {
@@ -143,6 +146,11 @@ function seguir(viaje) {
   Object.assign(actual, { viaje, linea: [], estela: [], chofer: null });
   panelViaje.dibujar();
   actual.seguidor = seguirViaje({ viajeId: viaje.id, token, alEstado, alPosicion, alConexion });
+}
+
+function seguirElActivo(viajes) {
+  const activo = viajes?.find((viaje) => !esTerminal(viaje.estado));
+  if (activo && activo.id !== actual.viaje?.id) seguir(activo);
 }
 
 const historial = el('div', {});
@@ -196,9 +204,7 @@ async function arrancar() {
     seccion('Notificaciones', avisoNotificaciones.elemento, listaNotificaciones),
     panelDeConsultaAjena(),
   );
-  const viajes = await cargarHistorial();
-  const enCurso = viajes?.find((viaje) => !esTerminal(viaje.estado));
-  if (enCurso) seguir(enCurso);
+  seguirElActivo(await cargarHistorial());
   await cargarNotificaciones();
   setInterval(cargarNotificaciones, 5000);
 }

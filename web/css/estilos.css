@@ -90,6 +90,9 @@ button.peligro { color: var(--peligro); border-color: var(--peligro); }
 
 .fila { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
 .fila label { margin-bottom: 0; }
+select { max-width: 100%; }
+label.casilla { display: flex; align-items: center; gap: 8px; }
+summary { cursor: pointer; margin-bottom: 8px; color: var(--suave); font-size: 0.85rem; }
 
 table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
 th, td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--borde); vertical-align: top; }
