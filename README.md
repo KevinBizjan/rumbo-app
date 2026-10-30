@@ -112,7 +112,6 @@ Creados por `npm run setup`.
 | [`docs/modulos/`](docs/modulos) | Módulos de Kevin, Diego y Sebas, y módulo de cierre |
 | [`docs/front-demo.md`](docs/front-demo.md) | Qué muestra la web en la presentación y en qué orden se construye |
 | [`docs/adr/`](docs/adr) | Decisiones de arquitectura |
-| [`docs/defensa/`](docs/defensa) | Guía de estudio y de defensa: visión general, base de datos, módulos, tests, demo, preguntas y comandos |
 | [`docs/mediciones.md`](docs/mediciones.md) | Informe de medición |
 | [`demo/observabilidad.md`](demo/observabilidad.md) | Demos de operación, Grafana Cloud y el servicio caído (el tablero está en `docs/observabilidad/tablero.json`) |
 | [`docs/ataque.md`](docs/ataque.md) | Bitácora de ataque y respuestas a los hallazgos recibidos |
