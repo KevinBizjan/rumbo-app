@@ -63,3 +63,5 @@ Son trece; la cátedra pide seis como mínimo, de los cuales cinco son obligator
 | [0009](0009-sse-para-el-seguimiento-en-tiempo-real.md) | Usamos SSE para el seguimiento en tiempo real | propuesto |
 | [0010](0010-idempotencia-con-tabla-de-claves.md) | Garantizamos la idempotencia con una tabla de claves y reserva previa | propuesto |
 | [0011](0011-vencimiento-de-ofertas-con-worker-persistente.md) | Procesamos el vencimiento de ofertas con un worker que lee la base | propuesto |
+| [0012](0012-observabilidad-con-opentelemetry-y-grafana-cloud.md) | Observamos los servicios con OpenTelemetry y Grafana Cloud | propuesto |
+| [0013](0013-cache-de-tarifa-y-zonas-en-redis.md) | Cacheamos la tarifa y las zonas en Redis | propuesto |

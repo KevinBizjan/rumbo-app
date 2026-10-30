@@ -11,6 +11,7 @@ import {
 } from './representaciones.js';
 
 const SOLICITUDES_POR_MINUTO = 30;
+const ESTIMACIONES_POR_MINUTO = 60;
 const UN_MINUTO_MS = 60_000;
 
 export function crearRutas({ casosDeUso, storeIdempotencia, config, logger }) {
@@ -21,11 +22,23 @@ export function crearRutas({ casosDeUso, storeIdempotencia, config, logger }) {
     ventanaMs: UN_MINUTO_MS,
     clave: (req) => req.usuario.id,
   });
+  const limiteDeEstimaciones = crearLimiteDeTasa({
+    maximo: ESTIMACIONES_POR_MINUTO,
+    ventanaMs: UN_MINUTO_MS,
+    clave: (req) => req.usuario.id,
+  });
   const rutas = Router();
 
-  rutas.post('/viajes/estimacion', autenticado, requerirRol('pasajero'), validar({ body: esquemaViaje }), async (req, res) => {
-    res.json(await casosDeUso.estimarViaje(req.validado.body));
-  });
+  rutas.post(
+    '/viajes/estimacion',
+    autenticado,
+    requerirRol('pasajero'),
+    limiteDeEstimaciones,
+    validar({ body: esquemaViaje }),
+    async (req, res) => {
+      res.json(await casosDeUso.estimarViaje(req.validado.body));
+    },
+  );
 
   rutas.post(
     '/viajes',

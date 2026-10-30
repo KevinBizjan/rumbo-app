@@ -69,7 +69,7 @@ flowchart LR
 └─ docs/
 ```
 
-`packages/shared` contiene: config, contexto (ALS), logger, manejador de errores, health/ready, servidor con apagado ordenado, migrador, pool `pg`, seguridad HTTP, rate limit, autenticación JWT, clave interna, idempotencia, métricas del event loop y cliente HTTP interno. **Solo lo usa la capa `infra` de cada servicio; el dominio nunca lo importa.** Compartirlo acopla los servicios; se acepta por el tamaño del proyecto y queda escrito en el ADR de microservicios.
+`packages/shared` contiene: config, contexto (ALS), logger, manejador de errores, health/ready, servidor con apagado ordenado, migrador, pool `pg`, seguridad HTTP, rate limit, autenticación JWT, clave interna, idempotencia, métricas del event loop, observabilidad (OpenTelemetry y `pino`) y cliente HTTP interno. **Solo lo usa la capa `infra` de cada servicio; el dominio nunca lo importa.** Compartirlo acopla los servicios; se acepta por el tamaño del proyecto y queda escrito en el ADR de microservicios.
 
 ## 4. Estructura interna de cada servicio
 
@@ -221,6 +221,9 @@ Toda la configuración sale de variables de entorno, validada con zod al arranca
 | `INTERNAL_API_KEY` (mín. 16 caracteres) | todos (`/metricas`); trips y location también para `/interno/*` | valor de ejemplo |
 | `CORS_ORIGENES` (lista separada por comas) | todos | `http://localhost:8080` |
 | `SHUTDOWN_TIMEOUT_MS` | todos | `10000` |
+| `OTEL_SDK_DISABLED` | todos | `true` (apagado) o `false` |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS` (obligatoria la primera si `OTEL_SDK_DISABLED=false`) | todos | no van en `.env.example`: solo en el `.env` de la máquina |
+| `OTEL_SERVICE_NAME` | todos | `identity`, `trips`, `location` (lo fija el compose; si falta se deduce de la carpeta del servicio) |
 | `POSTGRES_USER`, `POSTGRES_PASSWORD` | compose | `rumbo` |
 | `IDENTITY_PORT`, `IDENTITY_DATABASE_URL` | identity | `3001` |
 | `JWT_EXPIRA_MIN`, `ARGON2_MEMORIA_KIB` (mín. 19456), `ARGON2_TIEMPO` (mín. 2), `LOGIN_LIMITE`, `LOGIN_VENTANA_S` (también limitan el registro) | identity | `60`, `19456`, `2`, `5`, `60` |
@@ -230,6 +233,7 @@ Toda la configuración sale de variables de entorno, validada con zod al arranca
 | `WORKER_INTERVALO_MS`, `SEGUIMIENTO_INTERVALO_S`, `UBICACIONES_TIMEOUT_MS` | trips | `1000`, `3`, `1500` |
 | `COBRO_DEMORA_MS` | trips | `0` |
 | `BLOQUEO_VIAJES` | trips | `on` |
+| `REDIS_URL` (opcional), `CACHE_TTL_S` | trips | `redis://localhost:6379`, `60` |
 | `LOCATION_PORT`, `LOCATION_DATABASE_URL` | location | `3003` |
 | `UBICACIONES_MODO` | location | `ingenuo` u `optimizado` (`memoria` solo en tests) |
 | `UBICACION_TTL_S`, `GRILLA_CELDA_M`, `HISTORIAL_FLUSH_MS`, `HISTORIAL_MIN_INTERVALO_S`, `HISTORIAL_RETENCION_DIAS` | location | `15`, `1000`, `1000`, `5`, `7` |
@@ -248,8 +252,21 @@ Para demostrar viajes programados en minutos, la demo usa `PROGRAMADO_ANTELACION
 - **Errores fuera de un pedido**: los ciclos de los workers y los temporizadores capturan y registran sus errores y siguen con el ciclo siguiente. `unhandledRejection` y `uncaughtException` se registran con nivel `error` y llaman a `detener()` con código de salida 1; compose reinicia el contenedor.
 - **Errores**: un único middleware al final. El dominio lanza `ErrorDeDominio` con `codigo`; la capa web tiene un mapa `codigo → HTTP`. Los errores de validación zod salen como 400 con `detalles`. Todo lo demás es 500 genérico. Nunca se devuelve stack ni mensaje de la base.
 - **Formato de error**: `{ "error": { "codigo", "mensaje", "idCorrelacion", "detalles?" } }`.
-- **Logs**: una línea JSON por evento con `tiempo`, `nivel`, `mensaje`, `idPedido`, `usuarioId?` y campos propios. El `idPedido` se crea en un middleware y vive en `AsyncLocalStorage`; el logger lo lee solo. `autenticar` agrega el `usuarioId` al mismo contexto. En las rutas internas, el `X-Request-Id` que manda el servicio que llama queda como `idPedidoOrigen`, así una búsqueda por ese id encuentra el pedido en los dos servicios. Cada pedido deja una línea `Pedido terminado` con método, ruta, estado y duración. Nunca se loguean contraseñas ni tokens: el logger oculta cualquier campo cuyo nombre contenga `password`, `token` o `authorization`.
+- **Logs**: una línea JSON por evento con `tiempo`, `nivel`, `mensaje`, `idPedido`, `usuarioId?` y campos propios. El `idPedido` se crea en un middleware y vive en `AsyncLocalStorage`; el logger lo lee solo. `autenticar` agrega el `usuarioId` al mismo contexto. En las rutas internas, el `X-Request-Id` que manda el servicio que llama queda como `idPedidoOrigen`, así una búsqueda por ese id encuentra el pedido en los dos servicios. Cada pedido deja una línea `Pedido terminado` con método, ruta, estado y duración. Nunca se loguean contraseñas ni tokens: el logger oculta cualquier campo cuyo nombre contenga `password`, `token`, `authorization`, `cookie`, `secret`, `internal-key` o `claveinterna`, con cualquier mayúscula. El logger es `pino` con esos mismos campos y agrega `servicio`, `trace_id` y `span_id`.
 - **Métricas**: `GET /metricas` (con `X-Internal-Key`) devuelve lag del event loop (`monitorEventLoopDelay`: p50, p99, max en ms) y memoria (`rss`, `heapUsed`). Permite medir desde adentro, como exige la cátedra.
+- **Observabilidad (OpenTelemetry)**: `packages/shared/src/instrumentacion.js` se carga con `node --import` antes de `servidor.js` (ADR 0012). Con `OTEL_SDK_DISABLED=true` no hace nada. Activo, exporta por OTLP/HTTP a `OTEL_EXPORTER_OTLP_ENDPOINT` (Grafana Cloud). Métricas, todas con la etiqueta `servicio`:
+
+| Métrica | Tipo | Etiquetas | Dónde se mide |
+|---|---|---|---|
+| `pedidos_http_total` | counter | `metodo`, `ruta` (patrón), `estado` | `crearRegistroDePedidos` |
+| `pedidos_http_duracion_ms` | histograma | las mismas | `crearRegistroDePedidos` |
+| `errores_http_total` | counter (solo 5xx) | las mismas | `crearRegistroDePedidos` |
+| `proceso_memoria_bytes` | gauge cada 15 s | `tipo` (`rss` o `heap`) | `registrarMetricasDelProceso` |
+| `proceso_cpu_porcentaje` | gauge cada 15 s | | `registrarMetricasDelProceso` |
+| `cache_aciertos_total`, `cache_fallos_total` | counter | `recurso` (`tarifa`, `zonas`) | caché de `trips` |
+
+  Trazas: spans automáticos de HTTP, Express, `pg` y `fetch`; el `traceparent` viaja de `trips` a `location`. Logs: salen por stdout y por OTLP con el mismo `trace_id`. Los gauges de memoria y CPU hacen de latido: la alerta "sin datos" de cada servicio se apoya en ellos. El tablero está en `docs/observabilidad/tablero.json` y la demostración en `demo/observabilidad.md`.
+- **Caché (Redis)**: `trips` guarda la tarifa y las zonas en Redis con TTL `CACHE_TTL_S` (ADR 0013). Si Redis no responde se lee de la base y se registra `warn`. El cobro no usa la caché.
 
 ## 10. Seguridad (resumen)
 
@@ -273,13 +290,14 @@ La verificación del JWT y de la clave interna no depende de ningún otro servic
 
 ## 11. Docker Compose
 
-Un `docker compose up` levanta: `postgres` (con healthcheck), `identity`, `trips`, `location` y `web` (nginx sirviendo `./web`). Los servicios dependen de `postgres` sano y arrancan aunque el esquema todavía no exista: `/ready` devuelve 503 hasta que se ejecuta `npm run setup`. `stop_grace_period: 15s`.
+Un `docker compose up` levanta: `postgres` y `redis` (cada uno con healthcheck), `identity`, `trips`, `location` y `web` (nginx sirviendo `./web`). `docker compose ps` muestra `healthy` en los seis que tienen healthcheck. Los servicios dependen de `postgres` sano y arrancan aunque el esquema todavía no exista: `/ready` devuelve 503 hasta que se ejecuta `npm run setup`. `stop_grace_period: 15s`.
 
-- Cada servicio arranca con `command: ["node", "services/<nombre>/src/servidor.js"]`. Así `node` es el proceso 1 del contenedor y recibe `SIGTERM` directamente; con `npm` de por medio la señal puede no llegar.
+- Cada servicio arranca con `command: ["node", "--import", "@rumbo/shared/instrumentacion.js", "services/<nombre>/src/servidor.js"]` y `OTEL_SERVICE_NAME: <nombre>`. Así `node` es el proceso 1 del contenedor y recibe `SIGTERM` directamente; con `npm` de por medio la señal puede no llegar.
 - `restart: unless-stopped` en todos los servicios.
+- Healthcheck de `identity`, `trips` y `location` sobre `/health` con el `fetch` de Node (la imagen no trae `curl`); `web` con `wget`, `redis` con `redis-cli ping`. `trips` espera a Redis sano pero funciona sin él. Redis se publica solo en `127.0.0.1:6379`. Memoria y CPU de cada contenedor se ven también con `docker stats`.
 - Logs con el driver `json-file`, `max-size: 20m` y `max-file: 10`, para conservar los de la semana de ataque.
 - `web` sirve `./web` y monta `docs/mediciones-datos` de solo lectura en `/datos`, que es de donde `mediciones.html` lee los JSON de las corridas (`web/datos/` existe vacío en el repositorio para que Docker tenga el punto de montaje).
-- Puertos publicados: 3001, 3002, 3003 y 8080. Postgres se publica solo en `127.0.0.1:5432`: alcanza para correr los tests desde el host y no queda expuesto en la red.
+- Puertos publicados: 3001, 3002, 3003 y 8080 (Redis, solo en `127.0.0.1:6379`). Postgres se publica solo en `127.0.0.1:5432`: alcanza para correr los tests desde el host y no queda expuesto en la red.
 - Los datos de Postgres viven en el volumen `postgres-datos`, así que sobreviven a `docker compose down`. `docker/postgres/init.sql` solo corre cuando el volumen está vacío: si cambia, hay que recrearlo con `docker compose down -v`.
 - La imagen corre con el usuario `node`, no como root, y `.dockerignore` deja afuera `.env` y `node_modules`.
 

@@ -54,6 +54,7 @@ export async function levantarLocation({ variables = {} } = {}) {
   await once(servidor, 'listening');
 
   return {
+    app,
     url: `http://localhost:${servidor.address().port}`,
     base,
     config,

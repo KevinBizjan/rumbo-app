@@ -3,7 +3,9 @@ import { randomUUID } from 'node:crypto';
 import { after, beforeEach, describe, test } from 'node:test';
 import { crearRepositorioZonasPg } from '../../src/infra/db/repositorio-zonas-pg.js';
 import { crearRepositorioZonasMemoria } from '../../src/infra/memoria/repositorio-zonas-memoria.js';
+import { crearRepositorioZonasConCache } from '../../src/infra/redis/repositorio-zonas-cache.js';
 import { baseLimpia, cerrarBase } from './base-pg.js';
+import { abrirCacheRedis, opcionesConCacheMemoria } from './cache.js';
 
 function zona(cambios = {}) {
   return { id: randomUUID(), nombre: 'Resistencia', centro: { lat: -27.4512, lng: -58.9867 }, radioM: 15000, activa: true, ...cambios };
@@ -64,4 +66,25 @@ contratoDelRepositorioDeZonas('pg', {
     return crearRepositorioZonasPg(await baseLimpia());
   },
   cerrar: cerrarBase,
+});
+
+contratoDelRepositorioDeZonas('memoria con caché en memoria', {
+  async preparar() {
+    return crearRepositorioZonasConCache({ base: crearRepositorioZonasMemoria(), ...opcionesConCacheMemoria() });
+  },
+  async cerrar() {},
+});
+
+let redis;
+contratoDelRepositorioDeZonas('pg con caché en Redis', {
+  async preparar() {
+    redis ??= await abrirCacheRedis('rumbo:test:zonas:');
+    await redis.cache.borrar('zonas', 'zonas-activas');
+    return crearRepositorioZonasConCache({ base: crearRepositorioZonasPg(await baseLimpia()), ...redis.opciones });
+  },
+  async cerrar() {
+    await redis?.cache.cerrar();
+    redis = undefined;
+    await cerrarBase();
+  },
 });

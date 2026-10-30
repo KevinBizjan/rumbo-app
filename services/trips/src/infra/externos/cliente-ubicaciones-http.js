@@ -9,9 +9,9 @@ export function crearClienteUbicacionesHttp({ urlBase, claveInterna, timeoutMs, 
     try {
       const { estado, cuerpo } = await pedir(consulta ? `${ruta}?${consulta}` : ruta);
       if (estado === 200) return cuerpo;
-      if (!(estado === 404 && sinDatosEsNormal)) logger.error('location respondió con un error', { ruta, estado });
+      if (!(estado === 404 && sinDatosEsNormal)) logger.warn('location respondió con un error', { ruta, estado });
     } catch (error) {
-      logger.error('location no respondió', { ruta, error });
+      logger.warn('location no respondió', { ruta, error });
     }
     return null;
   }

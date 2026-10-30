@@ -18,6 +18,8 @@ export function aplicarSeguridadBase(app, { origenes }) {
     origin: origenes,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'OPTIONS'],
     allowedHeaders: ['Authorization', 'Content-Type', 'Idempotency-Key'],
+    // Sin esto el navegador oculta estas cabeceras a una página de otro origen, como el front.
+    exposedHeaders: ['X-Request-Id', 'RateLimit-Limit', 'RateLimit-Remaining', 'RateLimit-Reset', 'Retry-After'],
   }));
   app.use(express.json({ limit: '100kb' }));
 }

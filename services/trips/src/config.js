@@ -23,6 +23,8 @@ export const esquemaConfig = z
     PROGRAMADO_MIN_ANTICIPACION_MIN: z.coerce.number().int().min(1),
     PROGRAMADO_INICIO_ANTICIPACION_MIN: z.coerce.number().int().min(0),
     BLOQUEO_VIAJES: z.enum(['on', 'off']),
+    REDIS_URL: z.url().optional(),
+    CACHE_TTL_S: z.coerce.number().int().positive(),
   })
   .refine((variables) => variables.PROGRAMADO_MIN_ANTICIPACION_MIN > variables.PROGRAMADO_ANTELACION_MIN, {
     path: ['PROGRAMADO_MIN_ANTICIPACION_MIN'],
@@ -52,4 +54,6 @@ export const esquemaConfig = z
       inicioAnticipacionMin: variables.PROGRAMADO_INICIO_ANTICIPACION_MIN,
     },
     bloqueoViajes: variables.BLOQUEO_VIAJES,
+    urlRedis: variables.REDIS_URL,
+    cacheTtlS: variables.CACHE_TTL_S,
   }));

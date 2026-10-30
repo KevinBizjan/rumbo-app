@@ -25,9 +25,9 @@ export async function levantar(app) {
   };
 }
 
-export function ejecutarNode(archivo, variables = {}) {
+export function ejecutarNode(archivo, variables = {}, argumentos = []) {
   return new Promise((resolve) => {
-    execFile(process.execPath, [archivo], { env: { ...process.env, ...variables } }, (error, stdout) => {
+    execFile(process.execPath, [...argumentos, archivo], { env: { ...process.env, ...variables } }, (error, stdout) => {
       const lineas = stdout.split('\n').filter(Boolean).map((linea) => JSON.parse(linea));
       resolve({ codigo: error?.code ?? 0, lineas });
     });

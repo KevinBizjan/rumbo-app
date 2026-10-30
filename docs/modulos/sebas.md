@@ -31,9 +31,9 @@ Secuencia: **S1 → S2 → S3**. Sebas es dueño del servicio `location`, de la 
 - **Contrato** del puerto `Ubicaciones` (memoria y pg ingenuo, misma suite).
 
 ### Criterios de aceptación
-- [ ] `trips` consigue candidatos reales de `location` con `docker compose up`.
-- [ ] Ningún archivo de `dominio/` importa `pg` ni Express; cambiar de adaptador es solo `composicion.js` o `UBICACIONES_MODO`.
-- [ ] ADR 0007 (búsqueda geográfica: grilla en memoria frente a PostGIS y a la versión ingenua, con el costo de cada una) escrito en la semana 3.
+- [x] `trips` consigue candidatos reales de `location` con `docker compose up`.
+- [x] Ningún archivo de `dominio/` importa `pg` ni Express; cambiar de adaptador es solo `composicion.js` o `UBICACIONES_MODO`.
+- [x] ADR 0007 (búsqueda geográfica: grilla en memoria frente a PostGIS y a la versión ingenua, con el costo de cada una) escrito en la semana 3.
 
 ---
 
@@ -91,7 +91,7 @@ Secuencia: **S1 → S2 → S3**. Sebas es dueño del servicio `location`, de la 
 
 ### Criterios de aceptación
 - [x] Ningún archivo de `web/` supera lo necesario para la demo; sin dependencias de terceros. Lo verifica `web/tests/seguridad-web.test.js`.
-- [ ] Se cumplen los criterios de `docs/front-demo.md` sección 8: P1 completo, sin pedidos a internet, sin secretos y con el texto de la API insertado como texto.
+- [x] Se cumplen los criterios de `docs/front-demo.md` sección 8: P1 completo, sin pedidos a internet, sin secretos y con el texto de la API insertado como texto.
 - [x] Todos los pasos del guion de la demo se pueden reproducir con la colección `demo/` (los comandos de Grafana los completa Kevin en `demo/observabilidad.md`, K4).
 - [x] `docs/mediciones.md` completo y verificado (los comandos se copian y se ejecutan). La revisión del formato y la comprobación de los comandos están en la sección 3 del informe.
 - [ ] El clon limpio funciona en una máquina distinta a la de desarrollo. Falta hacerlo en otra máquina (semanas 9 y 12); el ensayo en un directorio limpio de esta máquina está anotado en el PR.

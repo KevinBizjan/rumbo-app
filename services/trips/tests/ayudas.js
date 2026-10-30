@@ -51,6 +51,7 @@ export async function levantarTrips({ externos = {}, variables = {} } = {}) {
   const config = cargarConfig(esquemaConfig, {
     ...process.env,
     TRIPS_DATABASE_URL: process.env.TRIPS_TEST_DATABASE_URL,
+    REDIS_URL: undefined,
     ...variables,
   });
   const base = await prepararBaseDeTest(config.urlBase, carpetaMigraciones);

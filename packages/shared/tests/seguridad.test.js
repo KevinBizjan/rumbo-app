@@ -67,6 +67,13 @@ test('CORS solo autoriza los orígenes de la lista', async () => {
   assert.equal(previo.headers.get('access-control-allow-headers'), 'Authorization,Content-Type,Idempotency-Key');
 });
 
+test('CORS expone al navegador X-Request-Id y los encabezados del límite', async () => {
+  const permitido = await enviar('/sin-cuerpo', {}, { Origin: ORIGEN_PERMITIDO });
+
+  const expuestos = permitido.headers.get('access-control-expose-headers').split(',').map((nombre) => nombre.trim().toLowerCase());
+  assert.deepEqual(expuestos.sort(), ['ratelimit-limit', 'ratelimit-remaining', 'ratelimit-reset', 'retry-after', 'x-request-id']);
+});
+
 test('un pedido válido llega al handler con los datos en req.validado', async () => {
   const respuesta = await enviar(`/viajes/${ID}?modo=rapido`, { origen: { lat: -27.45, lng: -58.98 } });
 
