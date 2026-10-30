@@ -1,0 +1,113 @@
+import { computed, onBeforeUnmount, ref } from 'vue';
+import { mensajeDeError, nuevaClave, pedir } from '../lib/api.js';
+import { esTerminal, seguirViaje } from '../lib/sse.js';
+
+const ESTADOS_CON_CHOFER = new Set(['asignado', 'chofer_en_camino', 'en_curso']);
+
+export function useViajePasajero(token) {
+  const viaje = ref(null);
+  const linea = ref([]);
+  const estela = ref([]);
+  const chofer = ref(null);
+  const conexion = ref('');
+  const estimacion = ref(null);
+  const cargando = ref(false);
+  const error = ref('');
+  let seguidor = null;
+
+  const activo = computed(() => viaje.value !== null && !esTerminal(viaje.value.estado));
+  const posicionDelChofer = computed(() => estela.value.at(-1) ?? null);
+
+  async function ejecutar(accion) {
+    cargando.value = true;
+    error.value = '';
+    try {
+      return await accion();
+    } catch (falla) {
+      error.value = mensajeDeError(falla);
+      return undefined;
+    } finally {
+      cargando.value = false;
+    }
+  }
+
+  function estimar(puntos) {
+    return ejecutar(async () => {
+      estimacion.value = await pedir('trips', 'POST', '/viajes/estimacion', { token: token.value, cuerpo: puntos });
+    });
+  }
+
+  function pedirViaje(puntos) {
+    return ejecutar(async () => {
+      const creado = await pedir('trips', 'POST', '/viajes', { token: token.value, cuerpo: puntos, clave: nuevaClave() });
+      estimacion.value = null;
+      seguir(creado);
+      return creado;
+    });
+  }
+
+  function cancelar(motivo = '') {
+    return ejecutar(async () => {
+      const cuerpo = motivo.trim() === '' ? {} : { motivo: motivo.trim() };
+      await pedir('trips', 'POST', `/viajes/${viaje.value.id}/cancelar`, { token: token.value, cuerpo, clave: nuevaClave() });
+    });
+  }
+
+  function descartar() {
+    seguidor?.detener();
+    seguidor = null;
+    viaje.value = null;
+    linea.value = [];
+    estela.value = [];
+    chofer.value = null;
+    conexion.value = '';
+  }
+
+  function seguir(actual) {
+    seguidor?.detener();
+    viaje.value = actual;
+    linea.value = [];
+    estela.value = [];
+    chofer.value = null;
+    seguidor = seguirViaje({ viajeId: actual.id, token: token.value, alEstado, alPosicion, alConexion: (valor) => { conexion.value = valor; } });
+  }
+
+  async function actualizarSeguimiento(viajeId) {
+    const seguimiento = await pedir('trips', 'GET', `/viajes/${viajeId}/seguimiento`, { token: token.value }).catch(() => null);
+    chofer.value = seguimiento?.chofer ?? null;
+    const posicion = seguimiento?.chofer?.posicion;
+    if (posicion && estela.value.length === 0) estela.value = [{ lat: posicion.lat, lng: posicion.lng }];
+  }
+
+  async function alEstado(evento) {
+    if (linea.value.at(-1)?.estado !== evento.estado) linea.value = [...linea.value, { estado: evento.estado, instante: new Date() }];
+    viaje.value = await pedir('trips', 'GET', `/viajes/${evento.viajeId}`, { token: token.value }).catch(() => viaje.value);
+    if (ESTADOS_CON_CHOFER.has(evento.estado)) await actualizarSeguimiento(evento.viajeId);
+    if (esTerminal(evento.estado)) seguirElActivo(await listarViajes());
+  }
+
+  function alPosicion(posicion) {
+    estela.value = [...estela.value, { lat: posicion.lat, lng: posicion.lng }];
+  }
+
+  async function listarViajes() {
+    const pagina = await pedir('trips', 'GET', '/viajes?limite=10', { token: token.value }).catch(() => null);
+    return pagina?.items;
+  }
+
+  function seguirElActivo(viajes) {
+    const otro = viajes?.find((candidato) => !esTerminal(candidato.estado));
+    if (otro && otro.id !== viaje.value?.id) seguir(otro);
+  }
+
+  async function cargarActivo() {
+    seguirElActivo(await listarViajes());
+  }
+
+  onBeforeUnmount(() => seguidor?.detener());
+
+  return {
+    viaje, linea, estela, chofer, conexion, estimacion, cargando, error, activo, posicionDelChofer,
+    estimar, pedirViaje, cancelar, descartar, cargarActivo,
+  };
+}
