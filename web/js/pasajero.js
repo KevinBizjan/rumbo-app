@@ -100,6 +100,7 @@ function panelDelViaje() {
       filas.push(`Precio final ${precio(viaje.precioFinalCent)} (base: ${viaje.baseTarifaFinal === 'recorrido_real' ? 'recorrido real' : 'estimación'})`);
     }
     if (actual.chofer) filas.push(`Chofer ${actual.chofer.nombre}, ${actual.chofer.modelo} ${actual.chofer.patente}`);
+    if (viaje.estado === 'sin_choferes_disponibles') filas.push('Ningún chofer disponible, cercano y con ubicación reciente aceptó el viaje.');
     detalle.replaceChildren(...filas.map((fila) => el('div', {}, fila)));
     const puntos = [{ ...viaje.origen, tipo: 'origen', etiqueta: 'origen' }, { ...viaje.destino, tipo: 'destino', etiqueta: 'destino' }];
     const posicion = actual.estela.at(-1);

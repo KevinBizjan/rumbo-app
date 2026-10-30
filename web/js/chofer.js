@@ -1,7 +1,7 @@
 import { nuevaClave, pedir } from './api.js';
 import { cortarId, precio, segundosHasta, ETIQUETA_ESTADO } from './formato.js';
 import { crearMapa } from './mapa.js';
-import { acercar, CENTRO, desplazar } from './puntos.js';
+import { acercar, CENTRO, desplazar, entradaDePunto } from './puntos.js';
 import { exigirRol } from './sesion.js';
 import { campo, conAviso, crearAviso, el, iniciarPagina, insignia, seccion } from './ui.js';
 
@@ -14,7 +14,7 @@ const ESTADOS_ACTIVOS = new Set(['asignado', 'chofer_en_camino', 'en_curso']);
 const principal = document.querySelector('main');
 const actual = { posicion: { ...CENTRO }, ofertas: [], viaje: null, temporizadorUbicacion: null };
 
-function panelDelPerfil() {
+function panelDelPerfil(alCambiarDisponibilidad) {
   const nombre = campo('Nombre', { type: 'text', maxlength: 100, required: true });
   const patente = campo('Patente', { type: 'text', maxlength: 20, required: true });
   const modelo = campo('Modelo', { type: 'text', maxlength: 100, required: true });
@@ -38,8 +38,9 @@ function panelDelPerfil() {
   async function disponibilidad(disponible) {
     const chofer = await conAviso(aviso, () => pedir('trips', 'PUT', '/choferes/yo/disponibilidad', { token, cuerpo: { disponible } }));
     if (chofer) {
-      aviso.ok(disponible ? 'Estás disponible' : 'Ya no estás disponible');
+      aviso.ok(disponible ? 'Estás disponible y enviando tu ubicación' : 'Ya no estás disponible');
       mostrar(chofer);
+      alCambiarDisponibilidad(disponible);
     }
   }
 
@@ -52,17 +53,19 @@ function panelDelPerfil() {
 }
 
 function panelDeUbicacion(alMover) {
-  const lat = campo('Latitud', { type: 'number', step: 'any', value: actual.posicion.lat });
-  const lng = campo('Longitud', { type: 'number', step: 'any', value: actual.posicion.lng });
+  const punto = entradaDePunto('Estoy en', 'centro', () => {
+    leerPosicion();
+    alMover();
+  });
+  const casilla = el('input', { type: 'checkbox', onchange: (evento) => enviarPeriodicamente(evento.target.checked) });
   const aviso = crearAviso();
 
   function leerPosicion() {
-    actual.posicion = { lat: Number(lat.entrada.value), lng: Number(lng.entrada.value) };
+    actual.posicion = punto.leer();
   }
 
   function escribirPosicion() {
-    lat.entrada.value = actual.posicion.lat.toFixed(6);
-    lng.entrada.value = actual.posicion.lng.toFixed(6);
+    punto.escribir(actual.posicion);
   }
 
   async function enviar() {
@@ -74,7 +77,7 @@ function panelDeUbicacion(alMover) {
     alMover();
   }
 
-  function usarPuntoDePrueba() {
+  function ponerAlAzar() {
     const aleatorio = () => Math.round((Math.random() - 0.5) * 1600);
     actual.posicion = desplazar(CENTRO, { nortM: aleatorio(), esteM: aleatorio() });
     escribirPosicion();
@@ -94,17 +97,23 @@ function panelDeUbicacion(alMover) {
     await enviar();
   }
 
-  function alternar(evento) {
+  function enviarPeriodicamente(activo) {
     clearInterval(actual.temporizadorUbicacion);
-    if (evento.target.checked) actual.temporizadorUbicacion = setInterval(paso, INTERVALO_UBICACION_MS);
+    casilla.checked = activo;
+    if (!activo) return;
+    actual.temporizadorUbicacion = setInterval(paso, INTERVALO_UBICACION_MS);
+    enviar();
   }
 
-  return seccion('Ubicación',
-    el('div', { class: 'fila' }, lat.fila, lng.fila),
-    el('button', { type: 'button', onclick: usarPuntoDePrueba }, 'Usar punto de prueba'),
+  const tarjeta = seccion('Ubicación',
+    punto.lugar,
+    el('details', {}, el('summary', {}, 'Coordenadas exactas'), punto.coordenadas),
+    el('button', { type: 'button', onclick: ponerAlAzar }, 'Punto al azar cerca del centro'),
     el('button', { type: 'button', class: 'principal', onclick: enviar }, 'Enviar ahora'),
-    el('label', {}, 'Envío periódico cada 2 s (avanza hacia el origen o destino del viaje)', el('input', { type: 'checkbox', onchange: alternar })),
+    el('label', { class: 'casilla' }, casilla, 'Enviar mi ubicación cada 2 s (avanza hacia el origen o destino del viaje)'),
     aviso.elemento);
+
+  return { tarjeta, enviarPeriodicamente };
 }
 
 function panelDeOfertas(alCambiar) {
@@ -213,7 +222,8 @@ async function arrancar() {
 
   const ofertas = panelDeOfertas(refrescar);
   const viaje = panelDelViaje(refrescar);
-  principal.append(panelDelPerfil(), panelDeUbicacion(() => mapa.dibujar()), ofertas.tarjeta, viaje.tarjeta, mapa.tarjeta);
+  const ubicacion = panelDeUbicacion(() => mapa.dibujar());
+  principal.append(panelDelPerfil(ubicacion.enviarPeriodicamente), ubicacion.tarjeta, ofertas.tarjeta, viaje.tarjeta, mapa.tarjeta);
   await refrescar();
   setInterval(refrescar, 2000);
   setInterval(() => ofertas.dibujar(), 500);
