@@ -315,6 +315,7 @@ Un `docker compose up` levanta: `postgres` y `redis` (cada uno con healthcheck),
 | `npm run lint` | ESLint |
 | `npm run audit` | `npm audit --audit-level=high` |
 | `npm run simular` | Simulador de choferes y pasajeros |
+| `npm run demo:preparar` | Deja el sistema listo para la demo (`tools/preparar-demo`): `docker compose down -v`, `up --build --wait`, `npm run setup` y comprobaciones de los seis servicios, `/health` y `/ready`, datos de prueba y valores del `.env`. Pide confirmación antes de borrar; `--sin-borrar` y `--solo-comprobar` no destruyen nada |
 | `npm run medir:solicitud` / `medir:carrera` | Mediciones con autocannon |
 
 `migrar` y `seed` de la raíz recorren los workspaces con `npm run <script> --workspaces --if-present`: cada servicio declara en su `package.json` los suyos (`node --env-file=../../.env scripts/migrar.js`), así que un servicio sin seed simplemente no lo define, y se puede migrar uno solo con `npm run migrar -w @rumbo/trips`. Si un servicio falla, el script termina con código distinto de 0 y `setup` se corta ahí.

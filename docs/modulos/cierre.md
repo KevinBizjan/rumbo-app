@@ -116,5 +116,5 @@ Cada cambio se hace una vez en una rama descartable, midiendo el tiempo y contan
 
 ### Criterios de aceptación
 - [ ] La lista de la máquina está completa con la red desconectada.
-- [ ] Las seis fallas de la tabla hacen fallar al menos un test.
+- [x] Las seis fallas de la tabla hacen fallar al menos un test.
 - [ ] Los cuatro cambios en vivo se hicieron una vez cada uno.

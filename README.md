@@ -97,6 +97,7 @@ Creados por `npm run setup`.
 | `npm run lint` | ESLint |
 | `npm run audit` | `npm audit` (altas y críticas) |
 | `npm run simular` | Simulador de 500 choferes |
+| `npm run demo:preparar` | Deja el sistema listo para la demo: reinicia con datos limpios (pide confirmación), carga el seed y comprueba servicios, datos y `.env`. `-- --sin-borrar` conserva los datos y `-- --solo-comprobar` no toca Docker |
 | `npm run medir:solicitud`, `medir:carrera` | Mediciones con autocannon |
 
 ## Documentación
