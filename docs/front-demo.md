@@ -48,7 +48,7 @@ Para la demo 4 conviene un `.env` con `OLEADA_TAMANO=1` y `OFERTA_TTL_S=10`; par
 | Pantalla | Contenido |
 |---|---|
 | Inicio y login | Login, registro de pasajero y chofer, accesos rápidos si `MODO_DEMO`, tarjetas de estado de los tres servicios (sección 5) |
-| Pasajero | Origen y destino elegidos de una lista de lugares con nombre (las coordenadas exactas quedan plegadas; la lista incluye un lugar fuera de la zona y uno que excede la distancia máxima para mostrar `FUERA_DE_ZONA` y `VIAJE_EXCEDE_MAXIMO`), estimar con precio y tiempo, pedir, agendar (variante B), estado en vivo por SSE, cancelar, historial y notificaciones |
+| Pasajero | Origen y destino elegidos de una lista de lugares con nombre (las coordenadas exactas quedan plegadas; la lista incluye un lugar fuera de la zona y uno que excede la distancia máxima para mostrar `FUERA_DE_ZONA` y `VIAJE_EXCEDE_MAXIMO`), estimar con precio y tiempo, pedir, agendar (variante B), estado en vivo por SSE (con varios viajes, "Mi viaje" pasa al viaje activo cuando el que se seguía termina), cancelar (deshabilitado si el viaje ya terminó), historial y notificaciones |
 | Chofer | Perfil del vehículo, disponibilidad (al ponerse disponible empieza solo el envío periódico de la ubicación, que se corta al dejar de estarlo), dónde está elegido de la misma lista de lugares, ofertas con "aceptar" y cuenta regresiva, en camino, iniciar y finalizar |
 | Operador | Viajes en curso con estado, cancelar con motivo |
 | Administrador | Habilitar choferes, tarifa y zonas |
