@@ -14,7 +14,7 @@ Qué tiene que mostrar la web el día de la demo y de la defensa, y en qué orde
 
 ```
 web/
-├── index.html          inicio: login, accesos rápidos y estado de los servicios
+├── index.html          inicio: login, accesos rápidos, enlaces a las demos y estado de los servicios
 ├── pasajero.html  chofer.html  operador.html  admin.html
 ├── escenario.html      pantalla dividida: un pasajero y varios choferes a la vez (P2)
 ├── observabilidad.html servicios, cómo viaja un error, cómo se corrige (P2)

@@ -5,6 +5,19 @@ import { dibujarTarjetas, iniciarMonitor } from './salud.js';
 import { guardarSesion, leerSesion, PAGINA_DE_ROL } from './sesion.js';
 import { campo, conAviso, crearAviso, el, iniciarPagina, seccion } from './ui.js';
 
+const DEMOS = [
+  ['Ciclo completo de un viaje con seguimiento en vivo', 'pasajero.html'],
+  ['50 aceptaciones a la vez, cancelar y aceptar a la vez, oferta que vence', 'escenario.html'],
+  ['Ver el viaje de otro pasajero', 'pasajero.html'],
+  ['Variante B: viajes programados', 'pasajero.html'],
+  ['Error con correlación, límite de pedidos e idempotencia', 'observabilidad.html'],
+  ['Medición con 500 choferes', 'mediciones.html'],
+];
+
+function listaDeDemos() {
+  return seccion('Demos', el('ul', {}, ...DEMOS.map(([titulo, pagina]) => el('li', {}, el('a', { href: pagina }, titulo)))));
+}
+
 function formularioDeLogin(aviso) {
   const email = campo('Email', { type: 'email', autocomplete: 'username', required: true });
   const password = campo('Contraseña', { type: 'password', autocomplete: 'current-password', required: true });
@@ -85,7 +98,7 @@ async function montar() {
   if (sesion) principal.append(sesionActiva(sesion));
   const rejilla = el('div', { class: 'rejilla' }, formularioDeLogin(avisoSesion), formularioDeRegistro(avisoSesion));
   principal.append(avisoSesion.elemento, rejilla);
-  if (config.MODO_DEMO) principal.append(await accesosRapidos(avisoSesion));
+  if (config.MODO_DEMO) principal.append(await accesosRapidos(avisoSesion), listaDeDemos());
 }
 
 montar().catch((error) => {
