@@ -29,7 +29,7 @@ async function leerRespuesta(respuesta) {
   }
 }
 
-export async function pedir(servicio, metodo, ruta, { cuerpo, token, clave } = {}) {
+async function llamar(servicio, metodo, ruta, { cuerpo, token, clave } = {}) {
   const encabezados = {};
   if (token) encabezados.Authorization = `Bearer ${token}`;
   if (clave) encabezados['Idempotency-Key'] = clave;
@@ -45,18 +45,38 @@ export async function pedir(servicio, metodo, ruta, { cuerpo, token, clave } = {
   } catch {
     throw new ErrorApi({ estado: 0, codigo: 'SIN_CONEXION', mensaje: `No hay conexión con ${servicio}` });
   }
-  const datos = await leerRespuesta(respuesta);
+  return { respuesta, datos: await leerRespuesta(respuesta) };
+}
+
+function idDeCorrelacion(respuesta, datos) {
+  return datos?.error?.idCorrelacion ?? respuesta.headers.get('X-Request-Id');
+}
+
+export async function pedir(servicio, metodo, ruta, opciones) {
+  const { respuesta, datos } = await llamar(servicio, metodo, ruta, opciones);
   if (!respuesta.ok) {
     throw new ErrorApi({
       estado: respuesta.status,
       codigo: datos?.error?.codigo ?? 'ERROR',
       mensaje: datos?.error?.mensaje ?? `Respuesta ${respuesta.status}`,
-      idCorrelacion: datos?.error?.idCorrelacion ?? respuesta.headers.get('X-Request-Id'),
+      idCorrelacion: idDeCorrelacion(respuesta, datos),
       detalles: datos?.error?.detalles,
       retryAfter: respuesta.headers.get('Retry-After'),
     });
   }
   return datos;
+}
+
+// Para las demos de observabilidad: devuelve estado, tiempo y cuerpo tal cual, sin lanzar por un 4xx o 5xx.
+export async function pedirDetallado(servicio, metodo, ruta, opciones) {
+  const inicio = performance.now();
+  try {
+    const { respuesta, datos } = await llamar(servicio, metodo, ruta, opciones);
+    return { estado: respuesta.status, ms: Math.round(performance.now() - inicio), datos, idCorrelacion: idDeCorrelacion(respuesta, datos) };
+  } catch (falla) {
+    if (!(falla instanceof ErrorApi)) throw falla;
+    return { estado: 0, ms: Math.round(performance.now() - inicio), datos: null, idCorrelacion: null };
+  }
 }
 
 const MENSAJE_POR_CODIGO = {

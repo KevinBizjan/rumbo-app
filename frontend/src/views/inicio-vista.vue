@@ -7,6 +7,12 @@ import { mensajeDeError } from '../lib/api.js';
 import { claveDe, guardarClaves, leerClaves, ROLES_DE_PRUEBA, USUARIOS_DEMO } from '../lib/demo.js';
 import { RUTA_DE_ROL } from '../lib/sesion.js';
 
+const DEMOS = [
+  { ruta: '/escenario', titulo: 'Escenario', detalle: 'Concurrencia: un viaje, tres choferes' },
+  { ruta: '/observabilidad', titulo: 'Observabilidad', detalle: 'Servicios, errores y logs' },
+  { ruta: '/mediciones', titulo: 'Mediciones', detalle: 'Resultados medidos' },
+];
+
 const router = useRouter();
 const { entrar, registrar } = useSesion();
 
@@ -94,6 +100,13 @@ const guardar = () => guardarClaves({ ...claves });
 
         <div v-if="error" role="alert" class="alert alert-error text-sm">
           <span>{{ error }}</span>
+        </div>
+
+        <div v-if="config.modoDemo" class="grid gap-2 sm:grid-cols-3">
+          <RouterLink v-for="demo in DEMOS" :key="demo.ruta" :to="demo.ruta" class="rounded-box border border-base-300 bg-base-100 p-3 transition hover:border-primary">
+            <span class="block text-sm font-bold">{{ demo.titulo }}</span>
+            <span class="block text-xs opacity-60">{{ demo.detalle }}</span>
+          </RouterLink>
         </div>
 
         <div v-if="config.modoDemo" class="collapse collapse-arrow rounded-box border border-base-300 bg-base-100">

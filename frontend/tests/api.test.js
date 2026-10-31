@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, it } from 'node:test';
-import { ErrorApi, mensajeAmable, mensajeDeError, nuevaClave, pedir } from '../src/lib/api.js';
+import { ErrorApi, mensajeAmable, mensajeDeError, nuevaClave, pedir, pedirDetallado } from '../src/lib/api.js';
 
 const fetchOriginal = globalThis.fetch;
 
@@ -108,5 +108,26 @@ describe('mensajeAmable', () => {
 
   it('un error que no es de la API usa su mensaje', () => {
     assert.equal(mensajeAmable(new Error('falló')), 'falló');
+  });
+});
+
+describe('pedirDetallado', () => {
+  it('devuelve el estado y el cuerpo de un error sin lanzar', async () => {
+    responder(404, { error: { codigo: 'NO_ENCONTRADO', mensaje: 'no existe', idCorrelacion: 'c-9' } });
+    const resultado = await pedirDetallado('trips', 'GET', '/viajes/x');
+    assert.equal(resultado.estado, 404);
+    assert.equal(resultado.datos.error.codigo, 'NO_ENCONTRADO');
+    assert.equal(resultado.idCorrelacion, 'c-9');
+    assert.ok(resultado.ms >= 0);
+  });
+
+  it('un éxito devuelve el estado real, como 201', async () => {
+    responder(201, { id: 'v1' });
+    assert.equal((await pedirDetallado('trips', 'POST', '/viajes')).estado, 201);
+  });
+
+  it('sin conexión devuelve estado 0 en lugar de lanzar', async () => {
+    globalThis.fetch = async () => { throw new TypeError('fallo de red'); };
+    assert.equal((await pedirDetallado('trips', 'GET', '/viajes')).estado, 0);
   });
 });

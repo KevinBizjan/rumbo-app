@@ -20,3 +20,12 @@ export function acercar(desde, hacia, fraccion) {
     lng: desde.lng + (hacia.lng - desde.lng) * fraccion,
   };
 }
+
+const METROS_POR_GRADO = 111320;
+
+export function desplazar(punto, { nortM, esteM }) {
+  return {
+    lat: punto.lat + nortM / METROS_POR_GRADO,
+    lng: punto.lng + esteM / (METROS_POR_GRADO * Math.cos((punto.lat * Math.PI) / 180)),
+  };
+}
