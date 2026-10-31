@@ -12,7 +12,7 @@ Proyecto: **Rumbo**, plataforma de viajes. TFI de Programación IV (UTN FRRe), g
 
 Node.js 22, **JavaScript ESM** (`"type": "module"`, imports con extensión `.js`), Express 5, PostgreSQL con `pg` y SQL directo, zod, jose, argon2, helmet, cors, express-rate-limit, `node:test`. Más lo que pidió el otro profesor en K4: `pino`, OpenTelemetry (SDK y exportadores OTLP) y el cliente de Redis. Sin TypeScript, sin ORM, sin NestJS, sin otras librerías en los servicios sin acordarlo con el equipo. Un `package-lock.json` versionado; `engines.node` declarado.
 
-El **front** (`web/`) se reescribe como app profesional (corrección del profesor): **Vue 3 + Vite**, en **JavaScript** (sin TypeScript), con estilos **Tailwind CSS + daisyUI**, diseño estilo app de viajes (mapa protagonista, mobile-first) y mapa en vivo propio en SVG (sin tiles de internet). Vite genera archivos estáticos que el contenedor web sirve: en la defensa no se baja nada de internet. Para pruebas se agregan **Playwright** (end-to-end) y **K6** (carga), que se suman a la suite de `node:test`, no la reemplazan. Decisiones en los ADR 0014 (Tailwind/daisyUI), 0016 (Vue/Vite), 0017 (Playwright/K6) y el plan en `docs/modulos/fase-2-produccion.md`. Ninguna otra dependencia del front sin acordarlo con el equipo; la lógica de negocio sigue en el backend, no en la pantalla.
+El **front** (`web/`) se reescribe como app profesional (corrección del profesor): **Vue 3 + Vite**, en **JavaScript** (sin TypeScript), con estilos **Tailwind CSS + daisyUI**, diseño estilo app de viajes (mapa protagonista, mobile-first) y mapa en vivo propio en SVG (sin tiles de internet). Vite genera archivos estáticos que el contenedor web sirve: en la defensa no se baja nada de internet. Para pruebas se agregan **Playwright** (end-to-end) y **K6** (carga), que se suman a la suite de `node:test`, no la reemplazan. Los componentes, vistas y composables del front se prueban con **Vitest** + **@vue/test-utils** + happy-dom (ADR 0020), sin backend ni Docker, con `npm run test:frontend`. Decisiones en los ADR 0014 (Tailwind/daisyUI), 0016 (Vue/Vite), 0017 (Playwright/K6) y el plan en `docs/modulos/fase-2-produccion.md`. Ninguna otra dependencia del front sin acordarlo con el equipo; la lógica de negocio sigue en el backend, no en la pantalla.
 
 ## 3. Arquitectura hexagonal (obligatoria, se verifica con lint y tests)
 
@@ -97,6 +97,7 @@ docker compose up -d      postgres + servicios + web
 npm run setup             migrar y cargar datos de prueba
 npm test                  todos los tests
 npm run test:concurrencia solo carreras
+npm run test:frontend     componentes, vistas y composables del front (Vitest)
 npm run lint
 npm run audit
 ```
