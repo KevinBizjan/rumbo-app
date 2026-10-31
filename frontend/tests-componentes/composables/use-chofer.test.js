@@ -2,7 +2,7 @@ import { ref } from 'vue';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useChofer } from '../../src/composables/use-chofer.js';
 import { ErrorApi, pedir } from '../../src/lib/api.js';
-import { avanzar, vaciarPromesas } from '../apoyo/asincronia.js';
+import { avanzar } from '../apoyo/asincronia.js';
 import { CENTRO, perfilDeChofer, viajeDePrueba } from '../apoyo/datos.js';
 import { montarComposable, TOKEN_DE_PRUEBA } from '../apoyo/montar.js';
 import { llamadasA, simularRutas } from '../apoyo/rutas.js';
