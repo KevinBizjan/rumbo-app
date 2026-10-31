@@ -89,8 +89,24 @@ describe('mensajeAmable', () => {
     }
   });
 
-  it('un código desconocido cae en el mensaje técnico', () => {
-    const error = new ErrorApi({ estado: 500, codigo: 'ERROR_INTERNO', mensaje: 'falló' });
-    assert.equal(mensajeAmable(error), mensajeDeError(error));
+  it('un error 4xx sin traducción muestra el texto de la API y no el código', () => {
+    const error = new ErrorApi({ estado: 422, codigo: 'PROGRAMACION_INVALIDA', mensaje: 'La hora tiene que ser dentro de una hora o más' });
+    assert.equal(mensajeAmable(error), 'La hora tiene que ser dentro de una hora o más.');
+  });
+
+  it('un error 4xx con detalles los agrega y con espera la indica', () => {
+    const error = new ErrorApi({ estado: 400, codigo: 'VALIDACION_FALLIDA', mensaje: 'Datos inválidos', detalles: [{ campo: 'nombre', mensaje: 'es obligatorio' }], retryAfter: '3' });
+    assert.equal(mensajeAmable(error), 'Datos inválidos: es obligatorio. Reintentá en 3 s.');
+  });
+
+  it('un error 5xx no filtra detalles internos y deja una referencia para buscar en el log', () => {
+    const error = new ErrorApi({ estado: 500, codigo: 'ERROR_INTERNO', mensaje: 'falló la base', idCorrelacion: 'abcdef12-3456' });
+    const texto = mensajeAmable(error);
+    assert.doesNotMatch(texto, /base|ERROR_INTERNO/);
+    assert.match(texto, /referencia abcdef12/);
+  });
+
+  it('un error que no es de la API usa su mensaje', () => {
+    assert.equal(mensajeAmable(new Error('falló')), 'falló');
   });
 });

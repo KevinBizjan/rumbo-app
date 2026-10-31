@@ -71,9 +71,14 @@ const MENSAJE_POR_CODIGO = {
   EMAIL_YA_REGISTRADO: 'Ya existe una cuenta con ese correo.',
 };
 
+// Al usuario nunca se le muestra un código: lo útil es el texto en español que ya trae la API.
 export function mensajeAmable(error) {
-  if (error instanceof ErrorApi && MENSAJE_POR_CODIGO[error.codigo]) return MENSAJE_POR_CODIGO[error.codigo];
-  return mensajeDeError(error);
+  if (!(error instanceof ErrorApi)) return error.message || 'Algo falló en la página.';
+  if (MENSAJE_POR_CODIGO[error.codigo]) return MENSAJE_POR_CODIGO[error.codigo];
+  if (error.estado >= 500) return `Algo falló de nuestro lado. Probá de nuevo en un momento.${error.idCorrelacion ? ` (referencia ${error.idCorrelacion.slice(0, 8)})` : ''}`;
+  const campos = error.detalles.map((detalle) => detalle.mensaje).join('; ');
+  const espera = error.retryAfter ? ` Reintentá en ${error.retryAfter} s.` : '';
+  return `${error.message}${campos ? `: ${campos}` : ''}.${espera}`.replace('..', '.');
 }
 
 export function mensajeDeError(error) {

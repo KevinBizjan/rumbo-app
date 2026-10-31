@@ -8,13 +8,13 @@ import { usePantallaAncha } from '../composables/use-pantalla-ancha.js';
 import { useSesion } from '../composables/use-sesion.js';
 import { useViajePasajero } from '../composables/use-viaje-pasajero.js';
 import { useZonas } from '../composables/use-zonas.js';
-import { cortarId, distancia, duracion, ETIQUETA_ESTADO, hora, precio } from '../lib/formato.js';
+import { cortarId, distancia, duracion, ETIQUETA_ESTADO, fechaLarga, hora, precio } from '../lib/formato.js';
 import { dentroDeZona, distanciaEnMetros } from '../lib/geo.js';
 
 const { token } = useSesion();
 const {
   viaje, linea, chofer, conexion, estimacion, estimando, errorDeEstimacion, cargando, error, activo, posicionDelChofer,
-  estimar, limpiarEstimacion, pedirViaje, cancelar, descartar, cargarActivo,
+  estimar, limpiarEstimacion, pedirViaje, agendarViaje, cancelar, descartar, cargarActivo,
 } = useViajePasajero(token);
 const { zonas, cargar: cargarZonas } = useZonas(token);
 const ancha = usePantallaAncha();
@@ -22,6 +22,8 @@ const ancha = usePantallaAncha();
 const ESPERA_ESTIMACION_MS = 400;
 const RADIO_DE_ENCUADRE_M = 4000;
 const DISTANCIA_AL_CENTRO_M = 100;
+const VIGILANCIA_MS = 8000;
+const MINUTOS_POR_HORA = 60;
 const ETIQUETA_CONEXION = { conectada: 'En vivo', reconectando: 'Reconectando', cerrada: 'Sin conexión en vivo' };
 
 const origen = ref(null);
@@ -29,10 +31,14 @@ const destino = ref(null);
 const campoActivo = ref('destino');
 const avisoDeUbicacion = ref('');
 const motivo = ref('');
+const modo = ref('ahora');
+const programadoPara = ref('');
+const agendado = ref('');
 const hoja = ref(null);
 const altoHoja = ref(380);
 let observador = null;
 let esperaDeEstimacion = null;
+let vigilancia = null;
 
 const sinViaje = computed(() => viaje.value === null);
 const enfoque = computed(() => (zonas.value.length > 0 ? { centro: zonas.value[0].centro, radioM: RADIO_DE_ENCUADRE_M } : null));
@@ -43,6 +49,7 @@ const errorDeOrigen = computed(() => (origenEnZona.value ? '' : 'Ese punto está
 const trayecto = computed(() => ({ origen: origen.value, destino: destino.value }));
 const sinChoferes = computed(() => viaje.value?.estado === 'sin_choferes_disponibles');
 const hayChoferes = computed(() => autos.value.length > 0);
+const puedeAgendar = computed(() => Boolean(estimacion.value) && !estimando.value && !cargando.value && origenEnZona.value && programadoPara.value !== '');
 const puedePedir = computed(() => Boolean(estimacion.value) && !estimando.value && !cargando.value && origenEnZona.value && hayChoferes.value);
 
 const pines = computed(() => {
@@ -96,6 +103,32 @@ function usarMiUbicacion() {
   );
 }
 
+function aFormatoLocal(fecha) {
+  const desplazada = new Date(fecha.getTime() - fecha.getTimezoneOffset() * 60_000);
+  return desplazada.toISOString().slice(0, 16);
+}
+
+function programarEn(minutos) {
+  programadoPara.value = aFormatoLocal(new Date(Date.now() + minutos * 60_000));
+}
+
+function programarManiana() {
+  const manana = new Date();
+  manana.setDate(manana.getDate() + 1);
+  manana.setHours(9, 0, 0, 0);
+  programadoPara.value = aFormatoLocal(manana);
+}
+
+async function agendar() {
+  const creado = await agendarViaje(trayecto.value, new Date(programadoPara.value).toISOString());
+  if (!creado) return;
+  agendado.value = `Viaje agendado (${fechaLarga(creado.programadoPara)}). Te avisamos cuando empecemos a buscar chofer.`;
+  destino.value = null;
+  campoActivo.value = 'destino';
+  programadoPara.value = '';
+  modo.value = 'ahora';
+}
+
 function otroViaje() {
   motivo.value = '';
   descartar();
@@ -114,11 +147,13 @@ onMounted(async () => {
   await Promise.all([cargarZonas(), cargarActivo()]);
   if (!viaje.value && zonas.value.length > 0) origen.value = { ...zonas.value[0].centro };
   iniciarCercanos();
+  vigilancia = setInterval(() => { if (!viaje.value) cargarActivo(); }, VIGILANCIA_MS);
 });
 
 onBeforeUnmount(() => {
   observador?.disconnect();
   clearTimeout(esperaDeEstimacion);
+  clearInterval(vigilancia);
 });
 </script>
 
@@ -134,6 +169,15 @@ onBeforeUnmount(() => {
 
       <div v-if="!viaje" class="space-y-3">
         <h1 class="text-2xl font-extrabold tracking-tight">¿A dónde vamos?</h1>
+
+        <div v-if="agendado" role="status" class="alert alert-success text-sm">
+          <span>{{ agendado }} <RouterLink to="/mis-viajes" class="link font-semibold">Ver mis viajes</RouterLink></span>
+        </div>
+
+        <div role="tablist" class="tabs tabs-boxed">
+          <button role="tab" class="tab flex-1" :class="{ 'tab-active': modo === 'ahora' }" @click="modo = 'ahora'">Ahora</button>
+          <button role="tab" class="tab flex-1" :class="{ 'tab-active': modo === 'agendar' }" @click="modo = 'agendar'">Agendar</button>
+        </div>
 
         <CampoDeUbicacion
           tipo="origen" titulo="Origen" :valor="origen" :etiqueta="etiquetaDe(origen)" :activo="campoActivo === 'origen'"
@@ -151,7 +195,19 @@ onBeforeUnmount(() => {
         <p v-if="avisoDeUbicacion" class="text-sm text-warning">{{ avisoDeUbicacion }}</p>
         <p v-else-if="!destino" class="px-1 text-sm opacity-60">Tocá el mapa para elegir el {{ campoActivo }}. Podés arrastrarlo y hacer zoom.</p>
 
-        <div v-if="origen && origenEnZona" class="flex items-center gap-2 px-1 text-sm">
+        <div v-if="modo === 'agendar'" class="space-y-2">
+          <label class="form-control">
+            <span class="mb-1 text-xs font-medium uppercase tracking-wide opacity-60">Fecha y hora</span>
+            <input v-model="programadoPara" type="datetime-local" class="input input-bordered w-full" aria-label="Fecha y hora del viaje">
+          </label>
+          <div class="flex flex-wrap gap-2">
+            <button class="btn btn-xs btn-outline" @click="programarEn(MINUTOS_POR_HORA + 30)">En 90 min</button>
+            <button class="btn btn-xs btn-outline" @click="programarEn(MINUTOS_POR_HORA * 3)">En 3 h</button>
+            <button class="btn btn-xs btn-outline" @click="programarManiana">Mañana 9:00</button>
+          </div>
+        </div>
+
+        <div v-else-if="origen && origenEnZona" class="flex items-center gap-2 px-1 text-sm">
           <template v-if="!autosCargados">
             <span class="loading loading-dots loading-xs" />
             <span class="opacity-60">Buscando choferes cerca…</span>
@@ -185,7 +241,11 @@ onBeforeUnmount(() => {
 
         <div v-if="error" role="alert" class="alert alert-error text-sm"><span>{{ error }}</span></div>
 
-        <button class="btn btn-primary btn-block btn-lg" :disabled="!puedePedir" @click="pedirViaje(trayecto)">
+        <button v-if="modo === 'agendar'" class="btn btn-primary btn-block btn-lg" :disabled="!puedeAgendar" @click="agendar">
+          <span v-if="cargando" class="loading loading-spinner loading-sm" />
+          {{ estimacion ? `Agendar viaje · ${precio(estimacion.precioEstimadoCent)}` : 'Agendar viaje' }}
+        </button>
+        <button v-else class="btn btn-primary btn-block btn-lg" :disabled="!puedePedir" @click="pedirViaje(trayecto)">
           <span v-if="cargando" class="loading loading-spinner loading-sm" />
           {{ estimacion ? `Pedir viaje · ${precio(estimacion.precioEstimadoCent)}` : 'Pedir viaje' }}
         </button>

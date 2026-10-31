@@ -4,6 +4,9 @@ import { esTerminal, seguirViaje } from '../lib/sse.js';
 
 const ESTADOS_CON_CHOFER = new Set(['asignado', 'chofer_en_camino', 'en_curso']);
 
+// Un viaje agendado todavía no empezó: se ve en "Mis viajes" y no ocupa la pantalla del viaje actual.
+const esSeguible = (candidato) => !esTerminal(candidato.estado) && candidato.estado !== 'programado';
+
 export function useViajePasajero(token) {
   const viaje = ref(null);
   const linea = ref([]);
@@ -66,6 +69,16 @@ export function useViajePasajero(token) {
     });
   }
 
+  function agendarViaje(puntos, programadoPara) {
+    return ejecutar(async () => {
+      const creado = await pedir('trips', 'POST', '/viajes/programados', {
+        token: token.value, cuerpo: { ...puntos, programadoPara }, clave: nuevaClave(),
+      });
+      limpiarEstimacion();
+      return creado;
+    });
+  }
+
   function cancelar(motivo = '') {
     return ejecutar(async () => {
       const cuerpo = motivo.trim() === '' ? {} : { motivo: motivo.trim() };
@@ -117,7 +130,7 @@ export function useViajePasajero(token) {
   }
 
   function seguirElActivo(viajes) {
-    const otro = viajes?.find((candidato) => !esTerminal(candidato.estado));
+    const otro = viajes?.find(esSeguible);
     if (otro && otro.id !== viaje.value?.id) seguir(otro);
   }
 
@@ -129,6 +142,6 @@ export function useViajePasajero(token) {
 
   return {
     viaje, linea, estela, chofer, conexion, estimacion, estimando, errorDeEstimacion, cargando, error, activo, posicionDelChofer,
-    estimar, limpiarEstimacion, pedirViaje, cancelar, descartar, cargarActivo,
+    estimar, limpiarEstimacion, pedirViaje, agendarViaje, cancelar, descartar, cargarActivo,
   };
 }
