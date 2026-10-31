@@ -21,7 +21,7 @@ Un componente `.vue` no es JavaScript: hay que compilar su `<script setup>` y su
 - Desventajas:
   - Tres dependencias de desarrollo nuevas en el front, que se suman a la superficie del `npm audit`.
   - Un segundo ejecutor de tests: la lógica pura sigue en `node:test` y los componentes pasan a Vitest, con su propio comando y otra forma de escribir las aserciones.
-  - happy-dom no es un navegador: no calcula el layout (`getBoundingClientRect` devuelve ceros) y no trae `ResizeObserver` ni captura de puntero, que el mapa necesita. Hay que simularlos en un archivo de arranque.
+  - happy-dom no es un navegador: no calcula el layout (`getBoundingClientRect` devuelve ceros) y su `ResizeObserver` no notifica nunca. El mapa se prueba con su tamaño por defecto y no se puede probar cómo reacciona a que cambie el tamaño de la pantalla.
 
 ### Opción B — `node:test` con jsdom y un cargador propio de archivos `.vue`
 - Ventajas:
@@ -52,7 +52,7 @@ Opción A, con happy-dom como entorno de DOM. Los tests de componentes, vistas, 
 - `npm run audit` (umbral alto) sigue pasando, pero `@vue/test-utils` arrastra una advertencia moderada de `minimatch` a través de `js-beautify`. Es una dependencia de desarrollo que no entra en el build ni en los contenedores.
 - El front pasa a tener dos ejecutores. Cada archivo nuevo se ubica según lo que prueba: lógica pura en `frontend/tests`, componentes y composables en `frontend/tests-componentes`.
 - Como `pedir` está reemplazado, estas pruebas no detectan que cambie un contrato de la API ni una ruta mal escrita: eso lo cubren los tests de integración del backend y E1. Tampoco prueban estilos ni distribución en pantalla.
-- Hay que mantener los simulacros de `ResizeObserver` y de captura de puntero en `tests-componentes/apoyo/entorno.js`.
+- Los eventos de puntero y los relojes falsos se arman en `tests-componentes/apoyo/`; ahí queda lo que cambiaría si se reemplaza el entorno de DOM.
 
 ## Qué nos haría cambiar de decisión
 
