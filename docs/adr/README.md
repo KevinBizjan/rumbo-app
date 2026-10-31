@@ -69,3 +69,4 @@ Son trece; la cátedra pide seis como mínimo, de los cuales cinco son obligator
 | [0015](0015-mapa-en-vivo-propio-y-posicion-del-chofer-en-operador.md) | Mapa en vivo propio en SVG y posición del chofer en los viajes del operador | aceptado |
 | [0016](0016-vue-3-y-vite-para-el-front.md) | Reescribimos el front con Vue 3 y Vite | aceptado |
 | [0017](0017-pruebas-e2e-con-playwright-y-carga-con-k6.md) | Pruebas end-to-end con Playwright y de carga con K6 | aceptado |
+| [0018](0018-consultas-previas-al-pedido-zonas-y-choferes-cercanos.md) | El pasajero consulta las zonas y los choferes cercanos antes de pedir | aceptado |
