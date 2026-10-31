@@ -76,21 +76,22 @@ export function representarTarifa(parametros) {
   };
 }
 
-export function representarSeguimiento({ viaje, chofer, posicion }) {
+export function representarChoferConPosicion(chofer, posicion) {
   return {
-    estado: viaje.estado,
-    chofer: {
-      id: chofer.usuarioId,
-      nombre: chofer.nombre,
-      patente: chofer.patente,
-      modelo: chofer.modelo,
-      posicion: posicion && {
-        lat: posicion.lat,
-        lng: posicion.lng,
-        actualizadoEn: new Date(posicion.actualizadoEn).toISOString(),
-      },
+    id: chofer.usuarioId,
+    nombre: chofer.nombre,
+    patente: chofer.patente,
+    modelo: chofer.modelo,
+    posicion: posicion && {
+      lat: posicion.lat,
+      lng: posicion.lng,
+      actualizadoEn: new Date(posicion.actualizadoEn).toISOString(),
     },
   };
+}
+
+export function representarSeguimiento({ viaje, chofer, posicion }) {
+  return { estado: viaje.estado, chofer: representarChoferConPosicion(chofer, posicion) };
 }
 
 export function representarChofer(chofer) {

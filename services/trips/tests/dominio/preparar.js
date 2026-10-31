@@ -17,6 +17,7 @@ import { crearListarChoferesCercanos } from '../../src/dominio/casos-de-uso/list
 import { crearListarMisViajes } from '../../src/dominio/casos-de-uso/listar-mis-viajes.js';
 import { crearListarNotificaciones } from '../../src/dominio/casos-de-uso/listar-notificaciones.js';
 import { crearListarOfertasDelChofer } from '../../src/dominio/casos-de-uso/listar-ofertas-del-chofer.js';
+import { crearListarViajesDelOperador } from '../../src/dominio/casos-de-uso/listar-viajes-del-operador.js';
 import { crearListarViajesEnCurso } from '../../src/dominio/casos-de-uso/listar-viajes-en-curso.js';
 import { crearListarZonas } from '../../src/dominio/casos-de-uso/listar-zonas.js';
 import { crearListarZonasActivas } from '../../src/dominio/casos-de-uso/listar-zonas-activas.js';
@@ -73,6 +74,7 @@ export function prepararDominio({ ruta = crearRutaFija(), zonas = [ZONA], tarifa
   const eventos = crearEventosMemoria();
   const estimarViaje = crearEstimarViaje({ zonas: repositorioZonas, parametros, ruta });
   const iniciarBusqueda = crearIniciarBusqueda({ ubicaciones, choferes, viajes, busqueda });
+  const listarViajesEnCurso = crearListarViajesEnCurso({ viajes });
 
   return {
     tablas, viajes, choferes, ofertas, zonas: repositorioZonas, parametros, uow, reloj, ubicaciones, pasarela, notificador, eventos,
@@ -100,7 +102,8 @@ export function prepararDominio({ ruta = crearRutaFija(), zonas = [ZONA], tarifa
     listarZonas: crearListarZonas({ zonas: repositorioZonas }),
     listarZonasActivas: crearListarZonasActivas({ zonas: repositorioZonas }),
     guardarZona: crearGuardarZona({ zonas: repositorioZonas }),
-    listarViajesEnCurso: crearListarViajesEnCurso({ viajes }),
+    listarViajesEnCurso,
+    listarViajesDelOperador: crearListarViajesDelOperador({ listarViajesEnCurso, choferes, ubicaciones }),
     listarMisViajes: crearListarMisViajes({ viajes }),
     obtenerSeguimiento: crearObtenerSeguimiento({ viajes, choferes, ubicaciones }),
     autorizarEventos: crearAutorizarEventos({ viajes }),

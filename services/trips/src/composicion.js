@@ -21,6 +21,7 @@ import { crearListarChoferesCercanos } from './dominio/casos-de-uso/listar-chofe
 import { crearListarMisViajes } from './dominio/casos-de-uso/listar-mis-viajes.js';
 import { crearListarNotificaciones } from './dominio/casos-de-uso/listar-notificaciones.js';
 import { crearListarOfertasDelChofer } from './dominio/casos-de-uso/listar-ofertas-del-chofer.js';
+import { crearListarViajesDelOperador } from './dominio/casos-de-uso/listar-viajes-del-operador.js';
 import { crearListarViajesEnCurso } from './dominio/casos-de-uso/listar-viajes-en-curso.js';
 import { crearListarZonas } from './dominio/casos-de-uso/listar-zonas.js';
 import { crearListarZonasActivas } from './dominio/casos-de-uso/listar-zonas-activas.js';
@@ -87,6 +88,7 @@ export function componer({ config, logger, externos = {} }) {
     margenMin: config.margenVentanaMin,
   };
   const iniciarBusqueda = crearIniciarBusqueda({ ubicaciones, choferes, viajes, busqueda });
+  const listarViajesEnCurso = crearListarViajesEnCurso({ viajes });
   const casosDeUso = {
     estimarViaje,
     solicitarViaje: crearSolicitarViaje({ estimarViaje, iniciarBusqueda, uow, reloj }),
@@ -111,7 +113,8 @@ export function componer({ config, logger, externos = {} }) {
     listarZonas: crearListarZonas({ zonas }),
     listarZonasActivas: crearListarZonasActivas({ zonas }),
     guardarZona: crearGuardarZona({ zonas }),
-    listarViajesEnCurso: crearListarViajesEnCurso({ viajes }),
+    listarViajesEnCurso,
+    listarViajesDelOperador: crearListarViajesDelOperador({ listarViajesEnCurso, choferes, ubicaciones }),
     listarMisViajes: crearListarMisViajes({ viajes }),
     obtenerSeguimiento: crearObtenerSeguimiento({ viajes, choferes, ubicaciones }),
     autorizarEventos: crearAutorizarEventos({ viajes }),

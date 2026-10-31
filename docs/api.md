@@ -134,7 +134,7 @@ Quitarle la habilitación a un chofer también lo deja no disponible, y no afect
 
 | Método y ruta | Rol | Respuestas |
 |---|---|---|
-| `GET /operador/viajes` | operador | 200 `{ items: [viaje] }` viajes no terminales, `?estado` opcional |
+| `GET /operador/viajes` | operador | 200 `{ items: [viaje] }` viajes no terminales, `?estado` opcional. Cada viaje suma `chofer`: `null` si todavía no tiene, o `{ id, nombre, patente, modelo, posicion: {lat,lng,actualizadoEn} | null }` (la misma forma que el seguimiento; `posicion` es `null` si `location` no responde o la posición venció) |
 | `GET /admin/tarifa` | administrador | 200 `{ baseCent, porKmCent, porMinCent, minimaCent, distanciaMaxM }` |
 | `PUT /admin/tarifa` | administrador | Mismo cuerpo, todos enteros ≥ 0 (`distanciaMaxM` > 0) · 200 |
 | `GET /admin/zonas` | administrador | 200 `{ items: [{ id, nombre, centro: {lat,lng}, radioM, activa }] }` |
