@@ -54,7 +54,7 @@ export function crearGrilla({ celdaM, ttlS }) {
       const posicion = posiciones.get(choferId);
       if (!estaVigente(posicion.registradoEn, ahora, ttlS)) continue;
       const distanciaM = distanciaEnMetros(origen, posicion);
-      if (distanciaM <= radioM) encontrados.push({ choferId, distanciaM });
+      if (distanciaM <= radioM) encontrados.push({ choferId, distanciaM, lat: posicion.lat, lng: posicion.lng });
     }
   }
 

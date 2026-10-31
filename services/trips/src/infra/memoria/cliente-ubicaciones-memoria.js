@@ -9,7 +9,7 @@ export function crearClienteUbicacionesMemoria() {
     async buscarCandidatos({ lat, lng, radioM, limite }) {
       if (caido) return [];
       return [...posiciones.entries()]
-        .map(([choferId, posicion]) => ({ choferId, distanciaM: Math.round(distanciaEnMetros({ lat, lng }, posicion)) }))
+        .map(([choferId, posicion]) => ({ choferId, distanciaM: Math.round(distanciaEnMetros({ lat, lng }, posicion)), lat: posicion.lat, lng: posicion.lng }))
         .filter((candidato) => candidato.distanciaM <= radioM)
         .sort((a, b) => a.distanciaM - b.distanciaM)
         .slice(0, limite);
