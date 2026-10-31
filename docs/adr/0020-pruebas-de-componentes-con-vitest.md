@@ -49,6 +49,7 @@ Opción A, con happy-dom como entorno de DOM. Los tests de componentes, vistas, 
 
 - Las reglas de pantalla quedan cubiertas sin backend ni Docker, en pocos segundos y con casos que la API real no deja provocar.
 - La carpeta `frontend/tests-componentes/` no matchea el patrón de `npm test` (`frontend/tests/**`), pero sí la recorre `seguridad-fuente.test.js`: las pruebas también cumplen las reglas de seguridad del código fuente (sin URLs externas, imports con extensión).
+- `npm run audit` (umbral alto) sigue pasando, pero `@vue/test-utils` arrastra una advertencia moderada de `minimatch` a través de `js-beautify`. Es una dependencia de desarrollo que no entra en el build ni en los contenedores.
 - El front pasa a tener dos ejecutores. Cada archivo nuevo se ubica según lo que prueba: lógica pura en `frontend/tests`, componentes y composables en `frontend/tests-componentes`.
 - Como `pedir` está reemplazado, estas pruebas no detectan que cambie un contrato de la API ni una ruta mal escrita: eso lo cubren los tests de integración del backend y E1. Tampoco prueban estilos ni distribución en pantalla.
 - Hay que mantener los simulacros de `ResizeObserver` y de captura de puntero en `tests-componentes/apoyo/entorno.js`.
