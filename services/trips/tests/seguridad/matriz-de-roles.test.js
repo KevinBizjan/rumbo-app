@@ -107,6 +107,12 @@ const ENDPOINTS = [
     roles: ['chofer'],
     armar: async () => ({ metodo: 'PUT', ruta: '/choferes/yo/disponibilidad', cuerpo: { disponible: true } }),
   },
+  { nombre: 'GET /zonas', roles: ['pasajero', 'chofer', 'operador', 'administrador'], armar: async () => ({ metodo: 'GET', ruta: '/zonas' }) },
+  {
+    nombre: 'GET /choferes/cercanos',
+    roles: ['pasajero'],
+    armar: async () => ({ metodo: 'GET', ruta: `/choferes/cercanos?lat=${CENTRO.lat}&lng=${CENTRO.lng}` }),
+  },
   { nombre: 'GET /choferes', roles: ['administrador'], armar: async () => ({ metodo: 'GET', ruta: '/choferes' }) },
   {
     nombre: 'PATCH /choferes/:id/habilitacion',

@@ -13,11 +13,13 @@ import { crearIniciarBusqueda } from '../../src/dominio/casos-de-uso/iniciar-bus
 import { crearIniciarBusquedaProgramados } from '../../src/dominio/casos-de-uso/iniciar-busqueda-programados.js';
 import { crearIniciarViaje } from '../../src/dominio/casos-de-uso/iniciar-viaje.js';
 import { crearListarChoferes } from '../../src/dominio/casos-de-uso/listar-choferes.js';
+import { crearListarChoferesCercanos } from '../../src/dominio/casos-de-uso/listar-choferes-cercanos.js';
 import { crearListarMisViajes } from '../../src/dominio/casos-de-uso/listar-mis-viajes.js';
 import { crearListarNotificaciones } from '../../src/dominio/casos-de-uso/listar-notificaciones.js';
 import { crearListarOfertasDelChofer } from '../../src/dominio/casos-de-uso/listar-ofertas-del-chofer.js';
 import { crearListarViajesEnCurso } from '../../src/dominio/casos-de-uso/listar-viajes-en-curso.js';
 import { crearListarZonas } from '../../src/dominio/casos-de-uso/listar-zonas.js';
+import { crearListarZonasActivas } from '../../src/dominio/casos-de-uso/listar-zonas-activas.js';
 import { crearMarcarEnCamino } from '../../src/dominio/casos-de-uso/marcar-en-camino.js';
 import { crearObtenerSeguimiento } from '../../src/dominio/casos-de-uso/obtener-seguimiento.js';
 import { crearObtenerTarifa } from '../../src/dominio/casos-de-uso/obtener-tarifa.js';
@@ -91,10 +93,12 @@ export function prepararDominio({ ruta = crearRutaFija(), zonas = [ZONA], tarifa
     guardarPerfilChofer: crearGuardarPerfilChofer({ choferes, reloj }),
     cambiarDisponibilidad: crearCambiarDisponibilidad({ uow }),
     listarChoferes: crearListarChoferes({ choferes }),
+    listarChoferesCercanos: crearListarChoferesCercanos({ ubicaciones, choferes, viajes, reloj, busqueda }),
     cambiarHabilitacion: crearCambiarHabilitacion({ uow }),
     obtenerTarifa: crearObtenerTarifa({ parametros }),
     guardarTarifa: crearGuardarTarifa({ parametros }),
     listarZonas: crearListarZonas({ zonas: repositorioZonas }),
+    listarZonasActivas: crearListarZonasActivas({ zonas: repositorioZonas }),
     guardarZona: crearGuardarZona({ zonas: repositorioZonas }),
     listarViajesEnCurso: crearListarViajesEnCurso({ viajes }),
     listarMisViajes: crearListarMisViajes({ viajes }),

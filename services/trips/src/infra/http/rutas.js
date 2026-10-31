@@ -4,7 +4,7 @@ import { exigirIdempotencia } from '@rumbo/shared/idempotencia.js';
 import { crearLimiteDeTasa } from '@rumbo/shared/limite-de-tasa.js';
 import { validar } from '@rumbo/shared/seguridad.js';
 import {
-  esquemaCancelacion, esquemaDisponibilidad, esquemaIdDeViaje, esquemaPerfil, esquemaViaje, esquemaViajeProgramado,
+  esquemaCancelacion, esquemaConsultaDeCercanos, esquemaDisponibilidad, esquemaIdDeViaje, esquemaPerfil, esquemaViaje, esquemaViajeProgramado,
 } from './esquemas.js';
 import {
   representarChofer, representarCobro, representarNotificacion, representarOferta, representarViaje,
@@ -12,6 +12,7 @@ import {
 
 const SOLICITUDES_POR_MINUTO = 30;
 const ESTIMACIONES_POR_MINUTO = 60;
+const CONSULTAS_DE_CERCANOS_POR_MINUTO = 60;
 const UN_MINUTO_MS = 60_000;
 
 export function crearRutas({ casosDeUso, storeIdempotencia, config, logger }) {
@@ -24,6 +25,11 @@ export function crearRutas({ casosDeUso, storeIdempotencia, config, logger }) {
   });
   const limiteDeEstimaciones = crearLimiteDeTasa({
     maximo: ESTIMACIONES_POR_MINUTO,
+    ventanaMs: UN_MINUTO_MS,
+    clave: (req) => req.usuario.id,
+  });
+  const limiteDeCercanos = crearLimiteDeTasa({
+    maximo: CONSULTAS_DE_CERCANOS_POR_MINUTO,
     ventanaMs: UN_MINUTO_MS,
     clave: (req) => req.usuario.id,
   });
@@ -136,6 +142,21 @@ export function crearRutas({ casosDeUso, storeIdempotencia, config, logger }) {
     async (req, res) => {
       const { viaje, cobro } = await casosDeUso.finalizarViaje({ usuario: req.usuario, viajeId: req.validado.params.id });
       res.json({ ...representarViaje(viaje), cobro: representarCobro(cobro) });
+    },
+  );
+
+  rutas.get('/zonas', autenticado, requerirRol('pasajero', 'chofer', 'operador', 'administrador'), validar(), async (req, res) => {
+    res.json({ items: await casosDeUso.listarZonasActivas() });
+  });
+
+  rutas.get(
+    '/choferes/cercanos',
+    autenticado,
+    requerirRol('pasajero'),
+    limiteDeCercanos,
+    validar({ query: esquemaConsultaDeCercanos }),
+    async (req, res) => {
+      res.json(await casosDeUso.listarChoferesCercanos(req.validado.query));
     },
   );
 
