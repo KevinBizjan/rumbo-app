@@ -8,10 +8,11 @@ La app nueva vive en `frontend/` (workspace `@rumbo/frontend`) y **convive** con
 
 - **Cómo correrla:** con los servicios levantados, `npm run dev:frontend` abre `http://localhost:5173`. `npm run build:frontend` genera `frontend/dist` (estático, sin internet en el navegador; no se versiona).
 - **CORS:** `CORS_ORIGENES` incluye `http://localhost:5173` (ver `.env.example`).
-- **Qué incluye:** layout estilo app de viajes (mapa protagonista, panel inferior en móvil y panel flotante en escritorio, tema claro y oscuro), router con guardas por rol, sesión, cliente de la API con `Idempotency-Key`, SSE con reconexión, mapa en vivo propio en SVG con choferes moviéndose, inicio (login, registro y accesos de demo) y la **pantalla del pasajero completa** (estimar, pedir, seguimiento en vivo, cancelar, pasar al viaje activo).
+- **Qué incluye:** layout estilo app de viajes (mapa protagonista, panel inferior en móvil y panel flotante en escritorio, tema claro y oscuro), router con guardas por rol, sesión, cliente de la API con `Idempotency-Key`, SSE con reconexión, mapa en vivo propio en SVG con choferes moviéndose, inicio (login, registro y accesos de demo) y la **pantalla del pasajero completa**.
+- **Pantalla del pasajero:** el origen y el destino se eligen **tocando un mapa interactivo** (arrastrar, zoom, recentrar), sin listas de lugares. El mapa dibuja la zona de servicio y los choferes disponibles cerca (ADR 0018); si el origen cae fuera de la zona o no hay choferes, lo avisa antes de pedir y deshabilita el botón. La estimación se calcula sola al tener los dos puntos y los errores se muestran en lenguaje claro (`VIAJE_EXCEDE_MAXIMO` pasa a "Ese destino queda demasiado lejos"). Después de pedir: seguimiento en vivo, cancelar y pasar al viaje activo.
 - **Pendiente (F3):** chofer, operador y administrador (hoy muestran una pantalla de transición que enlaza a la versión actual), agendar viajes (variante B), historial y notificaciones, y escenario, observabilidad y mediciones.
-- **Pendiente (F2):** zona de operación en el mapa y la vista del operador con todos los choferes (necesita extender `GET /operador/viajes`, ADR 0015).
-- **Tests:** `frontend/tests` (39, con `node:test`) cubren API, SSE, formato, proyección, lugares, sesión y las reglas de seguridad del código fuente.
+- **Pendiente (F2):** la vista del operador con todos los choferes en el mapa (necesita extender `GET /operador/viajes`, ADR 0015). La zona de servicio y los choferes cercanos ya se dibujan en el mapa del pasajero.
+- **Tests:** `frontend/tests` (48, con `node:test`) cubren API y mensajes de error, SSE, formato, distancias y zonas, proyección del mapa (encuadre, arrastre y zoom), sesión y las reglas de seguridad del código fuente.
 
 ## Stack
 

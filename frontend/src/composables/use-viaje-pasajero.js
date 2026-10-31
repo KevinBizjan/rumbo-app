@@ -1,5 +1,5 @@
 import { computed, onBeforeUnmount, ref } from 'vue';
-import { mensajeDeError, nuevaClave, pedir } from '../lib/api.js';
+import { mensajeAmable, nuevaClave, pedir } from '../lib/api.js';
 import { esTerminal, seguirViaje } from '../lib/sse.js';
 
 const ESTADOS_CON_CHOFER = new Set(['asignado', 'chofer_en_camino', 'en_curso']);
@@ -11,9 +11,12 @@ export function useViajePasajero(token) {
   const chofer = ref(null);
   const conexion = ref('');
   const estimacion = ref(null);
+  const estimando = ref(false);
+  const errorDeEstimacion = ref('');
   const cargando = ref(false);
   const error = ref('');
   let seguidor = null;
+  let numeroDeEstimacion = 0;
 
   const activo = computed(() => viaje.value !== null && !esTerminal(viaje.value.estado));
   const posicionDelChofer = computed(() => estela.value.at(-1) ?? null);
@@ -24,23 +27,40 @@ export function useViajePasajero(token) {
     try {
       return await accion();
     } catch (falla) {
-      error.value = mensajeDeError(falla);
+      error.value = mensajeAmable(falla);
       return undefined;
     } finally {
       cargando.value = false;
     }
   }
 
-  function estimar(puntos) {
-    return ejecutar(async () => {
-      estimacion.value = await pedir('trips', 'POST', '/viajes/estimacion', { token: token.value, cuerpo: puntos });
-    });
+  async function estimar(puntos) {
+    const numero = ++numeroDeEstimacion;
+    estimando.value = true;
+    errorDeEstimacion.value = '';
+    try {
+      const resultado = await pedir('trips', 'POST', '/viajes/estimacion', { token: token.value, cuerpo: puntos });
+      if (numero === numeroDeEstimacion) estimacion.value = resultado;
+    } catch (falla) {
+      if (numero !== numeroDeEstimacion) return;
+      estimacion.value = null;
+      errorDeEstimacion.value = mensajeAmable(falla);
+    } finally {
+      if (numero === numeroDeEstimacion) estimando.value = false;
+    }
+  }
+
+  function limpiarEstimacion() {
+    numeroDeEstimacion += 1;
+    estimacion.value = null;
+    errorDeEstimacion.value = '';
+    estimando.value = false;
   }
 
   function pedirViaje(puntos) {
     return ejecutar(async () => {
       const creado = await pedir('trips', 'POST', '/viajes', { token: token.value, cuerpo: puntos, clave: nuevaClave() });
-      estimacion.value = null;
+      limpiarEstimacion();
       seguir(creado);
       return creado;
     });
@@ -61,6 +81,7 @@ export function useViajePasajero(token) {
     estela.value = [];
     chofer.value = null;
     conexion.value = '';
+    error.value = '';
   }
 
   function seguir(actual) {
@@ -107,7 +128,7 @@ export function useViajePasajero(token) {
   onBeforeUnmount(() => seguidor?.detener());
 
   return {
-    viaje, linea, estela, chofer, conexion, estimacion, cargando, error, activo, posicionDelChofer,
-    estimar, pedirViaje, cancelar, descartar, cargarActivo,
+    viaje, linea, estela, chofer, conexion, estimacion, estimando, errorDeEstimacion, cargando, error, activo, posicionDelChofer,
+    estimar, limpiarEstimacion, pedirViaje, cancelar, descartar, cargarActivo,
   };
 }

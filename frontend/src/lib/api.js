@@ -59,6 +59,23 @@ export async function pedir(servicio, metodo, ruta, { cuerpo, token, clave } = {
   return datos;
 }
 
+const MENSAJE_POR_CODIGO = {
+  FUERA_DE_ZONA: 'El origen está fuera de la zona de servicio.',
+  VIAJE_EXCEDE_MAXIMO: 'Ese destino queda demasiado lejos. Elegí uno más cercano.',
+  ORIGEN_IGUAL_DESTINO: 'El origen y el destino no pueden ser el mismo lugar.',
+  LIMITE_EXCEDIDO: 'Hiciste demasiados pedidos seguidos. Esperá unos segundos.',
+  SIN_CONEXION: 'No hay conexión con el servidor. Revisá que esté funcionando.',
+  CHOFER_OCUPADO: 'El chofer ya tiene otro viaje activo.',
+  TRANSICION_INVALIDA: 'Ese viaje ya no se puede modificar.',
+  NO_AUTENTICADO: 'El correo o la contraseña no son correctos.',
+  EMAIL_YA_REGISTRADO: 'Ya existe una cuenta con ese correo.',
+};
+
+export function mensajeAmable(error) {
+  if (error instanceof ErrorApi && MENSAJE_POR_CODIGO[error.codigo]) return MENSAJE_POR_CODIGO[error.codigo];
+  return mensajeDeError(error);
+}
+
 export function mensajeDeError(error) {
   if (!(error instanceof ErrorApi)) return error.message || 'Algo falló en la página';
   const espera = error.retryAfter ? ` Reintentá en ${error.retryAfter} s.` : '';

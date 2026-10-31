@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, it } from 'node:test';
-import { ErrorApi, mensajeDeError, nuevaClave, pedir } from '../src/lib/api.js';
+import { ErrorApi, mensajeAmable, mensajeDeError, nuevaClave, pedir } from '../src/lib/api.js';
 
 const fetchOriginal = globalThis.fetch;
 
@@ -76,5 +76,21 @@ describe('mensajeDeError', () => {
 
   it('un error que no es de la API usa su mensaje', () => {
     assert.equal(mensajeDeError(new Error('falló')), 'falló');
+  });
+});
+
+describe('mensajeAmable', () => {
+  it('traduce los códigos que el usuario puede provocar a una frase clara', () => {
+    const codigos = ['FUERA_DE_ZONA', 'VIAJE_EXCEDE_MAXIMO', 'ORIGEN_IGUAL_DESTINO', 'LIMITE_EXCEDIDO', 'SIN_CONEXION', 'NO_AUTENTICADO'];
+    for (const codigo of codigos) {
+      const texto = mensajeAmable(new ErrorApi({ estado: 422, codigo, mensaje: 'texto técnico' }));
+      assert.doesNotMatch(texto, /[A-Z]{4,}_[A-Z]/, codigo);
+      assert.doesNotMatch(texto, /\(\d{3}\)/, codigo);
+    }
+  });
+
+  it('un código desconocido cae en el mensaje técnico', () => {
+    const error = new ErrorApi({ estado: 500, codigo: 'ERROR_INTERNO', mensaje: 'falló' });
+    assert.equal(mensajeAmable(error), mensajeDeError(error));
   });
 });
