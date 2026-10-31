@@ -13,3 +13,10 @@ export function distanciaEnMetros(a, b) {
 export function dentroDeZona(zonas, punto) {
   return zonas.some((zona) => distanciaEnMetros(zona.centro, punto) <= zona.radioM);
 }
+
+export function acercar(desde, hacia, fraccion) {
+  return {
+    lat: desde.lat + (hacia.lat - desde.lat) * fraccion,
+    lng: desde.lng + (hacia.lng - desde.lng) * fraccion,
+  };
+}

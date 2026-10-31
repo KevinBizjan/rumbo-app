@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { dentroDeZona, distanciaEnMetros } from '../src/lib/geo.js';
+import { acercar, dentroDeZona, distanciaEnMetros } from '../src/lib/geo.js';
 
 const CENTRO = { lat: -27.4512, lng: -58.9867 };
 const ZONA = { centro: CENTRO, radioM: 15000 };
@@ -38,5 +38,25 @@ describe('dentroDeZona', () => {
 
   it('sin zonas no hay lugar donde pedir', () => {
     assert.equal(dentroDeZona([], CENTRO), false);
+  });
+});
+
+describe('acercar', () => {
+  it('con fracción 0 se queda y con 1 llega', () => {
+    const destino = { lat: CENTRO.lat + 0.01, lng: CENTRO.lng + 0.02 };
+    assert.deepEqual(acercar(CENTRO, destino, 0), CENTRO);
+    assert.deepEqual(acercar(CENTRO, destino, 1), destino);
+  });
+
+  it('cada paso recorta una fracción de lo que falta, sin pasarse', () => {
+    const destino = { lat: CENTRO.lat + 0.01, lng: CENTRO.lng };
+    let posicion = CENTRO;
+    let faltaAntes = distanciaEnMetros(posicion, destino);
+    for (let paso = 0; paso < 10; paso++) {
+      posicion = acercar(posicion, destino, 0.15);
+      const falta = distanciaEnMetros(posicion, destino);
+      assert.ok(falta < faltaAntes && falta > 0);
+      faltaAntes = falta;
+    }
   });
 });

@@ -168,7 +168,7 @@ function zoom(factor) {
         <circle r="24" class="pulso fill-secondary" opacity="0.25" />
         <circle r="15" class="fill-neutral stroke-base-100" stroke-width="3" />
         <path d="M0 -8 L7 7 L0 3.5 L-7 7 Z" class="fill-neutral-content" />
-        <text y="-26" text-anchor="middle" class="fill-base-content stroke-base-100 text-xs font-semibold" stroke-width="4" paint-order="stroke">{{ chofer.etiqueta }}</text>
+        <text y="42" text-anchor="middle" class="fill-base-content stroke-base-100 text-xs font-semibold" stroke-width="4" paint-order="stroke">{{ chofer.etiqueta }}</text>
       </g>
     </svg>
 

@@ -35,3 +35,20 @@ export function hora(fecha) {
 export function cortarId(id) {
   return id.slice(0, 8);
 }
+
+export function segundosHasta(fechaIso, ahora = Date.now()) {
+  return Math.max(0, Math.ceil((new Date(fechaIso).getTime() - ahora) / 1000));
+}
+
+export function fechaLarga(fechaIso) {
+  return new Date(fechaIso).toLocaleString('es-AR', { dateStyle: 'medium', timeStyle: 'short' });
+}
+
+export function hace(fechaIso, ahora = Date.now()) {
+  const segundos = Math.round((ahora - new Date(fechaIso).getTime()) / 1000);
+  if (segundos < 0) return 'en el futuro';
+  if (segundos < 60) return `hace ${segundos} s`;
+  if (segundos < 3600) return `hace ${Math.floor(segundos / 60)} min`;
+  if (segundos < 86400) return `hace ${Math.floor(segundos / 3600)} h`;
+  return `hace ${Math.floor(segundos / 86400)} d`;
+}
