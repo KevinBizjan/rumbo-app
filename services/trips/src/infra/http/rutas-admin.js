@@ -5,7 +5,9 @@ import {
   esquemaConsultaDeChoferes, esquemaConsultaDeOperador, esquemaHabilitacion, esquemaIdDeChofer, esquemaIdDeZona,
   esquemaTarifa, esquemaZona,
 } from './esquemas.js';
-import { representarChofer, representarTarifa, representarViaje, representarZona } from './representaciones.js';
+import {
+  representarChofer, representarChoferConPosicion, representarTarifa, representarViaje, representarZona,
+} from './representaciones.js';
 
 export function crearRutasAdmin({ casosDeUso, config }) {
   const autenticado = autenticar({ secreto: config.secretoJwt });
@@ -58,8 +60,13 @@ export function crearRutasAdmin({ casosDeUso, config }) {
     requerirRol('operador'),
     validar({ query: esquemaConsultaDeOperador }),
     async (req, res) => {
-      const viajes = await casosDeUso.listarViajesEnCurso({ estado: req.validado.query.estado ?? null });
-      res.json({ items: viajes.map((viaje) => representarViaje(viaje)) });
+      const viajes = await casosDeUso.listarViajesDelOperador({ estado: req.validado.query.estado ?? null });
+      res.json({
+        items: viajes.map(({ viaje, chofer, posicion }) => ({
+          ...representarViaje(viaje),
+          chofer: chofer && representarChoferConPosicion(chofer, posicion),
+        })),
+      });
     },
   );
 

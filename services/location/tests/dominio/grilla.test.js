@@ -44,7 +44,7 @@ function compararConFuerzaBruta({ cantidad, ladoM, semilla, consultas }) {
     const limite = 1 + Math.floor(azar() * 20);
     const esperado = choferes
       .filter((chofer) => chofer.registradoEn >= antes(15))
-      .map((chofer) => ({ choferId: chofer.choferId, distanciaM: distanciaEnMetros(origen, chofer) }))
+      .map((chofer) => ({ choferId: chofer.choferId, distanciaM: distanciaEnMetros(origen, chofer), lat: chofer.lat, lng: chofer.lng }))
       .filter((candidato) => candidato.distanciaM <= radioM)
       .sort(compararPorDistancia)
       .slice(0, limite);

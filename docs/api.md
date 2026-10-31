@@ -79,6 +79,7 @@ Validación del registro: `email` con formato de email y hasta 254 caracteres (s
 | `POST /viajes/:id/finalizar` | chofer asignado, `Idempotency-Key` | — | 200 viaje `finalizado` con `precioFinalCent` y `cobro` (ver abajo) · 404 · 409 · 503 `SERVICIO_NO_DISPONIBLE` si la pasarela no respondió (el viaje sigue `en_curso`) |
 | `GET /viajes/:id/seguimiento` | pasajero dueño, chofer asignado | — | 200 `{ estado, chofer: { id, nombre, patente, modelo, posicion: {lat,lng,actualizadoEn} \| null } }` mientras el viaje está activo · 404 (ajeno, o ya no activo) |
 | `GET /viajes/:id/eventos` | pasajero dueño, chofer asignado | — | Stream SSE (ver 4.5) · 404 |
+| `GET /zonas` | cualquier usuario autenticado | — | 200 `{ items: [{ id, nombre, centro: {lat,lng}, radioM }] }` solo zonas activas |
 
 **Representación de viaje** (`Viaje`):
 
@@ -110,6 +111,8 @@ El chofer que solo tiene una oferta ve el viaje con `origen`/`destino` y sin `pa
 
 **Historial.** `GET /viajes` devuelve solo los viajes propios: los que pidió el pasajero o los que tiene asignados el chofer (no los que solo se le ofrecieron), del más nuevo al más viejo. `limite` es un entero de 1 a 100 (20 por defecto), `estado` es uno de los estados del viaje y `desde` es el cursor opaco que devolvió la página anterior en `siguiente`; `siguiente` es `null` en la última página. Una página no se corre aunque entren viajes nuevos. Un parámetro de más, un valor fuera de rango o un cursor falso responde 400.
 
+**Consultas previas al pedido (ADR 0018).** `GET /zonas` devuelve solo las zonas activas, sin el campo `activa`: el cliente las dibuja y avisa antes de pedir que el origen queda afuera. `GET /choferes/cercanos?lat&lng` (solo pasajero, 60 por minuto por usuario) devuelve las posiciones de los choferes que hoy recibirían una oferta de un viaje que sale de ese punto: habilitados, disponibles, sin viaje activo y con posición vigente dentro de `RADIO_BUSQUEDA_M`, a lo sumo `CANDIDATOS_MAX`, del más cercano al más lejano. No incluye id, nombre ni patente. Si `location` no responde, `items` sale vacío. Es una pista para la pantalla: asignar sigue decidiéndose bajo bloqueo al aceptar. `lat` y `lng` son obligatorios, numéricos y dentro de rango; cualquier otro parámetro responde 400.
+
 **Seguimiento.** `GET /viajes/:id/seguimiento` solo responde mientras el viaje está `asignado`, `chofer_en_camino` o `en_curso`; antes o después responde 404, igual que para un viaje ajeno. `posicion` es `null` si `location` no responde o el chofer no tiene una posición vigente; nunca se devuelve una posición vencida.
 
 Límites de los campos: `motivo` de 1 a 500 caracteres; `nombre` y `modelo` de 1 a 100; `patente` de 1 a 20; todos sin espacios en los extremos.
@@ -118,6 +121,8 @@ Límites de los campos: `motivo` de 1 a 500 caracteres; `nombre` y `modelo` de 1
 
 | Método y ruta | Rol | Body | Respuestas |
 |---|---|---|---|
+| `GET /choferes/cercanos` | pasajero, rate limit por usuario (60/min) | `?lat&lng` | 200 `{ radioM, items: [{ lat, lng }] }` · 400 · 401 · 403 · 429 `LIMITE_EXCEDIDO` |
+| `GET /choferes/yo` | chofer | — | 200 chofer `{ id, nombre, patente, modelo, habilitado, disponible }` · 404 si todavía no cargó su perfil |
 | `PUT /choferes/yo/perfil` | chofer | `{ nombre, patente, modelo }` | 200 chofer `{ id, nombre, patente, modelo, habilitado, disponible }` (`habilitado` sigue siendo el que otorgó el administrador; por defecto `false`) |
 | `PUT /choferes/yo/disponibilidad` | chofer | `{ disponible: boolean }` | 200 chofer · 403 `CHOFER_NO_HABILITADO` si intenta ponerse disponible sin habilitación · 404 si todavía no cargó su perfil |
 | `GET /choferes/yo/ofertas` | chofer | — | 200 `{ items: [{ viajeId, origen, destino, precioEstimadoCent, venceEn }] }` solo ofertas `pendiente` y vigentes |
@@ -130,7 +135,7 @@ Quitarle la habilitación a un chofer también lo deja no disponible, y no afect
 
 | Método y ruta | Rol | Respuestas |
 |---|---|---|
-| `GET /operador/viajes` | operador | 200 `{ items: [viaje] }` viajes no terminales, `?estado` opcional |
+| `GET /operador/viajes` | operador | 200 `{ items: [viaje] }` viajes no terminales, `?estado` opcional. Cada viaje suma `chofer`: `null` si todavía no tiene, o `{ id, nombre, patente, modelo, posicion: {lat,lng,actualizadoEn} | null }` (la misma forma que el seguimiento; `posicion` es `null` si `location` no responde o la posición venció) |
 | `GET /admin/tarifa` | administrador | 200 `{ baseCent, porKmCent, porMinCent, minimaCent, distanciaMaxM }` |
 | `PUT /admin/tarifa` | administrador | Mismo cuerpo, todos enteros ≥ 0 (`distanciaMaxM` > 0) · 200 |
 | `GET /admin/zonas` | administrador | 200 `{ items: [{ id, nombre, centro: {lat,lng}, radioM, activa }] }` |
@@ -149,6 +154,8 @@ Límites: `GET /operador/viajes` devuelve a lo sumo 200 viajes, los más nuevos,
 | Aceptar / en-camino / iniciar / finalizar | — | asignado u ofertado | — | — |
 | Seguimiento y eventos | dueño | asignado | — | — |
 | Perfil, disponibilidad, ofertas | — | sí | — | — |
+| Choferes cercanos | sí | — | — | — |
+| Zonas activas | sí | sí | sí | sí |
 | Habilitar choferes, tarifa, zonas | — | — | — | sí |
 | Viajes en curso | — | — | sí | — |
 
@@ -179,7 +186,7 @@ data: {"lat":-27.451,"lng":-58.986,"actualizadoEn":"…"}
 | Método y ruta | Acceso | Body / query | Respuestas |
 |---|---|---|---|
 | `POST /ubicaciones` | chofer, rate limit por usuario (60/min) | `{ lat, lng }` | 202 (sin cuerpo). El `choferId` sale siempre del token · 400 · 401 · 403 · 413 · 429 |
-| `GET /interno/candidatos` | `X-Internal-Key` | `?lat&lng&radioM&limite` | 200 `{ candidatos: [{ choferId, distanciaM }] }` ordenados por distancia, solo posiciones vigentes · 400 · 401 |
+| `GET /interno/candidatos` | `X-Internal-Key` | `?lat&lng&radioM&limite` | 200 `{ candidatos: [{ choferId, distanciaM, lat, lng }] }` ordenados por distancia, solo posiciones vigentes · 400 · 401 |
 | `GET /interno/choferes/:id/posicion` | `X-Internal-Key` | — | 200 `{ lat, lng, actualizadoEn }` · 400 · 401 · 404 (sin posición o vencida) |
 | `GET /interno/recorrido` | `X-Internal-Key` | `?choferId&desde&hasta` (ISO) | 200 `{ distanciaM, puntos }` · 400 · 401 |
 

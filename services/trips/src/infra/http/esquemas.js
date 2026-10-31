@@ -48,6 +48,11 @@ export const esquemaConsultaDeChoferes = z.strictObject({
 
 export const esquemaIdDeChofer = z.strictObject({ id: z.uuid() });
 
+// z.coerce.number convierte el texto vacío en 0: se exige al menos un carácter antes de convertir.
+const coordenadaDeConsulta = (limite) => z.string().min(1).pipe(z.coerce.number().min(-limite).max(limite));
+
+export const esquemaConsultaDeCercanos = z.strictObject({ lat: coordenadaDeConsulta(90), lng: coordenadaDeConsulta(180) });
+
 export const esquemaHabilitacion = z.strictObject({ habilitado: z.boolean() });
 
 const centavos = z.number().int().min(0).max(MAXIMO_CENTAVOS);

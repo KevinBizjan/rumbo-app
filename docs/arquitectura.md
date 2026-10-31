@@ -219,7 +219,7 @@ Toda la configuración sale de variables de entorno, validada con zod al arranca
 | `NODE_ENV`, `LOG_LEVEL` | todos | `development`, `info` |
 | `JWT_SECRET` (mín. 32 caracteres) | todos | valor de ejemplo |
 | `INTERNAL_API_KEY` (mín. 16 caracteres) | todos (`/metricas`); trips y location también para `/interno/*` | valor de ejemplo |
-| `CORS_ORIGENES` (lista separada por comas) | todos | `http://localhost:8080` |
+| `CORS_ORIGENES` (lista separada por comas) | todos | `http://localhost:8080,http://localhost:5173` (la web actual y el servidor de desarrollo de la app Vue) |
 | `SHUTDOWN_TIMEOUT_MS` | todos | `10000` |
 | `OTEL_SDK_DISABLED` | todos | `true` (apagado) o `false` |
 | `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS` (obligatoria la primera si `OTEL_SDK_DISABLED=false`) | todos | no van en `.env.example`: solo en el `.env` de la máquina |

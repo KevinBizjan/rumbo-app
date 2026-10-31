@@ -17,12 +17,16 @@ import { crearIniciarBusqueda } from './dominio/casos-de-uso/iniciar-busqueda.js
 import { crearIniciarBusquedaProgramados } from './dominio/casos-de-uso/iniciar-busqueda-programados.js';
 import { crearIniciarViaje } from './dominio/casos-de-uso/iniciar-viaje.js';
 import { crearListarChoferes } from './dominio/casos-de-uso/listar-choferes.js';
+import { crearListarChoferesCercanos } from './dominio/casos-de-uso/listar-choferes-cercanos.js';
 import { crearListarMisViajes } from './dominio/casos-de-uso/listar-mis-viajes.js';
 import { crearListarNotificaciones } from './dominio/casos-de-uso/listar-notificaciones.js';
 import { crearListarOfertasDelChofer } from './dominio/casos-de-uso/listar-ofertas-del-chofer.js';
+import { crearListarViajesDelOperador } from './dominio/casos-de-uso/listar-viajes-del-operador.js';
 import { crearListarViajesEnCurso } from './dominio/casos-de-uso/listar-viajes-en-curso.js';
 import { crearListarZonas } from './dominio/casos-de-uso/listar-zonas.js';
+import { crearListarZonasActivas } from './dominio/casos-de-uso/listar-zonas-activas.js';
 import { crearMarcarEnCamino } from './dominio/casos-de-uso/marcar-en-camino.js';
+import { crearObtenerPerfilChofer } from './dominio/casos-de-uso/obtener-perfil-chofer.js';
 import { crearObtenerSeguimiento } from './dominio/casos-de-uso/obtener-seguimiento.js';
 import { crearObtenerTarifa } from './dominio/casos-de-uso/obtener-tarifa.js';
 import { crearObtenerViaje } from './dominio/casos-de-uso/obtener-viaje.js';
@@ -77,18 +81,15 @@ export function componer({ config, logger, externos = {} }) {
   });
 
   const estimarViaje = crearEstimarViaje({ zonas, parametros, ruta });
-  const iniciarBusqueda = crearIniciarBusqueda({
-    ubicaciones,
-    choferes,
-    viajes,
-    busqueda: {
-      radioM: config.radioBusquedaM,
-      candidatosMax: config.candidatosMax,
-      oleadaTamano: config.oleadaTamano,
-      ofertaTtlS: config.ofertaTtlS,
-      margenMin: config.margenVentanaMin,
-    },
-  });
+  const busqueda = {
+    radioM: config.radioBusquedaM,
+    candidatosMax: config.candidatosMax,
+    oleadaTamano: config.oleadaTamano,
+    ofertaTtlS: config.ofertaTtlS,
+    margenMin: config.margenVentanaMin,
+  };
+  const iniciarBusqueda = crearIniciarBusqueda({ ubicaciones, choferes, viajes, busqueda });
+  const listarViajesEnCurso = crearListarViajesEnCurso({ viajes });
   const casosDeUso = {
     estimarViaje,
     solicitarViaje: crearSolicitarViaje({ estimarViaje, iniciarBusqueda, uow, reloj }),
@@ -104,14 +105,18 @@ export function componer({ config, logger, externos = {} }) {
     iniciarViaje: crearIniciarViaje({ uow, eventos, reloj }),
     finalizarViaje: crearFinalizarViaje({ viajes, parametros: parametrosPg, ubicaciones, pasarela, uow, eventos, reloj }),
     guardarPerfilChofer: crearGuardarPerfilChofer({ choferes, reloj }),
+    obtenerPerfilChofer: crearObtenerPerfilChofer({ choferes }),
     cambiarDisponibilidad: crearCambiarDisponibilidad({ uow }),
     listarChoferes: crearListarChoferes({ choferes }),
+    listarChoferesCercanos: crearListarChoferesCercanos({ ubicaciones, choferes, viajes, reloj, busqueda }),
     cambiarHabilitacion: crearCambiarHabilitacion({ uow }),
     obtenerTarifa: crearObtenerTarifa({ parametros: parametrosPg }),
     guardarTarifa: crearGuardarTarifa({ parametros }),
     listarZonas: crearListarZonas({ zonas }),
+    listarZonasActivas: crearListarZonasActivas({ zonas }),
     guardarZona: crearGuardarZona({ zonas }),
-    listarViajesEnCurso: crearListarViajesEnCurso({ viajes }),
+    listarViajesEnCurso,
+    listarViajesDelOperador: crearListarViajesDelOperador({ listarViajesEnCurso, choferes, ubicaciones }),
     listarMisViajes: crearListarMisViajes({ viajes }),
     obtenerSeguimiento: crearObtenerSeguimiento({ viajes, choferes, ubicaciones }),
     autorizarEventos: crearAutorizarEventos({ viajes }),

@@ -65,3 +65,9 @@ Son trece; la cátedra pide seis como mínimo, de los cuales cinco son obligator
 | [0011](0011-vencimiento-de-ofertas-con-worker-persistente.md) | Procesamos el vencimiento de ofertas con un worker que lee la base | propuesto |
 | [0012](0012-observabilidad-con-opentelemetry-y-grafana-cloud.md) | Observamos los servicios con OpenTelemetry y Grafana Cloud | propuesto |
 | [0013](0013-cache-de-tarifa-y-zonas-en-redis.md) | Cacheamos la tarifa y las zonas en Redis | propuesto |
+| [0014](0014-tailwind-para-el-front.md) | Estilamos el front con Tailwind CSS y daisyUI | aceptado |
+| [0015](0015-mapa-en-vivo-propio-y-posicion-del-chofer-en-operador.md) | Mapa en vivo propio en SVG y posición del chofer en los viajes del operador | aceptado |
+| [0016](0016-vue-3-y-vite-para-el-front.md) | Reescribimos el front con Vue 3 y Vite | aceptado |
+| [0017](0017-pruebas-e2e-con-playwright-y-carga-con-k6.md) | Pruebas end-to-end con Playwright y de carga con K6 | aceptado |
+| [0018](0018-consultas-previas-al-pedido-zonas-y-choferes-cercanos.md) | El pasajero consulta las zonas y los choferes cercanos antes de pedir | aceptado |
+| [0019](0019-el-chofer-consulta-su-propio-perfil.md) | El chofer consulta su propio perfil y su estado | aceptado |

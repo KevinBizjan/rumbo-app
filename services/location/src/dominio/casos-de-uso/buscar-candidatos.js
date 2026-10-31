@@ -8,6 +8,6 @@ export function crearBuscarCandidatos({ ubicaciones, reloj }) {
     if (!Number.isInteger(limite) || limite <= 0) throw new DatosInvalidos('El límite debe ser un entero positivo');
 
     const cercanos = await ubicaciones.cercanos({ ...origen, radioM, limite, ahora: reloj.ahora() });
-    return cercanos.map(({ choferId, distanciaM }) => ({ choferId, distanciaM: Math.round(distanciaM) }));
+    return cercanos.map((candidato) => ({ ...candidato, distanciaM: Math.round(candidato.distanciaM) }));
   };
 }

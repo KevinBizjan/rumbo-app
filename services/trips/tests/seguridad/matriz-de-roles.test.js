@@ -101,11 +101,18 @@ const ENDPOINTS = [
       return { metodo: 'GET', ruta: '/choferes/yo/ofertas' };
     },
   },
+  { nombre: 'GET /choferes/yo', roles: ['chofer'], armar: async () => { await escenario(); return { metodo: 'GET', ruta: '/choferes/yo' }; } },
   { nombre: 'PUT /choferes/yo/perfil', roles: ['chofer'], armar: async () => ({ metodo: 'PUT', ruta: '/choferes/yo/perfil', cuerpo: PERFIL }) },
   {
     nombre: 'PUT /choferes/yo/disponibilidad',
     roles: ['chofer'],
     armar: async () => ({ metodo: 'PUT', ruta: '/choferes/yo/disponibilidad', cuerpo: { disponible: true } }),
+  },
+  { nombre: 'GET /zonas', roles: ['pasajero', 'chofer', 'operador', 'administrador'], armar: async () => ({ metodo: 'GET', ruta: '/zonas' }) },
+  {
+    nombre: 'GET /choferes/cercanos',
+    roles: ['pasajero'],
+    armar: async () => ({ metodo: 'GET', ruta: `/choferes/cercanos?lat=${CENTRO.lat}&lng=${CENTRO.lng}` }),
   },
   { nombre: 'GET /choferes', roles: ['administrador'], armar: async () => ({ metodo: 'GET', ruta: '/choferes' }) },
   {

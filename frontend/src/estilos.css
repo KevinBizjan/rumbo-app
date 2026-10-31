@@ -1,0 +1,63 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html, body, #app { height: 100%; }
+  body { margin: 0; overscroll-behavior: none; }
+}
+
+@layer components {
+  .hoja {
+    @apply absolute inset-x-0 bottom-0 z-20 mx-auto w-full max-w-xl rounded-t-3xl bg-base-100 p-5 shadow-2xl;
+    padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
+  }
+  .hoja-asa {
+    @apply mx-auto mb-4 h-1.5 w-10 rounded-full bg-base-300;
+  }
+  @media (min-width: 1024px) {
+    .hoja {
+      @apply absolute left-6 top-24 bottom-auto inset-x-auto mx-0 max-w-md rounded-3xl;
+    }
+    .hoja-asa { @apply hidden; }
+  }
+}
+
+@layer utilities {
+  .marcador-estatico { transition: transform 0.6s ease; }
+  .marcador-movil { transition: transform 1.3s linear; }
+  .pulso {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: pulso 1.9s ease-out infinite;
+  }
+  @keyframes pulso {
+    0% { transform: scale(0.6); opacity: 0.45; }
+    100% { transform: scale(1.5); opacity: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .marcador-estatico, .marcador-movil { transition: none; }
+    .pulso { animation: none; }
+  }
+}
+
+@layer utilities {
+  .auto-cercano { animation: aparecer 0.5s ease-out; }
+  @keyframes aparecer {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .auto-cercano { animation: none; }
+  }
+}
+
+@layer components {
+  .hoja-lista {
+    max-height: 62dvh;
+    overflow-y: auto;
+  }
+  @media (min-width: 1024px) {
+    .hoja-lista { max-height: calc(100dvh - 8rem); }
+  }
+}

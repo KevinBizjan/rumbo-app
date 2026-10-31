@@ -19,6 +19,17 @@ test('devuelve los candidatos del más cercano al más lejano con la distancia r
   assert.ok(candidatos.every((candidato) => Number.isInteger(candidato.distanciaM)));
 });
 
+test('cada candidato trae la posición vigente del chofer', async () => {
+  const dominio = prepararDominio();
+  const posicion = desplazar(CENTRO, { esteM: 300 });
+  await dominio.registrarUbicacion({ choferId: CHOFER_A, ...posicion });
+
+  const [candidato] = await dominio.buscarCandidatos({ ...CENTRO, radioM: 5000, limite: 10 });
+
+  assert.equal(candidato.lat, posicion.lat);
+  assert.equal(candidato.lng, posicion.lng);
+});
+
 test('deja de devolver a un chofer cuando su posición vence', async () => {
   const dominio = prepararDominio({ ttlS: 15 });
   await registrar(dominio, CHOFER_A, { esteM: 100 });

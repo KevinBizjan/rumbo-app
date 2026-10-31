@@ -26,7 +26,7 @@ export function crearUbicacionesPgIngenuo({ pool, ttlS }) {
         [vigenteDesde(ahora, ttlS)],
       );
       return rows
-        .map((fila) => ({ choferId: fila.chofer_id, distanciaM: distanciaEnMetros({ lat, lng }, fila) }))
+        .map((fila) => ({ choferId: fila.chofer_id, distanciaM: distanciaEnMetros({ lat, lng }, fila), lat: fila.lat, lng: fila.lng }))
         .filter((candidato) => candidato.distanciaM <= radioM)
         .sort(compararPorDistancia)
         .slice(0, limite);
