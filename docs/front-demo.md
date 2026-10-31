@@ -1,5 +1,7 @@
 # Front de la presentación (plan)
 
+> **Nota (fase 2):** este documento describe la web mínima actual (`web/`). La app nueva en Vue (`frontend/`) tiene las mismas pantallas con otro diseño y más funciones; ver `docs/modulos/front-profesional.md`. Esta web sigue sirviendo hasta que el despliegue pase a servir la app nueva.
+
 Qué tiene que mostrar la web el día de la demo y de la defensa, y en qué orden se construye. Lo hace Sebas en S3 (`docs/modulos/sebas.md`); Kevin aporta tres cosas chicas de la sección 7. Parte del alcance de S3 y lo amplía **por prioridades**: lo último se recorta primero.
 
 ## 1. Alcance y reglas

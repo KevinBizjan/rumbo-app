@@ -12,10 +12,10 @@ Origen: corrección del profesor. La base pedida (tres servicios, concurrencia, 
 
 | Módulo | Qué incluye | Dueño | Depende de |
 |---|---|---|---|
-| **F1 — Front base** (hecho: ver `front-profesional.md`) | Vue 3 + Vite + Tailwind + daisyUI. Layout estilo app de viajes (mapa protagonista, mobile-first), router por rol, sesión, cliente de la API y SSE como composables. El front actual sigue vivo hasta que este llegue a paridad | Sebas + Kevin | ADR 0014, 0016 |
-| **F2 — Mapa en vivo** | Mapa SVG propio mejorado: zona, origen/destino y choferes moviéndose en tiempo real. Backend: extender `GET /operador/viajes` con la posición del chofer (api.md, modelo.md, tests) | Sebas + Diego | F1, ADR 0015 |
-| **F3 — Pantallas por rol** | Migrar a Vue: pasajero, chofer, operador, administrador, y escenario/observabilidad/mediciones, con el diseño nuevo | Sebas | F1 |
-| **T1 — Tests del front** | Rehacer `web/tests` para el código fuente de los componentes (no el bundle): seguridad del front y pruebas de componentes | Sebas | F1 |
+| **F1 — Front base** (hecho) | Vue 3 + Vite + Tailwind + daisyUI. Layout estilo app de viajes (mapa protagonista, mobile-first), router por rol, sesión, cliente de la API y SSE como composables. El front actual sigue vivo hasta que este llegue a paridad | Sebas + Kevin | ADR 0014, 0016 |
+| **F2 — Mapa en vivo** (hecho) | Mapa SVG propio mejorado: zona, origen/destino y choferes moviéndose en tiempo real. Backend: extender `GET /operador/viajes` con la posición del chofer (api.md, modelo.md, tests) | Sebas + Diego | F1, ADR 0015 |
+| **F3 — Pantallas por rol** (hecho; detalle en `front-profesional.md`) | Migrar a Vue: pasajero, chofer, operador, administrador, y escenario/observabilidad/mediciones, con el diseño nuevo | Sebas | F1 |
+| **T1 — Tests del front** (hecho para la lógica y el código fuente) | Rehacer `web/tests` para el código fuente de los componentes (no el bundle): seguridad del front y pruebas de componentes | Sebas | F1 |
 | **E1 — Playwright** | Pruebas end-to-end del flujo real en el navegador (login, pedir, aceptar, finalizar, viaje ajeno 404, variante B). En el CI | Kevin + Sebas | F3, ADR 0017 |
 | **C1 — K6** | Pruebas de estrés: aceptaciones simultáneas, lluvia de ubicaciones, estimaciones concurrentes, con umbrales y reportes. En el CI | Kevin + Diego | ADR 0017 |
 | **O1 — Despliegue + CD** | VPS o plataforma, HTTPS, pipeline de CD. El sistema accesible para la semana de ataque | Kevin | — |

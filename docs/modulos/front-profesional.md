@@ -1,47 +1,65 @@
 # Front profesional (detalle de F1–F3 y T1)
 
-Parte del plan de `fase-2-produccion.md`. Reescribe el front como app Vue con diseño estilo app de viajes. Decisiones en los ADR [0014](../adr/0014-tailwind-para-el-front.md) (Tailwind + daisyUI), [0016](../adr/0016-vue-3-y-vite-para-el-front.md) (Vue 3 + Vite) y [0015](../adr/0015-mapa-en-vivo-propio-y-posicion-del-chofer-en-operador.md) (mapa en vivo).
+Parte del plan de `fase-2-produccion.md`. Reescribe el front como app Vue con diseño estilo app de viajes. Decisiones en los ADR [0014](../adr/0014-tailwind-para-el-front.md) (Tailwind + daisyUI), [0016](../adr/0016-vue-3-y-vite-para-el-front.md) (Vue 3 + Vite), [0015](../adr/0015-mapa-en-vivo-propio-y-posicion-del-chofer-en-operador.md) (mapa en vivo), [0018](../adr/0018-consultas-previas-al-pedido-zonas-y-choferes-cercanos.md) (zonas y choferes cercanos) y [0019](../adr/0019-el-chofer-consulta-su-propio-perfil.md) (perfil propio del chofer).
 
-## Estado: F1 hecho
+## Estado: F1, F2 y F3 hechos
 
-La app nueva vive en `frontend/` (workspace `@rumbo/frontend`) y **convive** con la web actual (`web/`, puerto 8080), que sigue sirviendo la demo hasta llegar a paridad.
+La app nueva vive en `frontend/` (workspace `@rumbo/frontend`) y tiene todas las pantallas de la web actual (`web/`, puerto 8080), con otro diseño y más funciones. La web actual sigue sirviendo hasta que el contenedor `web` del compose pase a servir el build de Vite (módulo de despliegue, O1).
 
 - **Cómo correrla:** con los servicios levantados, `npm run dev:frontend` abre `http://localhost:5173`. `npm run build:frontend` genera `frontend/dist` (estático, sin internet en el navegador; no se versiona).
 - **CORS:** `CORS_ORIGENES` incluye `http://localhost:5173` (ver `.env.example`).
-- **Qué incluye:** layout estilo app de viajes (mapa protagonista, panel inferior en móvil y panel flotante en escritorio, tema claro y oscuro), router con guardas por rol, sesión, cliente de la API con `Idempotency-Key`, SSE con reconexión, mapa en vivo propio en SVG con choferes moviéndose, inicio (login, registro y accesos de demo) y la **pantalla del pasajero completa**.
-- **Pantalla del pasajero:** el origen y el destino se eligen **tocando un mapa interactivo** (arrastrar, zoom, recentrar), sin listas de lugares. El mapa dibuja la zona de servicio y los choferes disponibles cerca (ADR 0018); si el origen cae fuera de la zona o no hay choferes, lo avisa antes de pedir y deshabilita el botón. La estimación se calcula sola al tener los dos puntos y los errores se muestran en lenguaje claro (`VIAJE_EXCEDE_MAXIMO` pasa a "Ese destino queda demasiado lejos"). Después de pedir: seguimiento en vivo, cancelar y pasar al viaje activo.
-- **Pendiente (F3):** chofer, operador y administrador (hoy muestran una pantalla de transición que enlaza a la versión actual), agendar viajes (variante B), historial y notificaciones, y escenario, observabilidad y mediciones.
-- **Pendiente (F2):** la vista del operador con todos los choferes en el mapa (necesita extender `GET /operador/viajes`, ADR 0015). La zona de servicio y los choferes cercanos ya se dibujan en el mapa del pasajero.
-- **Tests:** `frontend/tests` (48, con `node:test`) cubren API y mensajes de error, SSE, formato, distancias y zonas, proyección del mapa (encuadre, arrastre y zoom), sesión y las reglas de seguridad del código fuente.
+- **Diseño:** estilo app de viajes. El mapa ocupa toda la pantalla, las acciones van en un panel inferior en el móvil y flotante en el escritorio, con tema claro y oscuro según el sistema.
+- **Mapa propio en SVG, sin internet:** se arrastra, se acerca, dibuja la zona de servicio, los choferes disponibles cerca y los choferes moviéndose en vivo.
+
+## Pantallas
+
+| Ruta | Rol | Qué hace |
+|---|---|---|
+| `/` | todos | Login, registro y, en modo demo, accesos rápidos y enlaces a las demos |
+| `/pasajero` | pasajero | Elige origen y destino **tocando el mapa**; estima sola; avisa antes de pedir si el origen está fuera de la zona o si no hay choferes; pide ahora o **agenda** (variante B); sigue el viaje en vivo; cancela |
+| `/mis-viajes` | pasajero | Viajes agendados e historial paginado, con cancelación |
+| `/chofer` | chofer | Perfil y estado reales, interruptor de disponibilidad, ofertas con cuenta regresiva, aceptar y avanzar el viaje (en camino, iniciar, finalizar o cancelar con motivo); su posición se envía sola y se acerca al origen o al destino |
+| `/operador` | operador | Centro de control: contadores, viajes abiertos con filtro por estado, todos los choferes moviéndose en el mapa y cancelación con motivo |
+| `/admin` | administrador | Choferes (habilitar), tarifa (en pesos y kilómetros) y zonas editables sobre el mapa |
+| `/escenario` | demo | Un pasajero y tres choferes con los pasos numerados: preparar, pedir, aceptar a la vez, cancelar y aceptar |
+| `/observabilidad` | demo | Estado de los servicios cada 2 s, errores controlados con la respuesta real y el comando del log, guía para corregir |
+| `/mediciones` | demo | Gráficos de la tarea pesada y de la carrera, con los datos empaquetados en la app |
+
+La campana de la barra superior muestra las notificaciones del pasajero y del chofer, con un indicador de las nuevas.
+
+## Cambios de backend que acompañaron al front
+
+- `GET /zonas` y `GET /choferes/cercanos` (ADR 0018): la zona de servicio y los choferes disponibles cerca, para elegir en el mapa y avisar antes de pedir.
+- `GET /operador/viajes` suma el chofer y su posición (ADR 0015): el mapa del operador.
+- `GET /choferes/yo` (ADR 0019): el chofer ve su perfil y su estado al abrir la app.
+
+Todos con documentación en `docs/api.md`, tests de dominio, integración y seguridad, y su entrada en la matriz de roles.
 
 ## Stack
 
 - **Vue 3 + Vite**, en JavaScript (sin TypeScript). Componentes `.vue` con `<script setup>`.
 - **Tailwind + daisyUI** para el estilo, integrados en el build de Vite.
-- **Vue Router** para las vistas por rol. Pinia solo si hace falta estado compartido.
-- Mapa en vivo: el SVG propio (sin tiles de internet), mejorado.
+- **Vue Router** para las vistas por rol. Sin Pinia: el estado compartido (sesión, notificaciones) vive en composables.
 
-## Qué se reutiliza del front actual
+## Estructura de `frontend/src`
 
-La lógica que no depende del DOM se adapta a composables, no se tira:
+- `lib/`: lógica pura sin DOM, la que se prueba con `node:test` (API y mensajes de error, SSE, formato, geografía y zonas, proyección del mapa, dinero, sesión, salud de servicios, errores controlados, mediciones).
+- `composables/`: estado y llamadas de cada pantalla (`use-viaje-pasajero`, `use-chofer`, `use-escenario`, `use-sesion`, `use-notificaciones`, `use-choferes-cercanos`, `use-zonas`, `use-salud`).
+- `components/`: el mapa, la barra superior, el campo de ubicación, los paneles de administración y piezas chicas.
+- `views/`: una vista por ruta.
 
-- Cliente de la API e idempotencia (`api.js`), SSE con reconexión (`sse.js`), sesión en `sessionStorage` (`sesion.js`), formato (`formato.js`), proyección y dibujo del mapa (`mapa.js`), lugares con nombre (`puntos.js`).
-
-## Estructura (propuesta)
-
-- La app Vue se desarrolla en paralelo; el front actual (`web/` estático) **sigue sirviendo la demo** hasta que la app Vue llegue a paridad. Recién ahí el contenedor `web` del compose pasa a servir el build de Vite.
-- Composables para la API, la sesión, el SSE y el mapa; componentes de layout (navbar, bottom sheet, tarjeta, insignia) con daisyUI; una vista por rol.
-
-## Offline y seguridad (no cambian)
+## Reglas que no cambian
 
 - El build no referencia nada de internet: sin Tailwind por CDN, sin Google Fonts, sin tiles de mapa externos.
 - Todo texto de la API se muestra por binding de Vue (equivale a `textContent`), nunca como HTML sin escapar.
 - La validación y la autorización están en el backend; la pantalla solo refleja lo que la API permite.
+- El dinero viaja en centavos enteros: la pantalla muestra pesos y convierte al enviar, leyendo el texto exacto (más de dos decimales se rechaza en lugar de redondearse).
+- Al usuario nunca se le muestra un código de error: se traduce o se muestra el texto en español de la API.
 
 ## Tests del front (T1)
 
-Hoy `web/tests/seguridad-web.test.js` revisa los archivos de `web/`. Con un bundle de Vite eso no sirve (un bundle de framework contiene `innerHTML` por dentro), así que los tests pasan a revisar el **código fuente** de los componentes: que no haya URLs externas, que no se use HTML sin escapar, y que no se llame a `/interno` ni se filtren claves. Se suman pruebas de componentes y, en E1, Playwright para el flujo end-to-end.
+`frontend/tests` (con `node:test`) cubre la lógica pura y revisa el **código fuente** de la app, no el bundle: sin HTML sin escapar, sin URLs externas, sin llamadas a `/interno` ni claves del servidor, y sin contraseñas escritas. Quedan fuera de esta suite los componentes `.vue` (se prueban con el flujo end-to-end de Playwright, módulo E1).
 
 ## Coordinación
 
-El front es el área de Sebas. La extensión de `GET /operador/viajes` toca `trips` (Diego), con su ADR, su documentación y sus tests.
+El front es el área de Sebas. Los cambios de `trips` y `location` los revisa Diego.
