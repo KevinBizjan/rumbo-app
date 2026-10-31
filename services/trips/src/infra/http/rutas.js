@@ -170,6 +170,10 @@ export function crearRutas({ casosDeUso, storeIdempotencia, config, logger }) {
     res.json({ items: notificaciones.map(representarNotificacion) });
   });
 
+  rutas.get('/choferes/yo', autenticado, requerirRol('chofer'), validar(), async (req, res) => {
+    res.json(representarChofer(await casosDeUso.obtenerPerfilChofer({ usuario: req.usuario })));
+  });
+
   rutas.put('/choferes/yo/perfil', autenticado, requerirRol('chofer'), validar({ body: esquemaPerfil }), async (req, res) => {
     res.json(representarChofer(await casosDeUso.guardarPerfilChofer({ usuario: req.usuario, ...req.validado.body })));
   });

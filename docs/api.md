@@ -122,6 +122,7 @@ Límites de los campos: `motivo` de 1 a 500 caracteres; `nombre` y `modelo` de 1
 | Método y ruta | Rol | Body | Respuestas |
 |---|---|---|---|
 | `GET /choferes/cercanos` | pasajero, rate limit por usuario (60/min) | `?lat&lng` | 200 `{ radioM, items: [{ lat, lng }] }` · 400 · 401 · 403 · 429 `LIMITE_EXCEDIDO` |
+| `GET /choferes/yo` | chofer | — | 200 chofer `{ id, nombre, patente, modelo, habilitado, disponible }` · 404 si todavía no cargó su perfil |
 | `PUT /choferes/yo/perfil` | chofer | `{ nombre, patente, modelo }` | 200 chofer `{ id, nombre, patente, modelo, habilitado, disponible }` (`habilitado` sigue siendo el que otorgó el administrador; por defecto `false`) |
 | `PUT /choferes/yo/disponibilidad` | chofer | `{ disponible: boolean }` | 200 chofer · 403 `CHOFER_NO_HABILITADO` si intenta ponerse disponible sin habilitación · 404 si todavía no cargó su perfil |
 | `GET /choferes/yo/ofertas` | chofer | — | 200 `{ items: [{ viajeId, origen, destino, precioEstimadoCent, venceEn }] }` solo ofertas `pendiente` y vigentes |

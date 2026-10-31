@@ -26,6 +26,7 @@ import { crearListarViajesEnCurso } from './dominio/casos-de-uso/listar-viajes-e
 import { crearListarZonas } from './dominio/casos-de-uso/listar-zonas.js';
 import { crearListarZonasActivas } from './dominio/casos-de-uso/listar-zonas-activas.js';
 import { crearMarcarEnCamino } from './dominio/casos-de-uso/marcar-en-camino.js';
+import { crearObtenerPerfilChofer } from './dominio/casos-de-uso/obtener-perfil-chofer.js';
 import { crearObtenerSeguimiento } from './dominio/casos-de-uso/obtener-seguimiento.js';
 import { crearObtenerTarifa } from './dominio/casos-de-uso/obtener-tarifa.js';
 import { crearObtenerViaje } from './dominio/casos-de-uso/obtener-viaje.js';
@@ -104,6 +105,7 @@ export function componer({ config, logger, externos = {} }) {
     iniciarViaje: crearIniciarViaje({ uow, eventos, reloj }),
     finalizarViaje: crearFinalizarViaje({ viajes, parametros: parametrosPg, ubicaciones, pasarela, uow, eventos, reloj }),
     guardarPerfilChofer: crearGuardarPerfilChofer({ choferes, reloj }),
+    obtenerPerfilChofer: crearObtenerPerfilChofer({ choferes }),
     cambiarDisponibilidad: crearCambiarDisponibilidad({ uow }),
     listarChoferes: crearListarChoferes({ choferes }),
     listarChoferesCercanos: crearListarChoferesCercanos({ ubicaciones, choferes, viajes, reloj, busqueda }),

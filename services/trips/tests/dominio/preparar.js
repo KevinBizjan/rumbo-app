@@ -22,6 +22,7 @@ import { crearListarViajesEnCurso } from '../../src/dominio/casos-de-uso/listar-
 import { crearListarZonas } from '../../src/dominio/casos-de-uso/listar-zonas.js';
 import { crearListarZonasActivas } from '../../src/dominio/casos-de-uso/listar-zonas-activas.js';
 import { crearMarcarEnCamino } from '../../src/dominio/casos-de-uso/marcar-en-camino.js';
+import { crearObtenerPerfilChofer } from '../../src/dominio/casos-de-uso/obtener-perfil-chofer.js';
 import { crearObtenerSeguimiento } from '../../src/dominio/casos-de-uso/obtener-seguimiento.js';
 import { crearObtenerTarifa } from '../../src/dominio/casos-de-uso/obtener-tarifa.js';
 import { crearObtenerViaje } from '../../src/dominio/casos-de-uso/obtener-viaje.js';
@@ -93,6 +94,7 @@ export function prepararDominio({ ruta = crearRutaFija(), zonas = [ZONA], tarifa
     iniciarViaje: crearIniciarViaje({ uow, eventos, reloj }),
     finalizarViaje: crearFinalizarViaje({ viajes, parametros, ubicaciones, pasarela, uow, eventos, reloj }),
     guardarPerfilChofer: crearGuardarPerfilChofer({ choferes, reloj }),
+    obtenerPerfilChofer: crearObtenerPerfilChofer({ choferes }),
     cambiarDisponibilidad: crearCambiarDisponibilidad({ uow }),
     listarChoferes: crearListarChoferes({ choferes }),
     listarChoferesCercanos: crearListarChoferesCercanos({ ubicaciones, choferes, viajes, reloj, busqueda }),

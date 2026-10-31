@@ -101,6 +101,7 @@ const ENDPOINTS = [
       return { metodo: 'GET', ruta: '/choferes/yo/ofertas' };
     },
   },
+  { nombre: 'GET /choferes/yo', roles: ['chofer'], armar: async () => { await escenario(); return { metodo: 'GET', ruta: '/choferes/yo' }; } },
   { nombre: 'PUT /choferes/yo/perfil', roles: ['chofer'], armar: async () => ({ metodo: 'PUT', ruta: '/choferes/yo/perfil', cuerpo: PERFIL }) },
   {
     nombre: 'PUT /choferes/yo/disponibilidad',
