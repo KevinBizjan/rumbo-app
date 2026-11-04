@@ -29,7 +29,7 @@ Linux con Docker y el plugin de Compose, y los puertos 80 y 443 abiertos. Con un
    node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
    ```
 
-   Variables que importan: `REGISTRO` (de dónde se bajan las imágenes), `DIRECCION_PUBLICA` (`:80` o el dominio), `CORS_ORIGENES` (el origen público tal como lo escribe el navegador) y `MODO_DEMO`.
+   Variables que importan: `REGISTRO` (de dónde se bajan las imágenes), `DIRECCION_PUBLICA` (`:80` o el dominio), `CORS_ORIGENES` (el origen público tal como lo escribe el navegador), `MODO_DEMO` y `URL_TESELAS` (servidor de las teselas del mapa de calles; por defecto OpenStreetMap, vacía lo apaga y queda el plano sin calles).
 3. Publicar la primera versión; `--datos-de-prueba` carga los usuarios de prueba (solo en un servidor de demostración):
 
    ```bash
