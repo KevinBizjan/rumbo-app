@@ -36,6 +36,12 @@ export default [
     },
   },
   {
+    files: ['frontend/tests-componentes/**/*.js'],
+    languageOptions: {
+      globals: globals.browser,
+    },
+  },
+  {
     files: ['services/*/src/dominio/**/*.js'],
     rules: {
       'no-restricted-imports': ['error', {

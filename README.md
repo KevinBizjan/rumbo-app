@@ -94,6 +94,7 @@ Creados por `npm run setup`.
 | `npm run migrar` / `seed` / `setup` | Esquema, datos de prueba, ambos |
 | `npm test` | Todos los tests (incluye `web/tests`: SSE, mapa, consola de requests y reglas de seguridad del front) |
 | `npm run test:concurrencia` | Solo las carreras |
+| `npm run test:frontend` | Componentes, vistas, composables y router del front con Vitest (no necesita Docker ni los servicios) |
 | `npm run lint` | ESLint |
 | `npm run audit` | `npm audit` (altas y críticas) |
 | `npm run simular` | Simulador de 500 choferes |

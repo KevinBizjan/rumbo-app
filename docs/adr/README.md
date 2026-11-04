@@ -71,3 +71,4 @@ Son trece; la cátedra pide seis como mínimo, de los cuales cinco son obligator
 | [0017](0017-pruebas-e2e-con-playwright-y-carga-con-k6.md) | Pruebas end-to-end con Playwright y de carga con K6 | aceptado |
 | [0018](0018-consultas-previas-al-pedido-zonas-y-choferes-cercanos.md) | El pasajero consulta las zonas y los choferes cercanos antes de pedir | aceptado |
 | [0019](0019-el-chofer-consulta-su-propio-perfil.md) | El chofer consulta su propio perfil y su estado | aceptado |
+| [0020](0020-pruebas-de-componentes-con-vitest.md) | Probamos los componentes del front con Vitest | propuesto |
