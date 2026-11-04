@@ -121,3 +121,34 @@ test('el login responde 429 con Retry-After al superar LOGIN_LIMITE', async () =
   assert.equal((await estados[3].json()).error.codigo, 'LIMITE_EXCEDIDO');
   await conLimite.cerrar();
 });
+
+// Cada intento usa otro email: así solo puede cortar el límite por IP y no el límite por email.
+function loginDesde(url, ip, indice) {
+  return fetch(`${url}/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': ip },
+    body: JSON.stringify({ email: `intento${indice}@rumbo.test`, password: 'contraseña-errónea' }),
+  }).then((respuesta) => respuesta.status);
+}
+
+test('detrás de un proxy el límite de login cuenta por la IP real de cada cliente', async (t) => {
+  const detrasDeProxy = await levantarIdentity({ LOGIN_LIMITE: '2', PROXIES_CONFIABLES: '1' });
+  t.after(() => detrasDeProxy.cerrar());
+
+  const primerCliente = [];
+  for (const indice of [1, 2, 3]) primerCliente.push(await loginDesde(detrasDeProxy.url, '203.0.113.1', indice));
+  const segundoCliente = await loginDesde(detrasDeProxy.url, '203.0.113.2', 4);
+
+  assert.deepEqual(primerCliente, [401, 401, 429]);
+  assert.equal(segundoCliente, 401);
+});
+
+test('sin declarar el proxy, cambiar X-Forwarded-For no sirve para esquivar el límite de login', async (t) => {
+  const sinProxy = await levantarIdentity({ LOGIN_LIMITE: '2' });
+  t.after(() => sinProxy.cerrar());
+
+  const estados = [];
+  for (const indice of [1, 2, 3]) estados.push(await loginDesde(sinProxy.url, `203.0.113.${indice}`, indice));
+
+  assert.deepEqual(estados, [401, 401, 429]);
+});

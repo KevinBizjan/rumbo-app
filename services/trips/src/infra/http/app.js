@@ -15,7 +15,7 @@ export function crearApp({ pool, carpetaMigraciones, casosDeUso, storeIdempotenc
   const app = express();
   app.use(contextoDePedido);
   app.use(crearRegistroDePedidos(logger, { metricas: crearMetricasHttp({ servicio: 'trips' }) }));
-  aplicarSeguridadBase(app, { origenes: config.origenesCors });
+  aplicarSeguridadBase(app, { origenes: config.origenesCors, proxiesConfiables: config.proxiesConfiables });
   app.use(crearRutasDeSalud({ pool, carpetaMigraciones, logger }));
   app.use(crearRutaDeMetricas({ claveInterna: config.claveInterna }));
   app.use(crearRutas({ casosDeUso, storeIdempotencia, config, logger }));
