@@ -221,6 +221,7 @@ Toda la configuración sale de variables de entorno, validada con zod al arranca
 | `INTERNAL_API_KEY` (mín. 16 caracteres) | todos (`/metricas`); trips y location también para `/interno/*` | valor de ejemplo |
 | `CORS_ORIGENES` (lista separada por comas) | todos | `http://localhost:8080,http://localhost:5173` (la web actual y el servidor de desarrollo de la app Vue) |
 | `SHUTDOWN_TIMEOUT_MS` | todos | `10000` |
+| `PROXIES_CONFIABLES` (opcional, de 0 a 5) | todos | `0`; `1` detrás del proxy del despliegue. Con `0` se ignora `X-Forwarded-For` y el límite de tasa usa la IP de la conexión |
 | `OTEL_SDK_DISABLED` | todos | `true` (apagado) o `false` |
 | `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS` (obligatoria la primera si `OTEL_SDK_DISABLED=false`) | todos | no van en `.env.example`: solo en el `.env` de la máquina |
 | `OTEL_SERVICE_NAME` | todos | `identity`, `trips`, `location` (lo fija el compose; si falta se deduce de la carpeta del servicio) |
@@ -301,6 +302,10 @@ Un `docker compose up` levanta: `postgres` y `redis` (cada uno con healthcheck),
 - Los datos de Postgres viven en el volumen `postgres-datos`, así que sobreviven a `docker compose down`. `docker/postgres/init.sql` solo corre cuando el volumen está vacío: si cambia, hay que recrearlo con `docker compose down -v`.
 - La imagen corre con el usuario `node`, no como root, y `.dockerignore` deja afuera `.env` y `node_modules`.
 
+### Producción
+
+El `docker-compose.yml` de la raíz es para desarrollo y presentación local. El de producción está en `despliegue/` (ADR 0021, guía en `docs/despliegue.md`): una sola entrada pública (Caddy), Postgres y Redis solo en la red interna, imágenes versionadas por commit en GHCR, secretos en un `.env` del servidor y `PROXIES_CONFIABLES=1` en los tres servicios. `despliegue/actualizar.sh` migra, reemplaza y vuelve atrás si falla; `.github/workflows/cd.yml` publica las imágenes y despliega por SSH.
+
 ## 12. Scripts npm (raíz)
 
 | Script | Qué hace |
@@ -317,6 +322,7 @@ Un `docker compose up` levanta: `postgres` y `redis` (cada uno con healthcheck),
 | `npm run simular` | Simulador de choferes y pasajeros |
 | `npm run demo:preparar` | Deja el sistema listo para la demo (`tools/preparar-demo`): `docker compose down -v`, `up --build --wait`, `npm run setup` y comprobaciones de los seis servicios, `/health` y `/ready`, datos de prueba y valores del `.env`. Pide confirmación antes de borrar; `--sin-borrar` y `--solo-comprobar` no destruyen nada |
 | `npm run medir:solicitud` / `medir:carrera` | Mediciones con autocannon |
+| `npm run humo -- --url <direccion>` | Comprobación de humo de un despliegue (`tools/humo`); sale con código 1 si algo falla |
 
 `migrar` y `seed` de la raíz recorren los workspaces con `npm run <script> --workspaces --if-present`: cada servicio declara en su `package.json` los suyos (`node --env-file=../../.env scripts/migrar.js`), así que un servicio sin seed simplemente no lo define, y se puede migrar uno solo con `npm run migrar -w @rumbo/trips`. Si un servicio falla, el script termina con código distinto de 0 y `setup` se corta ahí.
 

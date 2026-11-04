@@ -100,6 +100,7 @@ Creados por `npm run setup`.
 | `npm run simular` | Simulador de 500 choferes |
 | `npm run demo:preparar` | Deja el sistema listo para la demo: reinicia con datos limpios (pide confirmación), carga el seed y comprueba servicios, datos y `.env`. `-- --sin-borrar` conserva los datos y `-- --solo-comprobar` no toca Docker |
 | `npm run medir:solicitud`, `medir:carrera` | Mediciones con autocannon |
+| `npm run humo -- --url <direccion>` | Comprobación de humo de un despliegue: front, salud de los servicios, rutas internas cerradas y un login real. Ver `docs/despliegue.md` |
 | `npm run dev:frontend` | App Vue nueva en modo desarrollo (`http://localhost:5173`, con recarga). Necesita los servicios levantados |
 | `npm run build:frontend` | Genera la app Vue en `frontend/dist` (archivos estáticos, sin internet en el navegador) |
 
@@ -115,6 +116,7 @@ Creados por `npm run setup`.
 | [`docs/modulos/`](docs/modulos) | Módulos de Kevin, Diego y Sebas, y módulo de cierre |
 | [`docs/front-demo.md`](docs/front-demo.md) | Qué muestra la web en la presentación y en qué orden se construye |
 | [`docs/adr/`](docs/adr) | Decisiones de arquitectura |
+| [`docs/despliegue.md`](docs/despliegue.md) | Cómo publicar en un servidor, actualizar, volver atrás, respaldar y el CD |
 | [`docs/mediciones.md`](docs/mediciones.md) | Informe de medición |
 | [`demo/observabilidad.md`](demo/observabilidad.md) | Demos de operación, Grafana Cloud y el servicio caído (el tablero está en `docs/observabilidad/tablero.json`) |
 | [`docs/ataque.md`](docs/ataque.md) | Bitácora de ataque y respuestas a los hallazgos recibidos |

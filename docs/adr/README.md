@@ -72,3 +72,4 @@ Son trece; la cátedra pide seis como mínimo, de los cuales cinco son obligator
 | [0018](0018-consultas-previas-al-pedido-zonas-y-choferes-cercanos.md) | El pasajero consulta las zonas y los choferes cercanos antes de pedir | aceptado |
 | [0019](0019-el-chofer-consulta-su-propio-perfil.md) | El chofer consulta su propio perfil y su estado | aceptado |
 | [0020](0020-pruebas-de-componentes-con-vitest.md) | Probamos los componentes del front con Vitest | propuesto |
+| [0021](0021-despliegue-con-compose-caddy-y-cd-por-ssh.md) | Desplegamos con Docker Compose, Caddy y un CD por SSH | propuesto |
