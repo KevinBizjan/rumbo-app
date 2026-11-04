@@ -242,3 +242,56 @@ describe('mapa-vivo: qué dibuja', () => {
     expect(mapa.find('[aria-label="Acercar"]').exists()).toBe(false);
   });
 });
+
+describe('mapa-vivo: mapa base de calles', () => {
+  const URL_BASE = 'https://tile.openstreetmap.org';
+  const teselas = (mapa) => mapa.findAll('.teselas img');
+
+  it('sin dirección de teselas no dibuja imágenes y muestra la cuadrícula', () => {
+    const mapa = montarMapa({ urlTeselas: '' });
+    expect(teselas(mapa)).toHaveLength(0);
+    expect(mapa.text()).toContain('Cuadrícula');
+  });
+
+  it('con dirección dibuja las teselas bajo el SVG, con el origen como referer', () => {
+    const mapa = montarMapa({ urlTeselas: URL_BASE });
+    expect(teselas(mapa).length).toBeGreaterThan(0);
+    for (const imagen of teselas(mapa)) {
+      expect(imagen.attributes('src')).toMatch(/^https:\/\/tile\.openstreetmap\.org\/\d+\/\d+\/\d+\.png$/);
+      expect(imagen.attributes('referrerpolicy')).toBe('origin');
+    }
+    expect(mapa.find('.teselas').element.nextElementSibling.tagName.toLowerCase()).toBe('svg');
+  });
+
+  it('el SVG está posicionado: sin eso el navegador pinta las teselas (posicionadas) encima de los marcadores', () => {
+    const mapa = montarMapa({ urlTeselas: URL_BASE });
+    expect(lienzo(mapa).classes()).toContain('relative');
+  });
+
+  it('mientras ninguna tesela cargó sigue la cuadrícula; al cargar una se reemplaza por el mapa y aparece la atribución', async () => {
+    const mapa = montarMapa({ urlTeselas: URL_BASE });
+    expect(mapa.text()).toContain('Cuadrícula');
+    expect(mapa.text()).not.toContain('OpenStreetMap');
+    await teselas(mapa)[0].trigger('load');
+    expect(mapa.text()).not.toContain('Cuadrícula');
+    expect(mapa.get('a').text()).toContain('OpenStreetMap');
+  });
+
+  it('una tesela que falla se quita, y si fallan todas queda la cuadrícula', async () => {
+    const mapa = montarMapa({ urlTeselas: URL_BASE });
+    const cantidad = teselas(mapa).length;
+    await teselas(mapa)[0].trigger('error');
+    expect(teselas(mapa)).toHaveLength(cantidad - 1);
+    while (teselas(mapa).length > 0) await teselas(mapa)[0].trigger('error');
+    expect(mapa.text()).toContain('Cuadrícula');
+  });
+
+  it('las teselas siguen el arrastre del mapa', async () => {
+    const mapa = montarMapa({ urlTeselas: URL_BASE });
+    const antes = teselas(mapa)[0].attributes('style');
+    await presionar(mapa, 300, 300);
+    await mover(mapa, 380, 300);
+    await soltar(mapa, 380, 300);
+    expect(teselas(mapa)[0].attributes('style')).not.toBe(antes);
+  });
+});
