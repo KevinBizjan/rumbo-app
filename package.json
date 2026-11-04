@@ -31,7 +31,8 @@
     "setup": "npm run migrar && npm run seed",
     "dev:frontend": "npm run dev -w @rumbo/frontend",
     "build:frontend": "npm run build -w @rumbo/frontend",
-    "test:frontend": "npm run test -w @rumbo/frontend"
+    "test:frontend": "npm run test -w @rumbo/frontend",
+    "humo": "node tools/humo/src/humo.js"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
