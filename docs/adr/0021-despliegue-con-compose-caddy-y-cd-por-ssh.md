@@ -46,6 +46,7 @@ Opción A.
 - **CD.** `.github/workflows/cd.yml`: cuando el CI de `main` termina en verde construye y sube las dos imágenes a GHCR con el commit como tag. El despliegue por SSH corre solo si la variable del repositorio `DESPLIEGUE_AUTOMATICO` vale `true` y siempre se puede lanzar a mano (Run workflow). Termina con `npm run humo` contra la URL pública.
 - **Comprobación de humo** (`tools/humo`): sin dependencias, comprueba front, `/health` y `/ready` de los tres servicios, que `metricas` e `interno` no salgan por el proxy, cabeceras de seguridad y un login real contra una ruta de otro servicio.
 - **CI.** Un job nuevo construye las imágenes de producción, levanta el stack con un `.env` de secretos descartables, migra, carga el seed y corre `humo`. Un error en el Dockerfile, el Caddyfile o el compose rompe el CI antes de llegar al servidor.
+- **Notebook y túnel.** `npm run produccion:local` levanta el mismo stack en cualquier máquina con Docker (Node puro, sin bash) y, con `--tunel`, lo publica con ngrok en un dominio fijo gratuito. Se descartó el túnel rápido de Cloudflare porque no soporta SSE. Caddy confía en los rangos privados de la red de Docker y reenvía `{client_ip}` como `X-Forwarded-For`, de modo que el límite de login es por visitante también detrás del túnel; en un servidor con IP pública el visitante no está en un rango privado y su cabecera se ignora.
 - **Respaldos.** `respaldar.sh` hace `pg_dump` de las tres bases y conserva 14 días; `restaurar.sh` las recupera.
 
 ## Consecuencias

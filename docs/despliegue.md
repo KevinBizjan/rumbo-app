@@ -87,10 +87,44 @@ Comprueba el front, `/health` y `/ready` de los tres servicios, que `metricas` e
 
 `respaldar.sh` hace `pg_dump` de las tres bases en `respaldos/AAAA-MM-DD-HHMM/` y borra las de más de 14 días. Para que corra cada noche: `0 3 * * * cd ~/rumbo && ./respaldar.sh >> respaldos/respaldar.log 2>&1`. Los respaldos quedan en el mismo servidor: conviene copiarlos afuera. `restaurar.sh` reemplaza la base: parar antes el servicio que la usa.
 
-## Probar el stack de producción en la propia máquina
+## Publicar desde una notebook
+
+Sin servidor: el mismo stack de producción corre en cualquier notebook con Docker, y un túnel de ngrok le da una dirección pública con HTTPS mientras la notebook esté encendida. Sirve para la presentación y funciona igual en otra notebook (hace falta el repositorio, Docker y, la primera vez, internet para bajar las imágenes base).
+
+```bash
+npm ci
+npm run produccion:local
+```
+
+Arma `despliegue/.env` con secretos nuevos (si ya existe lo conserva), construye las imágenes, migra, carga los usuarios de prueba, levanta todo y corre la comprobación de humo. Queda en `http://localhost:8080` (`-- --puerto 8088` para otro puerto) con las demos encendidas. Las imágenes construidas quedan en caché: para presentar sin internet, correrlo una vez antes.
+
+```bash
+npm run produccion:local -- --bajar     # apaga y conserva los datos
+npm run produccion:local -- --borrar    # apaga, borra los datos y el .env
+```
+
+### Con una dirección pública (ngrok)
+
+1. Crear una cuenta gratuita en ngrok.com. En el panel, *Domains*: reclamar el dominio gratuito (tiene la forma `algo.ngrok-free.app`) y copiar el *authtoken*.
+2. Agregar al final de `despliegue/.env` (el archivo no se versiona; el token no se pega en ningún otro lado):
+
+   ```
+   NGROK_AUTHTOKEN=<tu token>
+   NGROK_DOMINIO=algo.ngrok-free.app
+   ```
+3. `npm run produccion:local -- --tunel`. Al final imprime la dirección pública y le pasa la comprobación de humo.
+
+Detalles a conocer:
+
+- Se usa ngrok y no el túnel rápido de Cloudflare porque este último no soporta SSE (según su documentación) y el seguimiento en vivo del viaje depende de SSE.
+- En el plan gratuito, la primera visita desde un navegador muestra una pantalla de aviso de ngrok con un botón para continuar; las llamadas de la app no se ven afectadas.
+- Caddy toma la IP real del visitante del `X-Forwarded-For` del túnel, así que el límite de intentos de login es por visitante y no compartido por todos.
+- La dirección solo responde mientras la notebook y Docker estén encendidos.
+
+## Probar el stack de producción a mano
 
 ```bash
 docker compose -f despliegue/docker-compose.yml -f despliegue/docker-compose.build.yml build
 ```
 
-Con `despliegue/.env` armado (`REGISTRO=local`, `TAG=local`, `PUERTO_HTTP=8088`), se levantan `postgres` y `redis`, se corren las migraciones y el seed como en `actualizar.sh`, y después `docker compose up -d --wait`. El CI hace exactamente esto en cada pull request.
+Con `despliegue/.env` armado (`REGISTRO=local`, `TAG=local`, `PUERTO_HTTP=8088`), se levantan `postgres` y `redis`, se corren las migraciones y el seed como en `actualizar.sh`, y después `docker compose up -d --wait`. `npm run produccion:local` hace todo eso, y el CI lo hace en cada pull request.
