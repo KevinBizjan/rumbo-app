@@ -118,7 +118,7 @@ async function levantar({ puerto, tunel }) {
   await paso('Comprobando el despliegue', () => comprobar(url));
   escribir(`\nListo: ${url}`);
   if (dominio) await publicarConTunel(dominio);
-  escribir('Los usuarios de prueba están en el README. Para apagar: npm run produccion:local -- --bajar');
+  escribir('Los usuarios de prueba están en el README. Para apagar: npm run produccion:bajar');
 }
 
 let argumentos;

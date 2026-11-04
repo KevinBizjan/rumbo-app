@@ -99,7 +99,7 @@ npm run produccion:local
 Arma `despliegue/.env` con secretos nuevos (si ya existe lo conserva), construye las imágenes, migra, carga los usuarios de prueba, levanta todo y corre la comprobación de humo. Queda en `http://localhost:8080` (`-- --puerto 8088` para otro puerto) con las demos encendidas. Las imágenes construidas quedan en caché: para presentar sin internet, correrlo una vez antes.
 
 ```bash
-npm run produccion:local -- --bajar     # apaga y conserva los datos
+npm run produccion:bajar                # apaga y conserva los datos
 npm run produccion:local -- --borrar    # apaga, borra los datos y el .env
 ```
 
@@ -112,7 +112,7 @@ npm run produccion:local -- --borrar    # apaga, borra los datos y el .env
    NGROK_AUTHTOKEN=<tu token>
    NGROK_DOMINIO=algo.ngrok-free.app
    ```
-3. `npm run produccion:local -- --tunel`. Al final imprime la dirección pública y le pasa la comprobación de humo.
+3. `npm run produccion:tunel`. Al final imprime la dirección pública y le pasa la comprobación de humo.
 
 Detalles a conocer:
 
@@ -120,6 +120,7 @@ Detalles a conocer:
 - En el plan gratuito, la primera visita desde un navegador muestra una pantalla de aviso de ngrok con un botón para continuar; las llamadas de la app no se ven afectadas.
 - Caddy toma la IP real del visitante del `X-Forwarded-For` del túnel, así que el límite de intentos de login es por visitante y no compartido por todos.
 - La dirección solo responde mientras la notebook y Docker estén encendidos.
+- `produccion:tunel` y `produccion:bajar` existen porque en PowerShell `npm run ... -- --opcion` puede perder la opción; en otras terminales `npm run produccion:local -- --tunel` es equivalente.
 
 ## Probar el stack de producción a mano
 
