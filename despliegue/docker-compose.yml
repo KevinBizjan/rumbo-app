@@ -145,6 +145,20 @@ services:
     logging: *logs
     networks: [interna]
 
+  # Opcional (--profile tunel): publica el proxy en un dominio fijo de ngrok. No hace falta en un servidor con IP pública.
+  tunel:
+    image: ngrok/ngrok:3
+    profiles: [tunel]
+    command: ["http", "--url=${NGROK_DOMINIO:-}", "proxy:80"]
+    environment:
+      NGROK_AUTHTOKEN: ${NGROK_AUTHTOKEN:-}
+    depends_on:
+      proxy:
+        condition: service_healthy
+    restart: unless-stopped
+    logging: *logs
+    networks: [interna]
+
 networks:
   interna:
 

@@ -1,5 +1,9 @@
 {
 	admin off
+	# Un túnel (ngrok) en la red de Docker es de confianza: de su X-Forwarded-For sale la IP real del visitante.
+	servers {
+		trusted_proxies static private_ranges
+	}
 }
 
 # Salud del propio proxy, solo dentro de la red de Docker: lo usa el healthcheck del compose.
@@ -27,18 +31,23 @@ http://:8081 {
 		respond @internas 404
 
 		handle_path /api/identity/* {
-			reverse_proxy identity:3001
+			reverse_proxy identity:3001 {
+				header_up X-Forwarded-For {client_ip}
+			}
 		}
 
 		handle_path /api/trips/* {
 			# Sin buffer: el seguimiento en vivo (SSE) tiene que llegar evento por evento.
 			reverse_proxy trips:3002 {
+				header_up X-Forwarded-For {client_ip}
 				flush_interval -1
 			}
 		}
 
 		handle_path /api/location/* {
-			reverse_proxy location:3003
+			reverse_proxy location:3003 {
+				header_up X-Forwarded-For {client_ip}
+			}
 		}
 
 		handle {
