@@ -23,6 +23,12 @@
   }
 }
 
+@layer components {
+  @media (prefers-color-scheme: dark) {
+    .teselas img { filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9) saturate(0.6); }
+  }
+}
+
 @layer utilities {
   .marcador-estatico { transition: transform 0.6s ease; }
   .marcador-movil { transition: transform 1.3s linear; }
