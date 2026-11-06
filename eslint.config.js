@@ -36,7 +36,7 @@ export default [
     },
   },
   {
-    files: ['frontend/tests-componentes/**/*.js'],
+    files: ['frontend/tests-componentes/**/*.js', 'frontend/public/**/*.js'],
     languageOptions: {
       globals: globals.browser,
     },

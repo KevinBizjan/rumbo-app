@@ -18,11 +18,11 @@ Origen: corrección del profesor. La base pedida (tres servicios, concurrencia, 
 | **T1 — Tests del front** (hecho) | Rehacer `web/tests` para el código fuente de los componentes (no el bundle): seguridad del front y pruebas de componentes | Sebas | F1 |
 | **E1 — Playwright** | Pruebas end-to-end del flujo real en el navegador (login, pedir, aceptar, finalizar, viaje ajeno 404, variante B). En el CI | Kevin + Sebas | F3, ADR 0017 |
 | **C1 — K6** | Pruebas de estrés: aceptaciones simultáneas, lluvia de ubicaciones, estimaciones concurrentes, con umbrales y reportes. En el CI | Kevin + Diego | ADR 0017 |
-| **O1 — Despliegue + CD** | VPS o plataforma, HTTPS, pipeline de CD. El sistema accesible para la semana de ataque | Kevin | — |
+| **O1 — Despliegue + CD** (hecho; detalle en `docs/despliegue.md`) | Compose de producción con Caddy como única entrada y HTTPS con dominio, imágenes en GHCR, CD por SSH con vuelta atrás, comprobación de humo y respaldos | Kevin | ADR 0021 |
 
 ## Orden recomendado
 
-1. **O1 (despliegue)** y **F1 (front base)** en paralelo. O1 hace falta igual para la semana de ataque; no depende del front.
+1. **O1 (despliegue)** y **F1 (front base)** en paralelo; O1 no depende del front.
 2. **F2 (mapa en vivo)** y **F3 (pantallas)** sobre F1, con **T1** acompañando cada pantalla.
 3. **E1 (Playwright)** cuando el flujo está en Vue.
 4. **C1 (K6)** en paralelo; no depende del front.

@@ -12,7 +12,10 @@ export const esquemaClaveIdempotencia = z
   .string()
   .regex(/^[A-Za-z0-9_-]{8,128}$/, 'Debe tener de 8 a 128 caracteres entre letras, dígitos, - y _');
 
-export function aplicarSeguridadBase(app, { origenes }) {
+// Detrás de un proxy, req.ip sale de X-Forwarded-For solo si se declara cuántos proxies hay: sin eso, el límite
+// de tasa vería a todos los clientes con la IP del proxy. Con 0 la cabecera se ignora y no se puede falsificar.
+export function aplicarSeguridadBase(app, { origenes, proxiesConfiables = 0 }) {
+  app.set('trust proxy', proxiesConfiables);
   app.use(helmet());
   app.use(cors({
     origin: origenes,

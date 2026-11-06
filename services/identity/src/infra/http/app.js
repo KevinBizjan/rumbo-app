@@ -13,7 +13,7 @@ export function crearApp({ pool, carpetaMigraciones, casosDeUso, storeIdempotenc
   const app = express();
   app.use(contextoDePedido);
   app.use(crearRegistroDePedidos(logger, { metricas: crearMetricasHttp({ servicio: 'identity' }) }));
-  aplicarSeguridadBase(app, { origenes: config.origenesCors });
+  aplicarSeguridadBase(app, { origenes: config.origenesCors, proxiesConfiables: config.proxiesConfiables });
   app.use(crearRutasDeSalud({ pool, carpetaMigraciones, logger }));
   app.use(crearRutaDeMetricas({ claveInterna: config.claveInterna }));
   app.use(crearRutasDeAutenticacion({ casosDeUso, storeIdempotencia, config, logger }));

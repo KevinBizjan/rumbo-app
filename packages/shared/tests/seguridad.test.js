@@ -136,3 +136,27 @@ test('validar no acepta esquemas que dejan pasar campos no declarados', () => {
   assert.throws(() => validar({ body: z.object({ nombre: z.string() }) }), /strictObject/);
   assert.throws(() => validar({ query: z.object({}) }), /query/);
 });
+
+async function ipVista(proxiesConfiables, encabezados) {
+  const app = express();
+  aplicarSeguridadBase(app, { origenes: [ORIGEN_PERMITIDO], proxiesConfiables });
+  app.get('/ip', (req, res) => res.json({ ip: req.ip }));
+  const servidor = await levantar(app);
+  try {
+    return (await (await fetch(`${servidor.url}/ip`, { headers: encabezados })).json()).ip;
+  } finally {
+    await servidor.cerrar();
+  }
+}
+
+test('sin proxies confiables ignora X-Forwarded-For: la IP no se puede falsificar', async () => {
+  assert.notEqual(await ipVista(0, { 'X-Forwarded-For': '203.0.113.7' }), '203.0.113.7');
+});
+
+test('con un proxy confiable la IP del cliente sale de X-Forwarded-For', async () => {
+  assert.equal(await ipVista(1, { 'X-Forwarded-For': '203.0.113.7' }), '203.0.113.7');
+});
+
+test('con un proxy confiable toma la última IP que agregó el proxy y no una falsificada por el cliente', async () => {
+  assert.equal(await ipVista(1, { 'X-Forwarded-For': '1.2.3.4, 203.0.113.7' }), '203.0.113.7');
+});
