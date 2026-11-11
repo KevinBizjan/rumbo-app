@@ -98,6 +98,10 @@ npm run setup             migrar y cargar datos de prueba
 npm test                  todos los tests
 npm run test:concurrencia solo carreras
 npm run test:frontend     componentes, vistas y composables del front (Vitest)
+npm run produccion:local  stack de producción en localhost:8080 (--puerto 8088 para otro)
+npm run e2e               pruebas end-to-end con Playwright (necesita el stack de producción local)
+npm run e2e:ver           las mismas con el navegador visible y ralentizado (E2E_LENTO en ms)
+npm run e2e:reporte       abre el reporte HTML de la última corrida
 npm run lint
 npm run audit
 ```

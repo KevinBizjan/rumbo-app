@@ -225,6 +225,7 @@ Toda la configuración sale de variables de entorno, validada con zod al arranca
 | `OTEL_SDK_DISABLED` | todos | `true` (apagado) o `false` |
 | `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS` (obligatoria la primera si `OTEL_SDK_DISABLED=false`) | todos | no van en `.env.example`: solo en el `.env` de la máquina |
 | `OTEL_SERVICE_NAME` | todos | `identity`, `trips`, `location` (lo fija el compose; si falta se deduce de la carpeta del servicio) |
+| `E2E_URL`, `E2E_LENTO`, `E2E_CLAVE_PASAJERO`, `E2E_CLAVE_CHOFER`, `E2E_CLAVE_OPERADOR`, `E2E_CLAVE_ADMIN` (todas opcionales) | pruebas e2e (`e2e/datos.js`) | `http://localhost:8088`, `400` (solo con `e2e:ver`), y las contraseñas de prueba del README. No van en `.env.example`: no son de los servicios |
 | `POSTGRES_USER`, `POSTGRES_PASSWORD` | compose | `rumbo` |
 | `IDENTITY_PORT`, `IDENTITY_DATABASE_URL` | identity | `3001` |
 | `JWT_EXPIRA_MIN`, `ARGON2_MEMORIA_KIB` (mín. 19456), `ARGON2_TIEMPO` (mín. 2), `LOGIN_LIMITE`, `LOGIN_VENTANA_S` (también limitan el registro) | identity | `60`, `19456`, `2`, `5`, `60` |
