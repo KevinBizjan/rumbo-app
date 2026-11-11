@@ -9,7 +9,8 @@
     "packages/*",
     "services/*",
     "tools/*",
-    "frontend"
+    "frontend",
+    "e2e"
   ],
   "scripts": {
     "dev:identity": "node --env-file=.env --watch --import @rumbo/shared/instrumentacion.js services/identity/src/servidor.js",
@@ -35,7 +36,10 @@
     "humo": "node tools/humo/src/humo.js",
     "produccion:local": "node tools/produccion-local/src/levantar.js",
     "produccion:tunel": "node tools/produccion-local/src/levantar.js --tunel",
-    "produccion:bajar": "node tools/produccion-local/src/levantar.js --bajar"
+    "produccion:bajar": "node tools/produccion-local/src/levantar.js --bajar",
+    "e2e": "npm run test -w e2e --",
+    "e2e:ver": "npm run ver -w e2e --",
+    "e2e:reporte": "npm run reporte -w e2e"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
