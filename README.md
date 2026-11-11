@@ -103,6 +103,9 @@ Creados por `npm run setup`.
 | `npm run produccion:local` | Levanta el stack de producción (Caddy, imágenes de producción, datos de prueba) en esta máquina. `npm run produccion:tunel` lo publica con ngrok y `npm run produccion:bajar` lo apaga. Ver `docs/despliegue.md` |
 | `npm run humo -- --url <direccion>` | Comprobación de humo de un despliegue: front, salud de los servicios, rutas internas cerradas y un login real. Ver `docs/despliegue.md` |
 | `npm run dev:frontend` | App Vue nueva en modo desarrollo (`http://localhost:5173`, con recarga). Necesita los servicios levantados |
+| `npm run e2e` | Pruebas end-to-end con Playwright en un navegador real (Chromium, sin ventana) contra el stack de producción local (`npm run produccion:local`, con `URL_TESELAS=` vacía y `LOGIN_LIMITE=100` en `despliegue/.env`). Dirección con `E2E_URL` (por defecto `http://localhost:8088`). La primera vez: `npx playwright install chromium`. Ver `docs/pruebas-e2e.md` |
+| `npm run e2e:ver` | Las mismas pruebas con el navegador visible y ralentizado, para la demo (`E2E_LENTO` en milisegundos, 400 por defecto) |
+| `npm run e2e:reporte` | Abre el reporte HTML de la última corrida (pasos, capturas, video y trace de lo que falló) |
 | `npm run build:frontend` | Genera la app Vue en `frontend/dist` (archivos estáticos; lo único que el navegador baja de internet son las teselas del mapa, ADR 0022) |
 
 ## Documentación
@@ -117,6 +120,7 @@ Creados por `npm run setup`.
 | [`docs/modulos/`](docs/modulos) | Módulos de Kevin, Diego y Sebas, y módulo de cierre |
 | [`docs/front-demo.md`](docs/front-demo.md) | Qué muestra la web en la presentación y en qué orden se construye |
 | [`docs/adr/`](docs/adr) | Decisiones de arquitectura |
+| [`docs/pruebas-e2e.md`](docs/pruebas-e2e.md) | Pruebas end-to-end con Playwright: qué cubren, cómo correrlas, cómo mostrarlas en la defensa y cómo editarlas |
 | [`docs/despliegue.md`](docs/despliegue.md) | Cómo publicar en un servidor, actualizar, volver atrás, respaldar y el CD |
 | [`docs/mediciones.md`](docs/mediciones.md) | Informe de medición |
 | [`demo/observabilidad.md`](demo/observabilidad.md) | Demos de operación, Grafana Cloud y el servicio caído (el tablero está en `docs/observabilidad/tablero.json`) |

@@ -29,3 +29,11 @@ Playwright para E2E y K6 para carga, **aditivos**. La suite de `node:test` no ca
 - Playwright necesita descargar navegadores al instalar; se corre antes de la defensa, que es sin internet. K6 es un binario que se instala en la máquina de la demo.
 - La suite de `node:test` que exige la cátedra queda intacta; estas herramientas no son excusa para bajar su cobertura.
 - Se documentan como módulos propios (ver `docs/modulos/fase-2-produccion.md`), con sus comandos en el README.
+
+## Nota de implementación — E1 (Playwright)
+
+- Vive en el workspace `e2e/` (`@playwright/test` como única dependencia nueva, JavaScript sin TypeScript, Chromium, un solo worker porque las pruebas comparten base). Los scripts de la raíz son `npm run e2e`, `e2e:ver` (navegador visible y ralentizado con `E2E_LENTO`) y `e2e:reporte`. La guía para correrlas, mostrarlas y editarlas está en `docs/pruebas-e2e.md`.
+- Corren contra el stack de producción local (Caddy, imágenes de producción), con `URL_TESELAS=` vacía para no depender de internet y `LOGIN_LIMITE=100` para que el límite de login no corte la corrida. En el CI entran en el job `stack-de-produccion`, después de la comprobación de humo, y suben el reporte HTML como artefacto si fallan.
+- Cada prueba parte y termina con el sistema sin viajes abiertos ni choferes disponibles: se prepara y se limpia por API (el operador cancela lo que quedó). La sesión se carga por API en `sessionStorage`, que es donde el front la guarda; `storageState` de Playwright no incluye `sessionStorage`. El login por pantalla se prueba aparte.
+- Los valores que se cambian para explicar o romper una prueba están todos en `e2e/datos.js`.
+- Consecuencia: `npm run e2e` necesita Docker, el stack levantado y Chromium instalado (`npx playwright install chromium`); no forma parte de `npm test`.

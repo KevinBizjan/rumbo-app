@@ -3,7 +3,7 @@ import vue from 'eslint-plugin-vue';
 import globals from 'globals';
 
 export default [
-  { ignores: ['frontend/dist/**'] },
+  { ignores: ['frontend/dist/**', 'e2e/reporte/**', 'e2e/resultados/**'] },
   js.configs.recommended,
   {
     languageOptions: {

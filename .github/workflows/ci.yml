@@ -66,6 +66,13 @@ jobs:
           node-version: 22
           cache: npm
 
+      # Sin --with-deps: el apt del runner no resolvía los espejos de Ubuntu (falló así en el PR #24). Primero, para fallar rápido.
+      - name: Instalar dependencias y Chromium para Playwright
+        working-directory: .
+        run: |
+          npm ci
+          npx playwright install chromium
+
       - name: Armar el .env de producción con secretos descartables
         run: |
           secreto=$(openssl rand -hex 24)
@@ -74,6 +81,8 @@ jobs:
               -e "s|^TAG=.*|TAG=ci|" \
               -e "s|^PUERTO_HTTP=.*|PUERTO_HTTP=8080|" \
               -e "s|^PUERTO_HTTPS=.*|PUERTO_HTTPS=8443|" \
+              -e "s|^LOGIN_LIMITE=.*|LOGIN_LIMITE=100|" \
+              -e "s|^URL_TESELAS=.*|URL_TESELAS=|" \
               .env.produccion.example > .env
 
       - name: Construir las imágenes y levantar las bases
@@ -97,8 +106,21 @@ jobs:
       - name: Comprobación de humo contra el proxy
         working-directory: .
         run: |
-          npm ci
           npm run humo -- --url http://localhost:8080 --usuario pasajero1@rumbo.test --clave Pasajero-2026-Rumbo --sin-demo
+
+      - name: Pruebas end-to-end con Playwright
+        working-directory: .
+        env:
+          E2E_URL: http://localhost:8080
+        run: npm run e2e
+
+      - name: Subir el reporte de Playwright
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: reporte-playwright
+          path: e2e/reporte
+          if-no-files-found: ignore
 
       - name: Logs del stack
         if: failure()

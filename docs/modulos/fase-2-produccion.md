@@ -16,7 +16,7 @@ Origen: corrección del profesor. La base pedida (tres servicios, concurrencia, 
 | **F2 — Mapa en vivo** (hecho) | Mapa SVG propio mejorado: zona, origen/destino y choferes moviéndose en tiempo real. Backend: extender `GET /operador/viajes` con la posición del chofer (api.md, modelo.md, tests) | Sebas + Diego | F1, ADR 0015 |
 | **F3 — Pantallas por rol** (hecho; detalle en `front-profesional.md`) | Migrar a Vue: pasajero, chofer, operador, administrador, y escenario/observabilidad/mediciones, con el diseño nuevo | Sebas | F1 |
 | **T1 — Tests del front** (hecho) | Rehacer `web/tests` para el código fuente de los componentes (no el bundle): seguridad del front y pruebas de componentes | Sebas | F1 |
-| **E1 — Playwright** | Pruebas end-to-end del flujo real en el navegador (login, pedir, aceptar, finalizar, viaje ajeno 404, variante B). En el CI | Kevin + Sebas | F3, ADR 0017 |
+| **E1 — Playwright** (hecho; detalle en `docs/pruebas-e2e.md`) | Pruebas end-to-end del flujo real en el navegador (login, pedir, aceptar, finalizar, viaje ajeno 404, variante B, carrera de aceptaciones) contra el stack de producción local, en `e2e/`. En el CI, después de la comprobación de humo | Kevin + Sebas | F3, ADR 0017 |
 | **C1 — K6** | Pruebas de estrés: aceptaciones simultáneas, lluvia de ubicaciones, estimaciones concurrentes, con umbrales y reportes. En el CI | Kevin + Diego | ADR 0017 |
 | **O1 — Despliegue + CD** (hecho; detalle en `docs/despliegue.md`) | Compose de producción con Caddy como única entrada y HTTPS con dominio, imágenes en GHCR, CD por SSH con vuelta atrás, comprobación de humo y respaldos | Kevin | ADR 0021 |
 

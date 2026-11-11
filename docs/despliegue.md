@@ -68,7 +68,7 @@ Configuración en Settings > Secrets and variables > Actions:
 | `CARPETA_DESPLIEGUE` | variable (opcional) | Carpeta en el servidor; por defecto `rumbo` |
 | `MODO_DEMO` | variable (opcional) | `true` si el servidor muestra las demos: `humo` deja de exigir que estén apagadas |
 
-El CI además construye las imágenes de producción, levanta el stack con secretos descartables y corre `humo` en cada pull request.
+El CI además construye las imágenes de producción, levanta el stack con secretos descartables y corre `humo` y las pruebas end-to-end de Playwright (`docs/pruebas-e2e.md`) en cada pull request; para esas pruebas el `.env` descartable lleva `LOGIN_LIMITE=100` y `URL_TESELAS=` vacía.
 
 ## Comprobación de humo
 
