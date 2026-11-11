@@ -74,6 +74,8 @@ jobs:
               -e "s|^TAG=.*|TAG=ci|" \
               -e "s|^PUERTO_HTTP=.*|PUERTO_HTTP=8080|" \
               -e "s|^PUERTO_HTTPS=.*|PUERTO_HTTPS=8443|" \
+              -e "s|^LOGIN_LIMITE=.*|LOGIN_LIMITE=100|" \
+              -e "s|^URL_TESELAS=.*|URL_TESELAS=|" \
               .env.produccion.example > .env
 
       - name: Construir las imágenes y levantar las bases
@@ -99,6 +101,24 @@ jobs:
         run: |
           npm ci
           npm run humo -- --url http://localhost:8080 --usuario pasajero1@rumbo.test --clave Pasajero-2026-Rumbo --sin-demo
+
+      - name: Instalar Chromium para Playwright
+        working-directory: .
+        run: npx playwright install --with-deps chromium
+
+      - name: Pruebas end-to-end con Playwright
+        working-directory: .
+        env:
+          E2E_URL: http://localhost:8080
+        run: npm run e2e
+
+      - name: Subir el reporte de Playwright
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: reporte-playwright
+          path: e2e/reporte
+          if-no-files-found: ignore
 
       - name: Logs del stack
         if: failure()
