@@ -105,6 +105,7 @@ services:
     environment:
       MODO_DEMO: ${MODO_DEMO:-false}
       URL_GRAFANA: ${URL_GRAFANA:-}
+      URL_TESELAS: ${URL_TESELAS-https://tile.openstreetmap.org}
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/salud"]
       interval: 10s

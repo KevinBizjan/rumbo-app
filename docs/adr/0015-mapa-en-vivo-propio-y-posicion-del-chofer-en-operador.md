@@ -1,6 +1,6 @@
 # ADR 0015 — Mapa en vivo propio en SVG y posición del chofer en los viajes del operador
 
-- **Estado:** aceptado
+- **Estado:** aceptado (la decisión del mapa, opción A, se amplió con teselas de OpenStreetMap en el [ADR 0022](0022-mapa-de-calles-con-teselas-de-openstreetmap.md); la del operador sigue vigente)
 - **Fecha:** 2026-10-30
 - **Participaron:** Kevin, Diego, Sebas
 

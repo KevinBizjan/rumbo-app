@@ -36,10 +36,11 @@ describe('el código fuente de frontend/ cumple las reglas de seguridad', () => 
     }
   });
 
-  it('no pide nada a internet: sin CDN, fuentes ni mapas externos', async () => {
+  it('no pide nada a internet salvo las teselas del mapa: sin CDN ni fuentes externas', async () => {
+    const permitidas = ['https://tile.openstreetmap.org', 'https://www.openstreetmap.org/copyright'];
     for (const { ruta, texto } of await fuentes()) {
       const externas = texto.match(/(?:https?:)?\/\/[a-z0-9.-]+\.[a-z]{2,}/gi) ?? [];
-      assert.deepEqual(externas, [], ruta);
+      assert.deepEqual(externas.filter((direccion) => !permitidas.some((permitida) => permitida.startsWith(direccion))), [], ruta);
     }
   });
 

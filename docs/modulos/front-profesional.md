@@ -8,6 +8,7 @@ La app nueva vive en `frontend/` (workspace `@rumbo/frontend`) y tiene todas las
 
 - **Cómo correrla:** con los servicios levantados, `npm run dev:frontend` abre `http://localhost:5173`. `npm run build:frontend` genera `frontend/dist` (estático, sin internet en el navegador; no se versiona).
 - **CORS:** `CORS_ORIGENES` incluye `http://localhost:5173` (ver `.env.example`).
+- **Mapa:** plano SVG propio con las calles de OpenStreetMap debajo (ADR 0022). Sin internet queda la cuadrícula y todo sigue funcionando.
 - **Diseño:** estilo app de viajes. El mapa ocupa toda la pantalla, las acciones van en un panel inferior en el móvil y flotante en el escritorio, con tema claro y oscuro según el sistema.
 - **Mapa propio en SVG, sin internet:** se arrastra, se acerca, dibuja la zona de servicio, los choferes disponibles cerca y los choferes moviéndose en vivo.
 
