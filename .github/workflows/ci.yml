@@ -66,12 +66,12 @@ jobs:
           node-version: 22
           cache: npm
 
-      # Antes de levantar Docker: después de levantarlo, el apt del runner dejó de resolver nombres (falló así en el PR #24).
+      # Sin --with-deps: el apt del runner no resolvía los espejos de Ubuntu (falló así en el PR #24). Primero, para fallar rápido.
       - name: Instalar dependencias y Chromium para Playwright
         working-directory: .
         run: |
           npm ci
-          npx playwright install --with-deps chromium
+          npx playwright install chromium
 
       - name: Armar el .env de producción con secretos descartables
         run: |
