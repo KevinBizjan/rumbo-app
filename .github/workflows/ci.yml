@@ -66,6 +66,13 @@ jobs:
           node-version: 22
           cache: npm
 
+      # Antes de levantar Docker: después de levantarlo, el apt del runner dejó de resolver nombres (falló así en el PR #24).
+      - name: Instalar dependencias y Chromium para Playwright
+        working-directory: .
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
       - name: Armar el .env de producción con secretos descartables
         run: |
           secreto=$(openssl rand -hex 24)
@@ -99,12 +106,7 @@ jobs:
       - name: Comprobación de humo contra el proxy
         working-directory: .
         run: |
-          npm ci
           npm run humo -- --url http://localhost:8080 --usuario pasajero1@rumbo.test --clave Pasajero-2026-Rumbo --sin-demo
-
-      - name: Instalar Chromium para Playwright
-        working-directory: .
-        run: npx playwright install --with-deps chromium
 
       - name: Pruebas end-to-end con Playwright
         working-directory: .
