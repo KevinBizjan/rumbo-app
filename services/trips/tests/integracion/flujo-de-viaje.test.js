@@ -128,6 +128,39 @@ test('un viaje en curso no trae cobro', async () => {
   assert.equal('cobro' in consulta.cuerpo, false);
 });
 
+test('si location no devuelve el recorrido se cobra la estimación y queda marcado', async () => {
+  await sembrarChofer(trips.base, { id: choferB.id });
+  const viaje = await sembrarViaje(trips.base, { choferId: choferB.id, hasta: 'en_curso' });
+
+  const respuesta = await cliente.pedir('POST', `/viajes/${viaje.id}/finalizar`, { token: tokenDe(choferB) });
+
+  assert.equal(respuesta.estado, 200);
+  assert.equal(respuesta.cuerpo.baseTarifaFinal, 'estimacion');
+  assert.equal(respuesta.cuerpo.precioFinalCent, viaje.precioEstimadoCent);
+  assert.equal(respuesta.cuerpo.distanciaRealM, null);
+  assert.equal(respuesta.cuerpo.cobro.montoCent, viaje.precioEstimadoCent);
+});
+
+test('con la pasarela caída responde 503, el viaje sigue en curso y no hay cobro; el reintento cobra', async () => {
+  await sembrarChofer(trips.base, { id: choferA.id });
+  const viaje = await sembrarViaje(trips.base, { choferId: choferA.id, hasta: 'en_curso' });
+  pasarela.caer();
+
+  const fallida = await cliente.pedir('POST', `/viajes/${viaje.id}/finalizar`, { token: chofer });
+
+  assert.equal(fallida.estado, 503);
+  assert.equal(fallida.cuerpo.error.codigo, 'SERVICIO_NO_DISPONIBLE');
+  assert.deepEqual(await estadoEnBase(viaje.id), { estado: 'en_curso', precio_final_cent: null, base_tarifa_final: null });
+  assert.equal(await contar('cobros'), 0);
+  assert.ok(trips.lineasDeLog.some((linea) => linea.includes('Error no controlado')));
+
+  pasarela.recuperar();
+  const reintento = await cliente.pedir('POST', `/viajes/${viaje.id}/finalizar`, { token: chofer });
+
+  assert.equal(reintento.estado, 200);
+  assert.equal(await contar('cobros'), 1);
+});
+
 test('finalizar dos veces cobra una vez y la segunda responde 409', async () => {
   await sembrarChofer(trips.base, { id: choferA.id });
   const viaje = await sembrarViaje(trips.base, { choferId: choferA.id, hasta: 'en_curso' });
