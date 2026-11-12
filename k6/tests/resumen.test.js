@@ -74,6 +74,11 @@ describe('armarResumen', () => {
     assert.deepEqual(JSON.parse(salida['k6/resultados/estimaciones-estres-produccion.json']), DATOS);
   });
 
+  it('no escribe los datos del setup, que son los tokens de los usuarios de prueba', () => {
+    const salida = armarResumen({ ...DATOS, setup_data: ['token-secreto'] }, OPCIONES);
+    assert.ok(!salida['k6/resultados/estimaciones-estres-produccion.json'].includes('token-secreto'));
+  });
+
   it('informa los umbrales que fallaron y, si no hay, que se cumplieron todos', () => {
     assert.ok(armarResumen(DATOS, OPCIONES).stdout.includes('Todos los umbrales se cumplieron.'));
     const fallida = { metrics: { ...METRICAS, 'errores{escalon:50}': { thresholds: { 'rate<0.05': { ok: false } } } } };

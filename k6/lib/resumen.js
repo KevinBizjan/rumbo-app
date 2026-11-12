@@ -58,6 +58,6 @@ export function armarResumen(datos, { escenario, perfil, destino, escalones = []
   return {
     stdout: `\n${texto}`,
     [`${base}.md`]: `# ${texto}`,
-    [`${base}.json`]: JSON.stringify(datos, null, 2),
+    [`${base}.json`]: JSON.stringify({ ...datos, setup_data: undefined }, null, 2),
   };
 }
