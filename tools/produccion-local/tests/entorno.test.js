@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { armarEntorno, dominioDeNgrok, leerValor } from '../src/entorno.js';
+import { armarEntorno, dominioDeNgrok, fijarValoresDeCarga, leerValor } from '../src/entorno.js';
 
 const PLANTILLA = [
   '# comentario con GENERAR no es un valor, pero se reemplaza igual',
@@ -47,6 +47,46 @@ describe('armarEntorno', () => {
     const entorno = armar({ plantilla: PLANTILLA.replaceAll('\n', '\r\n') });
     assert.ok(!entorno.includes('\r'));
     assert.equal(valorDe(entorno, 'LOG_LEVEL'), 'info');
+  });
+});
+
+describe('fijarValoresDeCarga', () => {
+  const ENTORNO = [
+    'PUERTO_HTTP=8080',
+    'CORS_ORIGENES=http://localhost:8080',
+    'URL_TESELAS=https://tile.openstreetmap.org',
+    'JWT_SECRET=secreto1',
+    'LOGIN_LIMITE=5',
+    'OLEADA_TAMANO=3',
+  ].join('\n');
+
+  const fijar = (entorno = ENTORNO, opciones = {}) => fijarValoresDeCarga(entorno, { puerto: 8088, choferesEnCarrera: 10, ...opciones });
+
+  it('sube el límite de login, vacía las teselas y iguala la oleada a los choferes de la carrera', () => {
+    const entorno = fijar();
+    assert.notEqual(leerValor(entorno, 'LOGIN_LIMITE'), '5');
+    assert.ok(Number(leerValor(entorno, 'LOGIN_LIMITE')) >= 1000);
+    assert.equal(leerValor(entorno, 'URL_TESELAS'), '');
+    assert.equal(leerValor(entorno, 'OLEADA_TAMANO'), '10');
+  });
+
+  it('mueve el puerto y el origen permitido al puerto pedido', () => {
+    const entorno = fijar(ENTORNO, { puerto: 8088 });
+    assert.equal(leerValor(entorno, 'PUERTO_HTTP'), '8088');
+    assert.equal(leerValor(entorno, 'CORS_ORIGENES'), 'http://localhost:8088');
+  });
+
+  it('conserva los secretos y agrega las variables que el archivo no tenía', () => {
+    const entorno = fijar('JWT_SECRET=secreto1\nPUERTO_HTTP=8080');
+    assert.equal(leerValor(entorno, 'JWT_SECRET'), 'secreto1');
+    assert.equal(leerValor(entorno, 'OLEADA_TAMANO'), '10');
+    assert.equal(leerValor(entorno, 'URL_TESELAS'), '');
+  });
+
+  it('es idempotente y no deja retornos de carro de un archivo de Windows', () => {
+    const una = fijar(ENTORNO.replaceAll('\n', '\r\n'));
+    assert.ok(!una.includes('\r'));
+    assert.equal(fijar(una), una);
   });
 });
 

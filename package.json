@@ -36,6 +36,7 @@
     "humo": "node tools/humo/src/humo.js",
     "produccion:local": "node tools/produccion-local/src/levantar.js",
     "produccion:tunel": "node tools/produccion-local/src/levantar.js --tunel",
+    "produccion:carga": "node tools/produccion-local/src/levantar.js --carga --puerto 8088",
     "produccion:bajar": "node tools/produccion-local/src/levantar.js --bajar",
     "e2e": "npm run test -w e2e --",
     "e2e:ver": "npm run ver -w e2e --",

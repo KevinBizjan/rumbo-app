@@ -16,6 +16,23 @@ export function armarEntorno({ plantilla, generarSecreto, puerto }) {
     .join('\n');
 }
 
+// Toda la carga sale de una sola IP: con el límite de login por defecto, el setup de K6 se cortaría.
+const LOGIN_LIMITE_DE_CARGA = '1000';
+
+export function fijarValoresDeCarga(entorno, { puerto, choferesEnCarrera }) {
+  const fijos = {
+    PUERTO_HTTP: String(puerto),
+    CORS_ORIGENES: `http://localhost:${puerto}`,
+    URL_TESELAS: '',
+    LOGIN_LIMITE: LOGIN_LIMITE_DE_CARGA,
+    OLEADA_TAMANO: String(choferesEnCarrera),
+  };
+  const lineas = entorno.split(/\r?\n/).filter((linea, posicion, todas) => linea !== '' || posicion < todas.length - 1);
+  const fijadas = lineas.map((linea) => fijarValor(linea, fijos));
+  const agregadas = Object.keys(fijos).filter((nombre) => !lineas.some((linea) => linea.startsWith(`${nombre}=`)));
+  return [...fijadas, ...agregadas.map((nombre) => `${nombre}=${fijos[nombre]}`), ''].join('\n');
+}
+
 function fijarValor(linea, fijos) {
   const [nombre] = linea.split('=', 1);
   return Object.hasOwn(fijos, nombre) ? `${nombre}=${fijos[nombre]}` : linea;
