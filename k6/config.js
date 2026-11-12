@@ -1,6 +1,6 @@
 export const CHOFERES_CARRERA = 10;
 export const PASAJEROS_CARRERA = 20;
-export const USUARIOS_PREPARADOS = 500;
+export const USUARIOS_PREPARADOS = 3200;
 
 const DESTINOS = ['desarrollo', 'produccion'];
 const PERFILES = ['demo', 'carga', 'estres'];
@@ -31,9 +31,9 @@ const PERFILES_DE_TASA = {
   },
   estres: {
     ejecutor: 'ramping-arrival-rate',
-    escalones: [25, 50, 100, 200, 400].map((tasa) => ({ tasa, duracionS: 40 })),
+    escalones: [25, 50, 100, 200, 400, 800, 1600, 3200].map((tasa) => ({ tasa, duracionS: 40 })),
     usuarios: USUARIOS_PREPARADOS,
-    vus: { iniciales: 50, maximos: 800 },
+    vus: { iniciales: 400, maximos: 800 },
     umbrales: { p95Ms: 1000, erroresMax: 0.05 },
   },
 };

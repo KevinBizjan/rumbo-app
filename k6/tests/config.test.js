@@ -34,10 +34,10 @@ describe('leerConfig', () => {
     assert.throws(() => leerConfig({ PERFIL: 'maraton' }), /PERFIL/);
   });
 
-  it('el perfil estres sube la tasa en cinco escalones de 30 a 60 segundos con ramping-arrival-rate', () => {
+  it('el perfil estres duplica la tasa en cada escalón, de 25 a 3200 pedidos por segundo, de 30 a 60 segundos cada uno, con ramping-arrival-rate', () => {
     const { tasa } = leerConfig({ PERFIL: 'estres' });
     assert.equal(tasa.ejecutor, 'ramping-arrival-rate');
-    assert.deepEqual(tasa.escalones.map((escalon) => escalon.tasa), [25, 50, 100, 200, 400]);
+    assert.deepEqual(tasa.escalones.map((escalon) => escalon.tasa), [25, 50, 100, 200, 400, 800, 1600, 3200]);
     for (const { duracionS } of tasa.escalones) assert.ok(duracionS >= 30 && duracionS <= 60);
   });
 
