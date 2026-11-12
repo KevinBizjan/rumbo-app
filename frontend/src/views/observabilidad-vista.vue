@@ -34,7 +34,7 @@ const aviso = ref('');
 const reintento = ref('');
 
 const error = computed(() => ERRORES_CONTROLADOS.find((candidato) => candidato.id === elegido.value));
-const comando = computed(() => (resultado.value?.idCorrelacion ? comandoDeLog(error.value.servicio, resultado.value.idCorrelacion) : ''));
+const comando = computed(() => (resultado.value?.idCorrelacion ? comandoDeLog(error.value.servicio, resultado.value.idCorrelacion, { produccion: config.trips.startsWith('/') }) : ''));
 const esDePasajero = computed(() => usuario.value?.rol === 'pasajero' || usuario.value?.rol === 'chofer');
 
 const marcaDelPaso = (paso) => {

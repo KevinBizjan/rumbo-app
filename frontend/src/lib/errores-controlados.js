@@ -37,6 +37,14 @@ export const ERRORES_CONTROLADOS = [
     ejecutar: () => pedirDetallado('trips', 'GET', '/viajes', { token: 'token.invalido.firmado' }),
   },
   {
+    id: 'rol',
+    etiqueta: 'Rol no permitido: 403',
+    servicio: 'trips',
+    requiereSesion: true,
+    recorrido: { activos: ['cliente', 'límite de tasa', 'autenticar', 'manejador único', 'respuesta + log JSON'], cortadoEn: 'autenticar' },
+    ejecutar: ({ token }) => pedirDetallado('trips', 'GET', '/operador/viajes', { token }),
+  },
+  {
     id: 'ajeno',
     etiqueta: 'Viaje ajeno o inexistente: 404',
     servicio: 'trips',
@@ -94,6 +102,7 @@ export const ERRORES_CONTROLADOS = [
   },
 ];
 
-export function comandoDeLog(servicio, idCorrelacion) {
-  return `docker compose logs ${servicio} | findstr ${idCorrelacion}`;
+export function comandoDeLog(servicio, idCorrelacion, { produccion = false } = {}) {
+  const archivo = produccion ? '-f despliegue/docker-compose.yml ' : '';
+  return `docker compose ${archivo}logs ${servicio} | findstr ${idCorrelacion}`;
 }
