@@ -5,15 +5,13 @@ import { readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { armarEntorno, dominioDeNgrok, fijarValoresDeCarga, leerValor } from './entorno.js';
+import { armarEntorno, CHOFERES_EN_CARRERA, dominioDeNgrok, fijarValoresDeCarga, leerValor } from './entorno.js';
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const CARPETA = join(RAIZ, 'despliegue');
 const ARCHIVO_ENTORNO = join(CARPETA, '.env');
 const ARCHIVOS_COMPOSE = ['-f', join(CARPETA, 'docker-compose.yml'), '-f', join(CARPETA, 'docker-compose.build.yml')];
 const ARCHIVO_COMPOSE_CARGA = join(CARPETA, 'docker-compose.carga.yml');
-// Tiene que coincidir con CHOFERES_CARRERA de k6/config.js: la oleada ofrece el viaje a todos los choferes que compiten.
-const CHOFERES_EN_CARRERA = 10;
 const USUARIO_DE_PRUEBA ={ email: 'pasajero1@rumbo.test', clave: 'Pasajero-2026-Rumbo' };
 
 const OPCIONES = {

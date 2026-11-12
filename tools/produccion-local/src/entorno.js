@@ -17,9 +17,11 @@ export function armarEntorno({ plantilla, generarSecreto, puerto }) {
 }
 
 // Toda la carga sale de una sola IP: con el límite de login por defecto, el setup de K6 se cortaría.
-const LOGIN_LIMITE_DE_CARGA = '1000';
+const LOGIN_LIMITE_DE_CARGA = '5000';
+// Tiene que coincidir con CHOFERES_CARRERA de k6/config.js: la oleada ofrece el viaje a todos los choferes que compiten.
+export const CHOFERES_EN_CARRERA = 10;
 
-export function fijarValoresDeCarga(entorno, { puerto, choferesEnCarrera }) {
+export function fijarValoresDeCarga(entorno, { puerto, choferesEnCarrera = CHOFERES_EN_CARRERA }) {
   const fijos = {
     PUERTO_HTTP: String(puerto),
     CORS_ORIGENES: `http://localhost:${puerto}`,
