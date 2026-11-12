@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import CampoDeUbicacion from '../components/campo-de-ubicacion.vue';
+import ComprobanteDeViaje from '../components/comprobante-de-viaje.vue';
 import InsigniaEstado from '../components/insignia-estado.vue';
 import MapaVivo from '../components/mapa-vivo.vue';
 import { useChoferesCercanos } from '../composables/use-choferes-cercanos.js';
@@ -41,6 +42,7 @@ let esperaDeEstimacion = null;
 let vigilancia = null;
 
 const sinViaje = computed(() => viaje.value === null);
+const finalizado = computed(() => viaje.value?.estado === 'finalizado');
 const enfoque = computed(() => (zonas.value.length > 0 ? { centro: zonas.value[0].centro, radioM: RADIO_DE_ENCUADRE_M } : null));
 const { autos, cargado: autosCargados, iniciar: iniciarCercanos } = useChoferesCercanos({ token, origen, activa: sinViaje });
 
@@ -257,7 +259,9 @@ onBeforeUnmount(() => {
           <span class="text-sm opacity-60">Viaje {{ cortarId(viaje.id) }}</span>
         </div>
 
-        <div class="flex items-end justify-between">
+        <ComprobanteDeViaje v-if="finalizado" :viaje="viaje" :cobro="viaje.cobro ?? null" :chofer="chofer" rol="pasajero" />
+
+        <div v-else class="flex items-end justify-between">
           <div>
             <div class="text-xs uppercase tracking-wide opacity-60">{{ viaje.precioFinalCent !== null ? 'Precio final' : 'Precio estimado' }}</div>
             <div class="text-3xl font-extrabold tracking-tight">{{ precio(viaje.precioFinalCent ?? viaje.precioEstimadoCent) }}</div>
@@ -268,7 +272,7 @@ onBeforeUnmount(() => {
           </div>
         </div>
 
-        <div v-if="chofer" class="flex items-center gap-3 rounded-box bg-base-200 p-3">
+        <div v-if="chofer && !finalizado" class="flex items-center gap-3 rounded-box bg-base-200 p-3">
           <span class="grid h-12 w-12 place-items-center rounded-full bg-neutral text-lg font-bold text-neutral-content">{{ chofer.nombre.slice(0, 1) }}</span>
           <div>
             <div class="font-semibold">{{ chofer.nombre }}</div>

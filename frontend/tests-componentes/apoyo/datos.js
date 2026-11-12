@@ -22,3 +22,20 @@ export const perfilDeChofer = (cambios = {}) => ({
 });
 
 export const estimacionDePrueba = (cambios = {}) => ({ distanciaM: 3200, duracionS: 540, precioEstimadoCent: 85000, ...cambios });
+
+export const cobroDePrueba = (cambios = {}) => ({
+  id: 'cobro-1', montoCent: 91500, estado: 'aprobado', referencia: 'ref-abc123', creadoEn: '2030-01-01T10:20:01.000Z', ...cambios,
+});
+
+export const viajeFinalizadoDePrueba = (cambios = {}) => viajeDePrueba({
+  id: 'v1',
+  estado: 'finalizado',
+  choferId: 'chofer-1',
+  precioFinalCent: 91500,
+  distanciaRealM: 3400,
+  duracionRealS: 612,
+  baseTarifaFinal: 'recorrido_real',
+  finalizadoEn: '2030-01-01T10:20:00.000Z',
+  cobro: cobroDePrueba(),
+  ...cambios,
+});

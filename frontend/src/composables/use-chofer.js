@@ -13,7 +13,7 @@ export function useChofer(token) {
   const ofertas = ref([]);
   const viaje = ref(null);
   const posicion = ref(null);
-  const resultado = ref('');
+  const comprobante = ref(null);
   const cargando = ref(false);
   const error = ref('');
   let temporizadorDeRefresco = null;
@@ -95,7 +95,7 @@ export function useChofer(token) {
   function aceptar(viajeId) {
     return ejecutar(async () => {
       await pedir('trips', 'POST', `/viajes/${viajeId}/aceptar`, { token: token.value, clave: nuevaClave() });
-      resultado.value = '';
+      comprobante.value = null;
       await refrescar();
     });
   }
@@ -116,7 +116,7 @@ export function useChofer(token) {
 
   async function finalizar() {
     const finalizado = await avanzar('finalizar', { conClave: true });
-    if (finalizado) resultado.value = `Viaje finalizado. Cobro: ${finalizado.cobro?.estado ?? 'registrado'}.`;
+    if (finalizado) comprobante.value = finalizado;
   }
 
   async function iniciarSesion() {
@@ -134,7 +134,7 @@ export function useChofer(token) {
   onBeforeUnmount(detener);
 
   return {
-    perfil, cargado, sinPerfil, habilitado, disponible, ofertas, viaje, posicion, resultado, cargando, error,
+    perfil, cargado, sinPerfil, habilitado, disponible, ofertas, viaje, posicion, comprobante, cargando, error,
     iniciarSesion, guardarPerfil, cambiarDisponibilidad, elegirPosicion, fijarPosicionInicial, aceptar, marcarEnCamino, iniciar, finalizar, cancelar,
   };
 }

@@ -3,7 +3,7 @@ import MapaVivo from '../../src/components/mapa-vivo.vue';
 import { ErrorApi, pedir } from '../../src/lib/api.js';
 import ChoferVista from '../../src/views/chofer-vista.vue';
 import { avanzar, vaciarPromesas } from '../apoyo/asincronia.js';
-import { CENTRO, perfilDeChofer, viajeDePrueba, zonaDePrueba } from '../apoyo/datos.js';
+import { CENTRO, perfilDeChofer, viajeDePrueba, viajeFinalizadoDePrueba, zonaDePrueba } from '../apoyo/datos.js';
 import { iniciarSesionDePrueba, montar, TOKEN_DE_PRUEBA } from '../apoyo/montar.js';
 import { llamadasA, simularRutas } from '../apoyo/rutas.js';
 
@@ -51,7 +51,7 @@ describe('chofer-vista', () => {
       'POST /viajes/:id/cancelar': {},
       'POST /viajes/:id/finalizar': () => {
         servidor.viajes = [];
-        return { cobro: { estado: 'pagado' } };
+        return viajeFinalizadoDePrueba();
       },
     });
   });
@@ -75,15 +75,17 @@ describe('chofer-vista', () => {
       expect(llamadasA(pedir, 'POST', ruta)).toHaveLength(1);
     });
 
-    it('finalizar avisa cómo quedó el cobro y se puede cerrar el aviso', async () => {
+    it('finalizar muestra el comprobante con el cobro aprobado y se puede cerrar con "Listo"', async () => {
       servidor.viajes = [viajeDePrueba({ id: 'v1', estado: 'en_curso' })];
       const vista = await montarVista();
       await botonDe(vista, 'Finalizar viaje').trigger('click');
       await vaciarPromesas();
 
-      expect(vista.get('[role="status"]').text()).toContain('Viaje finalizado. Cobro: pagado.');
-      await botonDe(vista, 'Cerrar').trigger('click');
-      expect(vista.find('[role="status"]').exists()).toBe(false);
+      const comprobante = vista.get('[aria-label="Comprobante del viaje"]');
+      expect(comprobante.text()).toContain('Cobro aprobado');
+      expect(comprobante.text()).toContain('ref-abc123');
+      await botonDe(vista, 'Listo').trigger('click');
+      expect(vista.find('[aria-label="Comprobante del viaje"]').exists()).toBe(false);
     });
 
     it('sin viaje no hay botón de acción', async () => {

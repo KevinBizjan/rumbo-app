@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
+import ComprobanteDeViaje from '../components/comprobante-de-viaje.vue';
 import InsigniaEstado from '../components/insignia-estado.vue';
 import MapaVivo from '../components/mapa-vivo.vue';
 import { useAhora } from '../composables/use-ahora.js';
@@ -11,7 +12,7 @@ import { cortarId, precio, segundosHasta } from '../lib/formato.js';
 
 const { token } = useSesion();
 const {
-  perfil, sinPerfil, habilitado, disponible, ofertas, viaje, posicion, resultado, cargando, error,
+  perfil, sinPerfil, habilitado, disponible, ofertas, viaje, posicion, comprobante, cargando, error,
   iniciarSesion, guardarPerfil, cambiarDisponibilidad, elegirPosicion, fijarPosicionInicial, aceptar, marcarEnCamino, iniciar, finalizar, cancelar,
 } = useChofer(token);
 const { zonas, cargar: cargarZonas } = useZonas(token);
@@ -105,10 +106,10 @@ onBeforeUnmount(() => observador?.disconnect());
         </div>
 
         <div v-if="error" role="alert" class="alert alert-error text-sm"><span>{{ error }}</span></div>
-        <div v-if="resultado" role="status" class="alert alert-success text-sm">
-          <span>{{ resultado }}</span>
-          <button class="btn btn-ghost btn-xs" @click="resultado = ''">Cerrar</button>
-        </div>
+        <template v-if="comprobante">
+          <ComprobanteDeViaje :viaje="comprobante" :cobro="comprobante.cobro ?? null" rol="chofer" />
+          <button class="btn btn-primary btn-block" @click="comprobante = null">Listo</button>
+        </template>
 
         <form v-if="mostrarFormulario" class="space-y-3" @submit.prevent="guardar">
           <p class="text-sm opacity-70">{{ sinPerfil ? 'Cargá los datos de tu vehículo para empezar.' : 'Editá los datos de tu vehículo.' }}</p>
