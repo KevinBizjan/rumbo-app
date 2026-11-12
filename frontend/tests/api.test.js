@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, it } from 'node:test';
-import { ErrorApi, mensajeAmable, mensajeDeError, nuevaClave, pedir, pedirDetallado } from '../src/lib/api.js';
+import { ErrorApi, mensajeAmable, mensajeDeError, nuevaClave, pedir, pedirDetallado, registrarAlVencerLaSesion } from '../src/lib/api.js';
 
 const fetchOriginal = globalThis.fetch;
 
@@ -76,6 +76,45 @@ describe('mensajeDeError', () => {
 
   it('un error que no es de la API usa su mensaje', () => {
     assert.equal(mensajeDeError(new Error('falló')), 'falló');
+  });
+});
+
+describe('sesión vencida', () => {
+  afterEach(() => registrarAlVencerLaSesion(() => undefined));
+
+  it('un 401 en un pedido con token es una sesión vencida: avisa al manejador y no habla de la contraseña', async () => {
+    let avisos = 0;
+    registrarAlVencerLaSesion(() => { avisos += 1; });
+    responder(401, { error: { codigo: 'NO_AUTENTICADO', mensaje: 'Token vencido' } });
+
+    const error = await pedir('trips', 'GET', '/viajes', { token: 'vencido' }).catch((falla) => falla);
+
+    assert.equal(error.codigo, 'SESION_VENCIDA');
+    assert.equal(avisos, 1);
+    assert.equal(mensajeAmable(error), 'Tu sesión venció. Entrá de nuevo.');
+  });
+
+  it('un 401 sin token (el login con una contraseña incorrecta) no cierra la sesión y conserva su código', async () => {
+    let avisos = 0;
+    registrarAlVencerLaSesion(() => { avisos += 1; });
+    responder(401, { error: { codigo: 'NO_AUTENTICADO', mensaje: 'Credenciales inválidas' } });
+
+    const error = await pedir('identity', 'POST', '/auth/login', { cuerpo: { email: 'a@b.test', password: 'x' } }).catch((falla) => falla);
+
+    assert.equal(error.codigo, 'NO_AUTENTICADO');
+    assert.equal(avisos, 0);
+    assert.equal(mensajeAmable(error), 'El correo o la contraseña no son correctos.');
+  });
+
+  it('un 403 con token no se toma por sesión vencida', async () => {
+    let avisos = 0;
+    registrarAlVencerLaSesion(() => { avisos += 1; });
+    responder(403, { error: { codigo: 'PROHIBIDO', mensaje: 'Rol no permitido' } });
+
+    const error = await pedir('trips', 'GET', '/operador/viajes', { token: 'valido' }).catch((falla) => falla);
+
+    assert.equal(error.codigo, 'PROHIBIDO');
+    assert.equal(avisos, 0);
   });
 });
 
