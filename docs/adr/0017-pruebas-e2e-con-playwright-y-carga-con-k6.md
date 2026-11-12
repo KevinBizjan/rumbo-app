@@ -37,3 +37,10 @@ Playwright para E2E y K6 para carga, **aditivos**. La suite de `node:test` no ca
 - Cada prueba parte y termina con el sistema sin viajes abiertos ni choferes disponibles: se prepara y se limpia por API (el operador cancela lo que quedó). La sesión se carga por API en `sessionStorage`, que es donde el front la guarda; `storageState` de Playwright no incluye `sessionStorage`. El login por pantalla se prueba aparte.
 - Los valores que se cambian para explicar o romper una prueba están todos en `e2e/datos.js`.
 - Consecuencia: `npm run e2e` necesita Docker, el stack levantado y Chromium instalado (`npx playwright install chromium`); no forma parte de `npm test`.
+
+## Nota de implementación — C1 (K6)
+
+- Vive en `k6/` (JavaScript sin dependencias nuevas de Node: K6 es un binario aparte; `preparar.js` usa `pg` y `argon2`, que ya están). Tres escenarios (`estimaciones`, `ubicaciones`, `aceptaciones`), tres perfiles (`demo`, `carga`, `estres`; el estrés usa `ramping-arrival-rate` con escalones de 25 a 400 pedidos por segundo y corta con `abortOnFail`) y dos destinos (`desarrollo`, directo a 3001-3003, y `produccion`, por el proxy en 8088). Guía, perfiles y límites en `docs/pruebas-de-carga.md`.
+- Los pedidos fallidos no incluyen el 429: el limitador funcionando se cuenta aparte. El escenario 3 mide corrección (un solo ganador y el viaje asignado a él), en una sola VU, y corta la prueba ante la primera carrera inválida.
+- `npm run produccion:carga` levanta el stack de producción con `despliegue/docker-compose.carga.yml`, que publica Postgres solo en `127.0.0.1:5433` para `k6/preparar.js`, y fija `LOGIN_LIMITE`, `URL_TESELAS` vacía y `OLEADA_TAMANO` en `despliegue/.env`. Ese compose no se usa en el despliegue real ni en el CI del stack de producción.
+- El CI (`carga.yml`) corre el perfil `demo` contra `desarrollo` con K6 `v2.3.0` instalado con checksum. El perfil `estres` y el destino `produccion` son para correr a mano y para la defensa. Los números absolutos de una notebook son pesimistas (K6, Docker y los servicios comparten CPU): sirven para ver la forma de la curva y el punto de quiebre.

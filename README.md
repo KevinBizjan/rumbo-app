@@ -106,6 +106,9 @@ Creados por `npm run setup`.
 | `npm run e2e` | Pruebas end-to-end con Playwright en un navegador real (Chromium, sin ventana) contra el stack de producción local (`npm run produccion:local`, con `URL_TESELAS=` vacía y `LOGIN_LIMITE=100` en `despliegue/.env`). Dirección con `E2E_URL` (por defecto `http://localhost:8088`). La primera vez: `npx playwright install chromium`. Ver `docs/pruebas-e2e.md` |
 | `npm run e2e:ver` | Las mismas pruebas con el navegador visible y ralentizado, para la demo (`E2E_LENTO` en milisegundos, 400 por defecto) |
 | `npm run e2e:reporte` | Abre el reporte HTML de la última corrida (pasos, capturas, video y trace de lo que falló) |
+| `npm run produccion:carga` | `produccion:local` listo para K6: puerto 8088, `LOGIN_LIMITE` alto, `URL_TESELAS` vacía, `OLEADA_TAMANO=10` y Postgres publicado solo en `127.0.0.1:5433`. Ver `docs/despliegue.md` |
+| `npm run k6:preparar`, `k6:preparar:desarrollo` | Deja los usuarios, los choferes de la carrera y la base limpia para las pruebas de carga (producción local o compose de la raíz) |
+| `npm run k6:demo`, `k6:carga`, `k6:estres` | Pruebas de carga y estrés con K6 contra producción local, con reporte HTML en `k6/resultados/`. Necesitan K6 instalado. `node k6/correr.js <escenario> --perfil <demo|carga|estres> --destino <desarrollo|produccion>` elige a mano. Ver `docs/pruebas-de-carga.md` |
 | `npm run build:frontend` | Genera la app Vue en `frontend/dist` (archivos estáticos; lo único que el navegador baja de internet son las teselas del mapa, ADR 0022) |
 
 ## Documentación
@@ -121,6 +124,7 @@ Creados por `npm run setup`.
 | [`docs/front-demo.md`](docs/front-demo.md) | Qué muestra la web en la presentación y en qué orden se construye |
 | [`docs/adr/`](docs/adr) | Decisiones de arquitectura |
 | [`docs/pruebas-e2e.md`](docs/pruebas-e2e.md) | Pruebas end-to-end con Playwright: qué cubren, cómo correrlas, cómo mostrarlas en la defensa y cómo editarlas |
+| [`docs/pruebas-de-carga.md`](docs/pruebas-de-carga.md) | Pruebas de carga y estrés con K6: escenarios, perfiles, destinos, cómo correrlas, reportes y límites |
 | [`docs/despliegue.md`](docs/despliegue.md) | Cómo publicar en un servidor, actualizar, volver atrás, respaldar y el CD |
 | [`docs/mediciones.md`](docs/mediciones.md) | Informe de medición |
 | [`demo/observabilidad.md`](demo/observabilidad.md) | Demos de operación, Grafana Cloud y el servicio caído (el tablero está en `docs/observabilidad/tablero.json`) |

@@ -136,7 +136,7 @@ Es `produccion:local` más lo que necesita K6 ([`docs/pruebas-de-carga.md`](prue
    | Variable | Valor | Por qué |
    |---|---|---|
    | `PUERTO_HTTP`, `CORS_ORIGENES` | `8088` | Es el destino `produccion` de K6 |
-   | `LOGIN_LIMITE` | `1000` | El login limita por IP y toda la carga sale de una sola IP: con el valor de producción (5 por minuto) el `setup` de K6 recibiría 429 |
+   | `LOGIN_LIMITE` | `5000` | El login limita por IP y toda la carga sale de una sola IP: con el valor de producción (5 por minuto) el `setup` de K6 recibiría 429 |
    | `URL_TESELAS` | vacía | El front no baja teselas de internet durante la prueba |
    | `OLEADA_TAMANO` | `10` | Igual a los choferes que compiten en el escenario 3 (`CHOFERES_CARRERA` en `k6/config.js`): la oleada le ofrece el viaje a los diez a la vez |
 

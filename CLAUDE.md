@@ -102,6 +102,9 @@ npm run produccion:local  stack de producción en localhost:8080 (--puerto 8088 
 npm run e2e               pruebas end-to-end con Playwright (necesita el stack de producción local)
 npm run e2e:ver           las mismas con el navegador visible y ralentizado (E2E_LENTO en ms)
 npm run e2e:reporte       abre el reporte HTML de la última corrida
+npm run produccion:carga  stack de producción en localhost:8088 listo para K6 (publica Postgres en 127.0.0.1:5433)
+npm run k6:preparar       usuarios y choferes de la carga (producción local); k6:preparar:desarrollo para el compose de la raíz
+npm run k6:demo           pruebas de carga con K6 (también k6:carga y k6:estres), reporte HTML en k6/resultados
 npm run lint
 npm run audit
 ```
