@@ -71,7 +71,7 @@ Validación del registro: `email` con formato de email y hasta 254 caracteres (s
 | `POST /viajes` | pasajero, `Idempotency-Key`, rate limit | `{ origen, destino }` | 201 viaje (`solicitado`, o `sin_choferes_disponibles` si no hubo candidatos) · 422 (los mismos de la estimación) · 429 `LIMITE_EXCEDIDO` |
 | `POST /viajes/programados` | pasajero, `Idempotency-Key`, rate limit | `{ origen, destino, programadoPara (ISO 8601) }` | 201 viaje `programado` · 422 `PROGRAMACION_INVALIDA` y los mismos de la estimación |
 | `GET /viajes` | pasajero, chofer | `?estado&limite&desde` | 200 `{ items: [viaje], siguiente }` solo los propios |
-| `GET /viajes/:id` | pasajero dueño, chofer asignado u ofertado, operador | — | 200 viaje · 404 |
+| `GET /viajes/:id` | pasajero dueño, chofer asignado u ofertado, operador | — | 200 viaje (con `cobro` si está `finalizado` y quien consulta es el pasajero dueño o el chofer asignado, ver abajo) · 404 |
 | `POST /viajes/:id/cancelar` | pasajero dueño, chofer asignado, operador, `Idempotency-Key` | `{ motivo? }` (obligatorio para chofer y operador) | 200 viaje · 404 · 409 `TRANSICION_INVALIDA` |
 | `POST /viajes/:id/aceptar` | chofer, `Idempotency-Key` | — | 200 viaje `asignado` · 403 `CHOFER_NO_HABILITADO` · 404 · 409 `VIAJE_NO_DISPONIBLE` / `OFERTA_INVALIDA` / `CHOFER_OCUPADO` |
 | `POST /viajes/:id/en-camino` | chofer asignado | — | 200 · 404 · 409 |
@@ -96,6 +96,8 @@ Validación del registro: `email` con formato de email y hasta 254 caracteres (s
 ```
 
 El chofer que solo tiene una oferta ve el viaje con `origen`/`destino` y sin `pasajeroId`. El pasajero nunca ve `choferId` de un viaje que no es suyo.
+
+`GET /viajes/:id` suma ese mismo campo `cobro` (ADR 0023) solo cuando el viaje está `finalizado` y quien consulta es el pasajero dueño o el chofer asignado: es lo que muestra el comprobante. En cualquier otro caso (viaje no finalizado, operador, chofer que solo tuvo una oferta) el campo no aparece.
 
 `POST /viajes/:id/finalizar` responde el viaje con un campo más, `cobro: { id, montoCent, estado: "aprobado" | "rechazado", referencia, creadoEn }`. Si `location` no devolvió el recorrido, `baseTarifaFinal` es `estimacion`, `distanciaRealM` es `null` y `precioFinalCent` es el precio estimado.
 
