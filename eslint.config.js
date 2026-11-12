@@ -42,6 +42,12 @@ export default [
     },
   },
   {
+    files: ['k6/escenarios/**/*.js', 'k6/lib/**/*.js', 'k6/config.js'],
+    languageOptions: {
+      globals: { __ENV: 'readonly', __VU: 'readonly', __ITER: 'readonly', open: 'readonly' },
+    },
+  },
+  {
     files: ['services/*/src/dominio/**/*.js'],
     rules: {
       'no-restricted-imports': ['error', {

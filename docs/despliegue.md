@@ -122,6 +122,26 @@ Detalles a conocer:
 - La dirección solo responde mientras la notebook y Docker estén encendidos.
 - `produccion:tunel` y `produccion:bajar` existen porque en PowerShell `npm run ... -- --opcion` puede perder la opción; en otras terminales `npm run produccion:local -- --tunel` es equivalente.
 
+## Stack de producción para pruebas de carga (K6)
+
+```bash
+npm run produccion:carga
+```
+
+Es `produccion:local` más lo que necesita K6 ([`docs/pruebas-de-carga.md`](pruebas-de-carga.md)). Queda en `http://localhost:8088` y hace dos cosas de más:
+
+1. **Suma `despliegue/docker-compose.carga.yml`**, que publica Postgres en `127.0.0.1:5433` (nunca en `0.0.0.0`). El Postgres de producción vive en la red interna y no se publica al host; `k6/preparar.js` necesita llegar a las bases para dejar los datos de la carga, y por eso este archivo existe. **No se usa en el despliegue real** (`actualizar.sh` no lo conoce) **ni en el CI del stack de producción**: es solo para una notebook.
+2. **Fija en `despliegue/.env`** (existente o nuevo; los secretos no se tocan) los valores que la carga necesita:
+
+   | Variable | Valor | Por qué |
+   |---|---|---|
+   | `PUERTO_HTTP`, `CORS_ORIGENES` | `8088` | Es el destino `produccion` de K6 |
+   | `LOGIN_LIMITE` | `5000` | El login limita por IP y toda la carga sale de una sola IP: con el valor de producción (5 por minuto) el `setup` de K6 recibiría 429 |
+   | `URL_TESELAS` | vacía | El front no baja teselas de internet durante la prueba |
+   | `OLEADA_TAMANO` | `10` | Igual a los choferes que compiten en el escenario 3 (`CHOFERES_CARRERA` en `k6/config.js`): la oleada le ofrece el viaje a los diez a la vez |
+
+Esos valores quedan en el `.env`: si después se corre `produccion:local` sobre el mismo stack (por ejemplo para Playwright), conviene saber que la oleada es de 10 y el límite de login es alto. `npm run produccion:local -- --borrar` borra datos y `.env` y deja todo como en producción. `npm run produccion:bajar` apaga el stack igual que siempre.
+
 ## Probar el stack de producción a mano
 
 ```bash

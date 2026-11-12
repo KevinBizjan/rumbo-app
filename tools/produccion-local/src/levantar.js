@@ -5,19 +5,21 @@ import { readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { armarEntorno, dominioDeNgrok, leerValor } from './entorno.js';
+import { armarEntorno, CHOFERES_EN_CARRERA, dominioDeNgrok, fijarValoresDeCarga, leerValor } from './entorno.js';
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const CARPETA = join(RAIZ, 'despliegue');
 const ARCHIVO_ENTORNO = join(CARPETA, '.env');
 const ARCHIVOS_COMPOSE = ['-f', join(CARPETA, 'docker-compose.yml'), '-f', join(CARPETA, 'docker-compose.build.yml')];
-const USUARIO_DE_PRUEBA = { email: 'pasajero1@rumbo.test', clave: 'Pasajero-2026-Rumbo' };
+const ARCHIVO_COMPOSE_CARGA = join(CARPETA, 'docker-compose.carga.yml');
+const USUARIO_DE_PRUEBA ={ email: 'pasajero1@rumbo.test', clave: 'Pasajero-2026-Rumbo' };
 
 const OPCIONES = {
   puerto: { type: 'string', default: '8080' },
   bajar: { type: 'boolean', default: false },
   borrar: { type: 'boolean', default: false },
   tunel: { type: 'boolean', default: false },
+  carga: { type: 'boolean', default: false },
 };
 const ESPERA_DEL_TUNEL_MS = 2000;
 const INTENTOS_DEL_TUNEL = 15;
@@ -32,7 +34,10 @@ function ejecutar(comando, argumentos) {
   });
 }
 
-const compose = (...argumentos) => ejecutar('docker', ['compose', ...ARCHIVOS_COMPOSE, ...argumentos]);
+const crearCompose = (carga) => (...argumentos) => {
+  const archivos = carga ? [...ARCHIVOS_COMPOSE, '-f', ARCHIVO_COMPOSE_CARGA] : ARCHIVOS_COMPOSE;
+  return ejecutar('docker', ['compose', ...archivos, ...argumentos]);
+};
 
 async function paso(titulo, ejecucion) {
   escribir(`\n-> ${titulo}`);
@@ -60,12 +65,19 @@ async function prepararEntorno(puerto) {
   escribir('Se creó despliegue/.env con secretos nuevos.');
 }
 
+async function aplicarValoresDeCarga(puerto) {
+  const entorno = await readFile(ARCHIVO_ENTORNO, 'utf8');
+  await writeFile(ARCHIVO_ENTORNO, fijarValoresDeCarga(entorno, { puerto, choferesEnCarrera: CHOFERES_EN_CARRERA }));
+  escribir(`Se fijaron en despliegue/.env los valores de la carga: puerto ${puerto}, LOGIN_LIMITE alto, URL_TESELAS vacía y OLEADA_TAMANO=${CHOFERES_EN_CARRERA}.`);
+}
+
 async function puertoConfigurado() {
   const entorno = await readFile(ARCHIVO_ENTORNO, 'utf8');
   return Number(entorno.match(/^PUERTO_HTTP=(\d+)$/m)[1]);
 }
 
 async function apagar(borrarDatos) {
+  const compose = crearCompose(false);
   await paso('Apagando el stack', () => compose('--profile', 'tunel', 'down', ...(borrarDatos ? ['-v'] : [])));
   if (borrarDatos) await rm(ARCHIVO_ENTORNO, { force: true });
   escribir(borrarDatos ? 'Apagado y sin datos.' : 'Apagado. Los datos se conservan.');
@@ -94,7 +106,7 @@ function comprobar(url) {
   return ejecutar('node', ['tools/humo/src/humo.js', '--url', url, '--usuario', USUARIO_DE_PRUEBA.email, '--clave', USUARIO_DE_PRUEBA.clave]);
 }
 
-async function publicarConTunel(dominio) {
+async function publicarConTunel(dominio, compose) {
   const url = `https://${dominio}`;
   await paso('Abriendo el túnel de ngrok', () => compose('--profile', 'tunel', 'up', '-d', 'tunel'));
   await esperarAlTunel(url);
@@ -102,8 +114,10 @@ async function publicarConTunel(dominio) {
   escribir(`\nDirección pública: ${url}`);
 }
 
-async function levantar({ puerto, tunel }) {
+async function levantar({ puerto, tunel, carga }) {
+  const compose = crearCompose(carga);
   await prepararEntorno(puerto);
+  if (carga) await aplicarValoresDeCarga(puerto);
   const dominio = tunel ? await dominioDelTunel() : null;
   await paso('Construyendo las imágenes (la primera vez tarda unos minutos)', () => compose('build'));
   await paso('Levantando Postgres y Redis', () => compose('up', '-d', '--wait', 'postgres', 'redis'));
@@ -117,17 +131,18 @@ async function levantar({ puerto, tunel }) {
   const url = `http://localhost:${await puertoConfigurado()}`;
   await paso('Comprobando el despliegue', () => comprobar(url));
   escribir(`\nListo: ${url}`);
-  if (dominio) await publicarConTunel(dominio);
+  if (carga) escribir('Postgres quedó publicado solo en 127.0.0.1:5433 para preparar los datos de K6 (docs/pruebas-de-carga.md).');
+  if (dominio) await publicarConTunel(dominio, compose);
   escribir('Los usuarios de prueba están en el README. Para apagar: npm run produccion:bajar');
 }
 
 let argumentos;
 try {
   const { values } = parseArgs({ args: process.argv.slice(2), options: OPCIONES, strict: true });
-  argumentos = { puerto: leerPuerto(values.puerto), bajar: values.bajar, borrar: values.borrar, tunel: values.tunel };
+  argumentos = { puerto: leerPuerto(values.puerto), bajar: values.bajar, borrar: values.borrar, tunel: values.tunel, carga: values.carga };
 } catch (error) {
   escribir(error.message);
-  escribir('Uso: npm run produccion:local [-- --puerto 8080] [-- --tunel] | [-- --bajar] | [-- --borrar]');
+  escribir('Uso: npm run produccion:local [-- --puerto 8080] [-- --tunel] [-- --carga] | [-- --bajar] | [-- --borrar]');
   process.exit(1);
 }
 

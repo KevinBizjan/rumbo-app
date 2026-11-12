@@ -7,3 +7,5 @@ frontend/dist/
 despliegue/respaldos/
 e2e/reporte/
 e2e/resultados/
+k6/resultados/
+odd/
