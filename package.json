@@ -42,6 +42,8 @@
     "k6:preparar:desarrollo": "node --env-file=.env k6/preparar.js --destino desarrollo",
     "k6:demo": "node k6/correr.js todos --perfil demo --destino produccion",
     "k6:carga": "node k6/correr.js todos --perfil carga --destino produccion",
+    "k6:verificar": "node --env-file=despliegue/.env k6/verificar.js --destino produccion",
+    "k6:verificar:desarrollo": "node --env-file=.env k6/verificar.js --destino desarrollo",
     "k6:estres": "node k6/correr.js estimaciones ubicaciones --perfil estres --destino produccion",
     "e2e": "npm run test -w e2e --",
     "e2e:ver": "npm run ver -w e2e --",
