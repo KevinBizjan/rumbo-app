@@ -129,6 +129,32 @@ describe('use-chofer', () => {
       expect(pedir).toHaveBeenCalledWith('location', 'POST', '/ubicaciones', { token: TOKEN_DE_PRUEBA, cuerpo: POSICION });
     });
 
+    it('registra cuándo se envió por última vez la posición, y antes de enviar no hay nada', async () => {
+      servidor.perfil = perfilDeChofer({ disponible: true });
+      const { chofer } = await iniciarConPosicion();
+      expect(chofer.ultimoEnvio.value).toBeNull();
+
+      await avanzar(CADA_DOS_SEGUNDOS);
+
+      expect(chofer.ultimoEnvio.value).toBe(Date.now());
+    });
+
+    it('si el envío falla no marca un último envío', async () => {
+      servidor.perfil = perfilDeChofer({ disponible: true });
+      simularRutas(pedir, {
+        'GET /choferes/yo': () => servidor.perfil,
+        'GET /choferes/yo/ofertas': { items: [] },
+        'GET /viajes': { items: [] },
+        'POST /ubicaciones': new ErrorApi({ estado: 429, codigo: 'LIMITE_EXCEDIDO', mensaje: 'Demasiados pedidos' }),
+      });
+      const { chofer } = await iniciarConPosicion();
+
+      await avanzar(CADA_DOS_SEGUNDOS * 2);
+
+      expect(ubicaciones().length).toBeGreaterThan(0);
+      expect(chofer.ultimoEnvio.value).toBeNull();
+    });
+
     it('con un viaje en marcha envía aunque no esté disponible y se acerca 15 % al origen en cada envío', async () => {
       servidor.viajes = [viajeDePrueba({ estado: 'asignado', origen: { lat: -27.5, lng: -59.0 } })];
       const { chofer } = await iniciarConPosicion();

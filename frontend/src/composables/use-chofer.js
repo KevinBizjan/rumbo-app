@@ -13,6 +13,7 @@ export function useChofer(token) {
   const ofertas = ref([]);
   const viaje = ref(null);
   const posicion = ref(null);
+  const ultimoEnvio = ref(null);
   const comprobante = ref(null);
   const cargando = ref(false);
   const error = ref('');
@@ -65,7 +66,8 @@ export function useChofer(token) {
 
   async function enviar() {
     if (!posicion.value) return;
-    await pedir('location', 'POST', '/ubicaciones', { token: token.value, cuerpo: posicion.value }).catch(() => null);
+    const enviada = await pedir('location', 'POST', '/ubicaciones', { token: token.value, cuerpo: posicion.value }).then(() => true, () => false);
+    if (enviada) ultimoEnvio.value = Date.now();
   }
 
   function elegirPosicion(punto) {
@@ -134,7 +136,7 @@ export function useChofer(token) {
   onBeforeUnmount(detener);
 
   return {
-    perfil, cargado, sinPerfil, habilitado, disponible, ofertas, viaje, posicion, comprobante, cargando, error,
+    perfil, cargado, sinPerfil, habilitado, disponible, ofertas, viaje, posicion, ultimoEnvio, comprobante, cargando, error,
     iniciarSesion, guardarPerfil, cambiarDisponibilidad, elegirPosicion, fijarPosicionInicial, aceptar, marcarEnCamino, iniciar, finalizar, cancelar,
   };
 }

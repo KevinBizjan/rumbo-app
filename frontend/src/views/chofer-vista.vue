@@ -8,11 +8,11 @@ import { useChofer } from '../composables/use-chofer.js';
 import { usePantallaAncha } from '../composables/use-pantalla-ancha.js';
 import { useSesion } from '../composables/use-sesion.js';
 import { useZonas } from '../composables/use-zonas.js';
-import { cortarId, precio, segundosHasta } from '../lib/formato.js';
+import { cortarId, hace, precio, segundosHasta } from '../lib/formato.js';
 
 const { token } = useSesion();
 const {
-  perfil, sinPerfil, habilitado, disponible, ofertas, viaje, posicion, comprobante, cargando, error,
+  perfil, sinPerfil, habilitado, disponible, ofertas, viaje, posicion, ultimoEnvio, comprobante, cargando, error,
   iniciarSesion, guardarPerfil, cambiarDisponibilidad, elegirPosicion, fijarPosicionInicial, aceptar, marcarEnCamino, iniciar, finalizar, cancelar,
 } = useChofer(token);
 const { zonas, cargar: cargarZonas } = useZonas(token);
@@ -162,6 +162,12 @@ onBeforeUnmount(() => observador?.disconnect());
             </div>
             <p v-else-if="habilitado" class="rounded-box bg-base-200 p-4 text-sm opacity-70">Activá "Disponible" para recibir ofertas de viaje.</p>
 
+            <p v-if="posicion" class="px-1 text-sm">
+              <span class="opacity-60">Tu posición: </span>
+              <span class="font-mono">{{ posicion.lat.toFixed(5) }}, {{ posicion.lng.toFixed(5) }}</span>
+              <span v-if="ultimoEnvio" class="opacity-60"> · enviada {{ hace(ultimoEnvio, ahora) }}</span>
+              <span v-else-if="disponible" class="opacity-60"> · todavía sin enviar</span>
+            </p>
             <p class="px-1 text-sm opacity-60">Tocá el mapa para cambiar tu posición. Se envía sola mientras estás disponible.</p>
             <button class="btn btn-ghost btn-sm" @click="editarPerfil">Editar mi vehículo</button>
           </template>

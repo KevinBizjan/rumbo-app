@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { acercar, dentroDeZona, distanciaEnMetros } from '../src/lib/geo.js';
+import { acercar, dentroDeZona, distanciaAlMasCercano, distanciaEnMetros } from '../src/lib/geo.js';
 
 const CENTRO = { lat: -27.4512, lng: -58.9867 };
 const ZONA = { centro: CENTRO, radioM: 15000 };
@@ -58,5 +58,26 @@ describe('acercar', () => {
       assert.ok(falta < faltaAntes && falta > 0);
       faltaAntes = falta;
     }
+  });
+});
+
+describe('distanciaAlMasCercano', () => {
+  it('sin puntos no hay un más cercano', () => {
+    assert.equal(distanciaAlMasCercano(CENTRO, []), null);
+  });
+
+  it('devuelve la distancia al punto más cercano, en metros enteros', () => {
+    const cerca = { lat: CENTRO.lat + 0.001, lng: CENTRO.lng };
+    const lejos = { lat: CENTRO.lat + 0.01, lng: CENTRO.lng };
+
+    const distancia = distanciaAlMasCercano(CENTRO, [lejos, cerca]);
+
+    assert.equal(distancia, Math.round(distanciaEnMetros(CENTRO, cerca)));
+    assert.ok(Number.isInteger(distancia));
+    assert.ok(distancia > 100 && distancia < 120);
+  });
+
+  it('un chofer en el mismo punto está a 0 m', () => {
+    assert.equal(distanciaAlMasCercano(CENTRO, [{ ...CENTRO }]), 0);
   });
 });

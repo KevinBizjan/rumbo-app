@@ -10,6 +10,11 @@ export function distanciaEnMetros(a, b) {
   return 2 * RADIO_TIERRA_M * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
+export function distanciaAlMasCercano(origen, puntos) {
+  if (puntos.length === 0) return null;
+  return Math.round(Math.min(...puntos.map((punto) => distanciaEnMetros(origen, punto))));
+}
+
 export function dentroDeZona(zonas, punto) {
   return zonas.some((zona) => distanciaEnMetros(zona.centro, punto) <= zona.radioM);
 }
