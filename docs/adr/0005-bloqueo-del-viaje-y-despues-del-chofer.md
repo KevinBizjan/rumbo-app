@@ -1,8 +1,8 @@
 # ADR 0005 — Bloqueamos primero el viaje y después el chofer al asignar
 
-- **Estado:** propuesto
+- **Estado:** aceptado
 - **Fecha:** 2026-10-20
-- **Participaron:** _(a completar por el equipo)_
+- **Participaron:** Kevin, Diego, Sebas
 
 ## Contexto
 

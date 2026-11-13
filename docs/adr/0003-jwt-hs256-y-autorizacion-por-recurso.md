@@ -1,8 +1,8 @@
 # ADR 0003 — Autenticamos con JWT HS256 y verificamos el acceso por recurso en los casos de uso
 
-- **Estado:** propuesto
+- **Estado:** aceptado
 - **Fecha:** 2026-10-01
-- **Participaron:** _(a completar por el equipo)_
+- **Participaron:** Kevin, Diego, Sebas
 
 ## Contexto
 

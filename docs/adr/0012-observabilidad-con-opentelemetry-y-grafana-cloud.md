@@ -1,8 +1,8 @@
 # ADR 0012 — Observamos los servicios con OpenTelemetry y Grafana Cloud
 
-- **Estado:** propuesto
+- **Estado:** aceptado
 - **Fecha:** 2026-10-29
-- **Participaron:** Kevin
+- **Participaron:** Kevin, Diego, Sebas
 
 ## Contexto
 

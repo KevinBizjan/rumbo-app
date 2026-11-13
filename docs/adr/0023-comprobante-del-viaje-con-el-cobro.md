@@ -1,8 +1,8 @@
 # ADR 0023 — El pasajero y el chofer ven el cobro en el comprobante del viaje
 
-- **Estado:** propuesto
+- **Estado:** aceptado
 - **Fecha:** 2026-11-12
-- **Participaron:** Kevin (propuesta); la revisa Diego en el pull request
+- **Participaron:** Kevin, Diego, Sebas
 
 ## Contexto
 

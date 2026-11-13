@@ -1,8 +1,8 @@
 # ADR 0011 — Procesamos el vencimiento de ofertas con un worker que lee la base
 
-- **Estado:** propuesto
+- **Estado:** aceptado
 - **Fecha:** 2026-10-20
-- **Participaron:** _(a completar por el equipo)_
+- **Participaron:** Kevin, Diego, Sebas
 
 ## Contexto
 

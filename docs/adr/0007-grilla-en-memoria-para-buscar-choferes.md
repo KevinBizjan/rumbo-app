@@ -1,8 +1,8 @@
 # ADR 0007 — Buscamos choferes cercanos con una grilla en memoria
 
-- **Estado:** propuesto
+- **Estado:** aceptado
 - **Fecha:** 2026-10-15
-- **Participaron:** Sebastián Flores _(a completar con la revisión del PR)_
+- **Participaron:** Kevin, Diego, Sebas
 
 ## Contexto
 

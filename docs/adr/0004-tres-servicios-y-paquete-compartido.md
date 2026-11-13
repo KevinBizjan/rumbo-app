@@ -1,8 +1,8 @@
 # ADR 0004 — Dividimos en tres servicios con una base cada uno y un paquete compartido
 
-- **Estado:** propuesto
+- **Estado:** aceptado
 - **Fecha:** 2026-10-01
-- **Participaron:** _(a completar por el equipo)_
+- **Participaron:** Kevin, Diego, Sebas
 
 ## Contexto
 

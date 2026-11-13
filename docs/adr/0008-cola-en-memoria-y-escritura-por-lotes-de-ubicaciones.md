@@ -1,8 +1,8 @@
 # ADR 0008 — Sacamos la escritura de ubicaciones del pedido con una cola en memoria y lotes
 
-- **Estado:** propuesto
+- **Estado:** aceptado
 - **Fecha:** 2026-10-28
-- **Participaron:** Sebastián Flores _(a completar con la revisión del PR)_
+- **Participaron:** Kevin, Diego, Sebas
 
 ## Contexto
 
