@@ -59,6 +59,9 @@ jobs:
           K6_WEB_DASHBOARD_PORT: "-1"
         run: node k6/correr.js todos --perfil demo --destino desarrollo
 
+      - name: Verificar el dato final de la base
+        run: npm run k6:verificar:desarrollo
+
       - name: Subir los resultados de K6
         if: always()
         uses: actions/upload-artifact@v7
