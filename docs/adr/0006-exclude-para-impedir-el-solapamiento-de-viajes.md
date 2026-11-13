@@ -1,8 +1,8 @@
 # ADR 0006 — Impedimos el solapamiento de viajes de un chofer con una restricción `EXCLUDE`
 
-- **Estado:** propuesto
+- **Estado:** aceptado
 - **Fecha:** 2026-10-29
-- **Participaron:** _(a completar por el equipo)_
+- **Participaron:** Kevin, Diego, Sebas
 
 ## Contexto
 

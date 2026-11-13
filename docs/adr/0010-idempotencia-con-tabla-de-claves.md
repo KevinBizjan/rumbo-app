@@ -1,8 +1,8 @@
 # ADR 0010 — Garantizamos la idempotencia con una tabla de claves y reserva previa
 
-- **Estado:** propuesto
+- **Estado:** aceptado
 - **Fecha:** 2026-10-01
-- **Participaron:** _(a completar por el equipo)_
+- **Participaron:** Kevin, Diego, Sebas
 
 ## Contexto
 

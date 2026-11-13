@@ -1,8 +1,8 @@
 # ADR 0002 — Usamos PostgreSQL con SQL directo (`pg`)
 
-- **Estado:** propuesto
+- **Estado:** aceptado
 - **Fecha:** 2026-10-01
-- **Participaron:** _(a completar por el equipo)_
+- **Participaron:** Kevin, Diego, Sebas
 
 ## Contexto
 

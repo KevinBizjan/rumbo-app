@@ -1,8 +1,8 @@
 # ADR 0021 — Desplegamos con Docker Compose, Caddy y un CD por SSH
 
-- **Estado:** propuesto
+- **Estado:** aceptado
 - **Fecha:** 2026-11-04
-- **Participaron:** Kevin (propuesta); la revisa Diego en el pull request
+- **Participaron:** Kevin, Diego, Sebas
 
 ## Contexto
 

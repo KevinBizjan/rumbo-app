@@ -1,8 +1,8 @@
 # ADR 0001 — Usamos módulos ESM en todo el proyecto
 
-- **Estado:** propuesto
+- **Estado:** aceptado
 - **Fecha:** 2026-10-01
-- **Participaron:** _(a completar por el equipo)_
+- **Participaron:** Kevin, Diego, Sebas
 
 ## Contexto
 

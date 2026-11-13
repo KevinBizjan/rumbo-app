@@ -1,8 +1,8 @@
 # ADR 0022 — El mapa muestra las calles con teselas de OpenStreetMap
 
-- **Estado:** propuesto
+- **Estado:** aceptado
 - **Fecha:** 2026-11-04
-- **Participaron:** Kevin (propuesta); la revisan Diego y Sebas en el pull request. Reemplaza la decisión sobre el mapa del [ADR 0015](0015-mapa-en-vivo-propio-y-posicion-del-chofer-en-operador.md); la decisión sobre el operador de ese ADR sigue vigente
+- **Participaron:** Kevin, Diego, Sebas. Reemplaza la decisión sobre el mapa del [ADR 0015](0015-mapa-en-vivo-propio-y-posicion-del-chofer-en-operador.md); la decisión sobre el operador de ese ADR sigue vigente
 
 ## Contexto
 

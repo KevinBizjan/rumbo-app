@@ -1,8 +1,8 @@
 # ADR 0009 — Usamos SSE para el seguimiento en tiempo real
 
-- **Estado:** propuesto
+- **Estado:** aceptado
 - **Fecha:** 2026-10-28
-- **Participaron:** _(a completar por el equipo)_
+- **Participaron:** Kevin, Diego, Sebas
 
 ## Contexto
 

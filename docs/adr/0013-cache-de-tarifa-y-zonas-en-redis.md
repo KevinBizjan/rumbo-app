@@ -1,8 +1,8 @@
 # ADR 0013 — Cacheamos la tarifa y las zonas en Redis
 
-- **Estado:** propuesto
+- **Estado:** aceptado
 - **Fecha:** 2026-10-29
-- **Participaron:** Kevin
+- **Participaron:** Kevin, Diego, Sebas
 
 ## Contexto
 

@@ -52,26 +52,26 @@ Son trece; la cátedra pide seis como mínimo, de los cuales cinco son obligator
 
 | N.º | Título | Estado |
 |---|---|---|
-| [0001](0001-modulos-esm.md) | Usamos módulos ESM en todo el proyecto | propuesto |
-| [0002](0002-postgresql-con-sql-directo.md) | Usamos PostgreSQL con SQL directo (`pg`) | propuesto |
-| [0003](0003-jwt-hs256-y-autorizacion-por-recurso.md) | Autenticamos con JWT HS256 y verificamos el acceso por recurso en los casos de uso | propuesto |
-| [0004](0004-tres-servicios-y-paquete-compartido.md) | Dividimos en tres servicios con una base cada uno y un paquete compartido | propuesto |
-| [0005](0005-bloqueo-del-viaje-y-despues-del-chofer.md) | Bloqueamos primero el viaje y después el chofer al asignar | propuesto |
-| [0006](0006-exclude-para-impedir-el-solapamiento-de-viajes.md) | Impedimos el solapamiento de viajes de un chofer con una restricción `EXCLUDE` | propuesto |
-| [0007](0007-grilla-en-memoria-para-buscar-choferes.md) | Buscamos choferes cercanos con una grilla en memoria | propuesto |
-| [0008](0008-cola-en-memoria-y-escritura-por-lotes-de-ubicaciones.md) | Sacamos la escritura de ubicaciones del pedido con una cola en memoria y lotes | propuesto |
-| [0009](0009-sse-para-el-seguimiento-en-tiempo-real.md) | Usamos SSE para el seguimiento en tiempo real | propuesto |
-| [0010](0010-idempotencia-con-tabla-de-claves.md) | Garantizamos la idempotencia con una tabla de claves y reserva previa | propuesto |
-| [0011](0011-vencimiento-de-ofertas-con-worker-persistente.md) | Procesamos el vencimiento de ofertas con un worker que lee la base | propuesto |
-| [0012](0012-observabilidad-con-opentelemetry-y-grafana-cloud.md) | Observamos los servicios con OpenTelemetry y Grafana Cloud | propuesto |
-| [0013](0013-cache-de-tarifa-y-zonas-en-redis.md) | Cacheamos la tarifa y las zonas en Redis | propuesto |
+| [0001](0001-modulos-esm.md) | Usamos módulos ESM en todo el proyecto | aceptado |
+| [0002](0002-postgresql-con-sql-directo.md) | Usamos PostgreSQL con SQL directo (`pg`) | aceptado |
+| [0003](0003-jwt-hs256-y-autorizacion-por-recurso.md) | Autenticamos con JWT HS256 y verificamos el acceso por recurso en los casos de uso | aceptado |
+| [0004](0004-tres-servicios-y-paquete-compartido.md) | Dividimos en tres servicios con una base cada uno y un paquete compartido | aceptado |
+| [0005](0005-bloqueo-del-viaje-y-despues-del-chofer.md) | Bloqueamos primero el viaje y después el chofer al asignar | aceptado |
+| [0006](0006-exclude-para-impedir-el-solapamiento-de-viajes.md) | Impedimos el solapamiento de viajes de un chofer con una restricción `EXCLUDE` | aceptado |
+| [0007](0007-grilla-en-memoria-para-buscar-choferes.md) | Buscamos choferes cercanos con una grilla en memoria | aceptado |
+| [0008](0008-cola-en-memoria-y-escritura-por-lotes-de-ubicaciones.md) | Sacamos la escritura de ubicaciones del pedido con una cola en memoria y lotes | aceptado |
+| [0009](0009-sse-para-el-seguimiento-en-tiempo-real.md) | Usamos SSE para el seguimiento en tiempo real | aceptado |
+| [0010](0010-idempotencia-con-tabla-de-claves.md) | Garantizamos la idempotencia con una tabla de claves y reserva previa | aceptado |
+| [0011](0011-vencimiento-de-ofertas-con-worker-persistente.md) | Procesamos el vencimiento de ofertas con un worker que lee la base | aceptado |
+| [0012](0012-observabilidad-con-opentelemetry-y-grafana-cloud.md) | Observamos los servicios con OpenTelemetry y Grafana Cloud | aceptado |
+| [0013](0013-cache-de-tarifa-y-zonas-en-redis.md) | Cacheamos la tarifa y las zonas en Redis | aceptado |
 | [0014](0014-tailwind-para-el-front.md) | Estilamos el front con Tailwind CSS y daisyUI | aceptado |
 | [0015](0015-mapa-en-vivo-propio-y-posicion-del-chofer-en-operador.md) | Mapa en vivo propio en SVG y posición del chofer en los viajes del operador | aceptado |
 | [0016](0016-vue-3-y-vite-para-el-front.md) | Reescribimos el front con Vue 3 y Vite | aceptado |
 | [0017](0017-pruebas-e2e-con-playwright-y-carga-con-k6.md) | Pruebas end-to-end con Playwright y de carga con K6 | aceptado |
 | [0018](0018-consultas-previas-al-pedido-zonas-y-choferes-cercanos.md) | El pasajero consulta las zonas y los choferes cercanos antes de pedir | aceptado |
 | [0019](0019-el-chofer-consulta-su-propio-perfil.md) | El chofer consulta su propio perfil y su estado | aceptado |
-| [0020](0020-pruebas-de-componentes-con-vitest.md) | Probamos los componentes del front con Vitest | propuesto |
-| [0021](0021-despliegue-con-compose-caddy-y-cd-por-ssh.md) | Desplegamos con Docker Compose, Caddy y un CD por SSH | propuesto |
-| [0022](0022-mapa-de-calles-con-teselas-de-openstreetmap.md) | El mapa muestra las calles con teselas de OpenStreetMap | propuesto |
-| [0023](0023-comprobante-del-viaje-con-el-cobro.md) | El pasajero y el chofer ven el cobro en el comprobante del viaje | propuesto |
+| [0020](0020-pruebas-de-componentes-con-vitest.md) | Probamos los componentes del front con Vitest | aceptado |
+| [0021](0021-despliegue-con-compose-caddy-y-cd-por-ssh.md) | Desplegamos con Docker Compose, Caddy y un CD por SSH | aceptado |
+| [0022](0022-mapa-de-calles-con-teselas-de-openstreetmap.md) | El mapa muestra las calles con teselas de OpenStreetMap | aceptado |
+| [0023](0023-comprobante-del-viaje-con-el-cobro.md) | El pasajero y el chofer ven el cobro en el comprobante del viaje | aceptado |

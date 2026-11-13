@@ -1,8 +1,8 @@
 # ADR 0020 — Probamos los componentes del front con Vitest
 
-- **Estado:** propuesto
+- **Estado:** aceptado
 - **Fecha:** 2026-10-31
-- **Participaron:** Diego (propuesta); la revisa Sebas en el pull request
+- **Participaron:** Kevin, Diego, Sebas
 
 ## Contexto
 
