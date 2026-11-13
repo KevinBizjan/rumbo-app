@@ -74,3 +74,4 @@ Son trece; la cátedra pide seis como mínimo, de los cuales cinco son obligator
 | [0020](0020-pruebas-de-componentes-con-vitest.md) | Probamos los componentes del front con Vitest | propuesto |
 | [0021](0021-despliegue-con-compose-caddy-y-cd-por-ssh.md) | Desplegamos con Docker Compose, Caddy y un CD por SSH | propuesto |
 | [0022](0022-mapa-de-calles-con-teselas-de-openstreetmap.md) | El mapa muestra las calles con teselas de OpenStreetMap | propuesto |
+| [0023](0023-comprobante-del-viaje-con-el-cobro.md) | El pasajero y el chofer ven el cobro en el comprobante del viaje | propuesto |

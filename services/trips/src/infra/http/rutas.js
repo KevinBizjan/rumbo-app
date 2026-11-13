@@ -78,8 +78,9 @@ export function crearRutas({ casosDeUso, storeIdempotencia, config, logger }) {
     requerirRol('pasajero', 'chofer', 'operador'),
     validar({ params: esquemaIdDeViaje }),
     async (req, res) => {
-      const { viaje, vista } = await casosDeUso.obtenerViaje({ usuario: req.usuario, viajeId: req.validado.params.id });
-      res.json(representarViaje(viaje, { sinPasajero: vista === 'oferta' }));
+      const { viaje, vista, cobro } = await casosDeUso.obtenerViaje({ usuario: req.usuario, viajeId: req.validado.params.id });
+      const representacion = representarViaje(viaje, { sinPasajero: vista === 'oferta' });
+      res.json(cobro ? { ...representacion, cobro: representarCobro(cobro) } : representacion);
     },
   );
 

@@ -50,11 +50,11 @@ test('un viaje completo, del pedido al cobro, con el pasajero y el chofer a la v
     await expect(estado('En viaje')).toBeVisible();
   });
 
-  await test.step('El chofer finaliza el viaje; el pasajero ve el estado final y el precio final', async () => {
+  await test.step('El chofer finaliza el viaje; los dos ven el comprobante con el pago aprobado y el pasajero el precio final', async () => {
     await paginaChofer.getByRole('button', { name: 'Finalizar viaje' }).click();
-    await expect(paginaChofer.getByText('Viaje finalizado. Cobro: aprobado.')).toBeVisible();
+    await expect(paginaChofer.getByRole('region', { name: 'Comprobante del viaje' }).getByText('Cobro aprobado')).toBeVisible();
     await expect(estado('Finalizado')).toBeVisible();
-    await expect(paginaPasajero.getByText('Precio final')).toBeVisible();
+    await expect(paginaPasajero.getByRole('region', { name: 'Comprobante del viaje' }).getByText('Pago aprobado')).toBeVisible();
     const [ultimoViaje] = await listarViajes(USUARIOS.pasajero, '?limite=1');
     await expect(estado(precioEnPantalla(ultimoViaje.precioFinalCent))).toBeVisible();
     await expect(paginaPasajero.getByRole('button', { name: 'Pedir otro viaje' })).toBeVisible();

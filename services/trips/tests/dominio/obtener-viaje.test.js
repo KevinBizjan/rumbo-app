@@ -59,3 +59,47 @@ test('una oferta vencida, cancelada o en espera no da acceso al viaje', async ()
   await ofrecer(enEspera, otro, OTRO_CHOFER.id, { estado: 'en_espera' });
   await assert.rejects(enEspera.obtenerViaje({ usuario: OTRO_CHOFER, viajeId: otro.id }), { codigo: 'NO_ENCONTRADO' });
 });
+
+async function sembrarFinalizado(dominio) {
+  const viaje = await sembrarViaje(dominio, { estado: 'en_curso' });
+  await dominio.finalizarViaje({ usuario: CHOFER, viajeId: viaje.id });
+  return viaje;
+}
+
+test('el pasajero dueño y el chofer asignado reciben el cobro de un viaje finalizado', async () => {
+  const dominio = prepararDominio();
+  const viaje = await sembrarFinalizado(dominio);
+
+  for (const usuario of [PASAJERO, CHOFER]) {
+    const { cobro } = await dominio.obtenerViaje({ usuario, viajeId: viaje.id });
+    assert.equal(cobro.viajeId, viaje.id, usuario.rol);
+    assert.equal(cobro.estado, 'aprobado', usuario.rol);
+    assert.equal(cobro.montoCent, (await dominio.viajes.buscarPorId(viaje.id)).precioFinalCent, usuario.rol);
+  }
+});
+
+test('el operador ve el viaje finalizado pero no el cobro', async () => {
+  const dominio = prepararDominio();
+  const viaje = await sembrarFinalizado(dominio);
+
+  const resultado = await dominio.obtenerViaje({ usuario: OPERADOR, viajeId: viaje.id });
+
+  assert.equal(resultado.vista, 'completa');
+  assert.equal(resultado.cobro, null);
+});
+
+test('un viaje que todavía no finalizó no trae cobro', async () => {
+  const dominio = prepararDominio();
+  const viaje = await sembrarViaje(dominio, { estado: 'en_curso' });
+
+  const { cobro } = await dominio.obtenerViaje({ usuario: PASAJERO, viajeId: viaje.id });
+
+  assert.equal(cobro, null);
+});
+
+test('un pasajero ajeno no llega al cobro de un viaje finalizado: recibe NO_ENCONTRADO', async () => {
+  const dominio = prepararDominio();
+  const viaje = await sembrarFinalizado(dominio);
+
+  await assert.rejects(dominio.obtenerViaje({ usuario: OTRO_PASAJERO, viajeId: viaje.id }), { codigo: 'NO_ENCONTRADO' });
+});

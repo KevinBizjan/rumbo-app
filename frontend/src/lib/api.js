@@ -11,6 +11,12 @@ export class ErrorApi extends Error {
   }
 }
 
+let alVencerLaSesion = () => undefined;
+
+export function registrarAlVencerLaSesion(manejador) {
+  alVencerLaSesion = manejador;
+}
+
 export function nuevaClave() {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   bytes[6] = (bytes[6] & 0x0f) | 0x40;
@@ -55,9 +61,11 @@ function idDeCorrelacion(respuesta, datos) {
 export async function pedir(servicio, metodo, ruta, opciones) {
   const { respuesta, datos } = await llamar(servicio, metodo, ruta, opciones);
   if (!respuesta.ok) {
+    const sesionVencida = respuesta.status === 401 && Boolean(opciones?.token);
+    if (sesionVencida) alVencerLaSesion();
     throw new ErrorApi({
       estado: respuesta.status,
-      codigo: datos?.error?.codigo ?? 'ERROR',
+      codigo: sesionVencida ? 'SESION_VENCIDA' : (datos?.error?.codigo ?? 'ERROR'),
       mensaje: datos?.error?.mensaje ?? `Respuesta ${respuesta.status}`,
       idCorrelacion: idDeCorrelacion(respuesta, datos),
       detalles: datos?.error?.detalles,
@@ -88,6 +96,7 @@ const MENSAJE_POR_CODIGO = {
   CHOFER_OCUPADO: 'El chofer ya tiene otro viaje activo.',
   TRANSICION_INVALIDA: 'Ese viaje ya no se puede modificar.',
   NO_AUTENTICADO: 'El correo o la contraseña no son correctos.',
+  SESION_VENCIDA: 'Tu sesión venció. Entrá de nuevo.',
   EMAIL_YA_REGISTRADO: 'Ya existe una cuenta con ese correo.',
 };
 

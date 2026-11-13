@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useChofer } from '../../src/composables/use-chofer.js';
 import { ErrorApi, pedir } from '../../src/lib/api.js';
 import { avanzar } from '../apoyo/asincronia.js';
-import { CENTRO, perfilDeChofer, viajeDePrueba } from '../apoyo/datos.js';
+import { CENTRO, cobroDePrueba, perfilDeChofer, viajeDePrueba, viajeFinalizadoDePrueba } from '../apoyo/datos.js';
 import { montarComposable, TOKEN_DE_PRUEBA } from '../apoyo/montar.js';
 import { llamadasA, simularRutas } from '../apoyo/rutas.js';
 
@@ -48,7 +48,7 @@ describe('use-chofer', () => {
       'POST /viajes/:id/en-camino': {},
       'POST /viajes/:id/iniciar': {},
       'POST /viajes/:id/cancelar': {},
-      'POST /viajes/:id/finalizar': { cobro: { estado: 'pagado' } },
+      'POST /viajes/:id/finalizar': () => viajeFinalizadoDePrueba(),
     });
   });
 
@@ -304,26 +304,23 @@ describe('use-chofer', () => {
       expect(llamadasA(pedir, 'POST', '/viajes/v1/iniciar')[0][3].clave).toBeUndefined();
     });
 
-    it('finalizar manda clave de idempotencia y avisa el estado del cobro', async () => {
+    it('finalizar manda clave de idempotencia y guarda el viaje con su cobro para el comprobante', async () => {
       const chofer = await conViaje('en_curso');
       await chofer.finalizar();
 
       expect(llamadasA(pedir, 'POST', '/viajes/v1/finalizar')[0][3].clave).toMatch(UUID_V4);
-      expect(chofer.resultado.value).toBe('Viaje finalizado. Cobro: pagado.');
+      expect(chofer.comprobante.value.estado).toBe('finalizado');
+      expect(chofer.comprobante.value.cobro).toEqual(cobroDePrueba());
     });
 
-    it('si el cobro no informa estado dice que quedó registrado', async () => {
-      simularRutas(pedir, {
-        'GET /choferes/yo': () => servidor.perfil,
-        'GET /choferes/yo/ofertas': { items: [] },
-        'GET /viajes': { items: [viajeDePrueba({ id: 'v1', estado: 'en_curso' })] },
-        'POST /viajes/v1/finalizar': {},
-      });
-      const { chofer } = montarChofer();
-      await chofer.iniciarSesion();
+    it('al aceptar otro viaje se descarta el comprobante anterior', async () => {
+      const chofer = await conViaje('en_curso');
       await chofer.finalizar();
+      expect(chofer.comprobante.value).not.toBeNull();
 
-      expect(chofer.resultado.value).toBe('Viaje finalizado. Cobro: registrado.');
+      await chofer.aceptar('v2');
+
+      expect(chofer.comprobante.value).toBeNull();
     });
 
     it('si finalizar falla no anuncia que el viaje terminó', async () => {
@@ -337,7 +334,7 @@ describe('use-chofer', () => {
       await chofer.iniciarSesion();
       await chofer.finalizar();
 
-      expect(chofer.resultado.value).toBe('');
+      expect(chofer.comprobante.value).toBeNull();
       expect(chofer.error.value).toBe('Ese viaje ya no se puede modificar.');
     });
 

@@ -5,7 +5,7 @@ import { ErrorApi, pedir } from '../../src/lib/api.js';
 import { seguirViaje } from '../../src/lib/sse.js';
 import PasajeroVista from '../../src/views/pasajero-vista.vue';
 import { avanzar, promesaPendiente, vaciarPromesas } from '../apoyo/asincronia.js';
-import { CENTRO, estimacionDePrueba, FUERA_DE_LA_ZONA, viajeDePrueba, zonaDePrueba } from '../apoyo/datos.js';
+import { CENTRO, cobroDePrueba, estimacionDePrueba, FUERA_DE_LA_ZONA, viajeDePrueba, viajeFinalizadoDePrueba, zonaDePrueba } from '../apoyo/datos.js';
 import { iniciarSesionDePrueba, montar, TOKEN_DE_PRUEBA } from '../apoyo/montar.js';
 import { llamadasA, simularRutas } from '../apoyo/rutas.js';
 
@@ -62,6 +62,7 @@ describe('pasajero-vista', () => {
       viajes: [],
       cercanos: [{ lat: CENTRO.lat + 0.001, lng: CENTRO.lng }],
       estimacion: estimacionDePrueba(),
+      viajeFinalizado: viajeFinalizadoDePrueba(),
     };
     simularRutas(pedir, {
       'GET /zonas': () => ({ items: servidor.zonas }),
@@ -70,7 +71,7 @@ describe('pasajero-vista', () => {
       'POST /viajes/estimacion': () => servidor.estimacion,
       'POST /viajes': viajeDePrueba({ id: 'v1' }),
       'POST /viajes/programados': viajeDePrueba({ id: 'p1', estado: 'programado', programadoPara: '2030-06-01T13:30:00.000Z' }),
-      'GET /viajes/:id': viajeDePrueba({ id: 'v1', estado: 'finalizado', precioFinalCent: 90000 }),
+      'GET /viajes/:id': () => servidor.viajeFinalizado,
       'POST /viajes/:id/cancelar': {},
     });
   });
@@ -294,7 +295,7 @@ describe('pasajero-vista', () => {
       });
     });
 
-    it('cuando el viaje termina muestra el precio final y deja pedir otro', async () => {
+    async function terminarElViaje() {
       const vista = await montarVista();
       await elegirDestinoYEstimar(vista);
       await botonPedir(vista).trigger('click');
@@ -302,13 +303,51 @@ describe('pasajero-vista', () => {
 
       await seguidores[0].opciones.alEstado({ viajeId: 'v1', estado: 'finalizado' });
       await vaciarPromesas();
+      return vista;
+    }
 
-      expect(vista.text()).toContain('Precio final');
-      expect(vista.text()).toContain('$ 900,00');
+    it('cuando el viaje termina muestra el comprobante con el pago aprobado y deja pedir otro', async () => {
+      const vista = await terminarElViaje();
+      const comprobante = vista.get('[aria-label="Comprobante del viaje"]');
+
+      expect(comprobante.text()).toContain('Pago aprobado');
+      expect(comprobante.text()).toContain('$ 915,00');
+      expect(comprobante.text()).toContain('ref-abc123');
       expect(botonDe(vista, 'Cancelar viaje')).toBeUndefined();
 
       await botonDe(vista, 'Pedir otro viaje').trigger('click');
       expect(vista.text()).toContain('¿A dónde vamos?');
+    });
+
+    it('un cobro rechazado se muestra como rechazado, sin decir que el pago se aprobó', async () => {
+      servidor.viajeFinalizado = viajeFinalizadoDePrueba({ cobro: cobroDePrueba({ estado: 'rechazado' }) });
+      const vista = await terminarElViaje();
+      const comprobante = vista.get('[aria-label="Comprobante del viaje"]');
+
+      expect(comprobante.text()).toContain('Pago rechazado');
+      expect(comprobante.text()).not.toContain('Pago aprobado');
+    });
+
+    it('si el cobro todavía no llegó dice que el viaje se completó y que confirma el pago, sin afirmar que se pagó', async () => {
+      servidor.viajeFinalizado = viajeFinalizadoDePrueba({ cobro: undefined });
+      const vista = await terminarElViaje();
+      const comprobante = vista.get('[aria-label="Comprobante del viaje"]');
+
+      expect(comprobante.text()).toContain('Viaje completado');
+      expect(comprobante.text()).toContain('Confirmando el pago');
+      expect(comprobante.text()).not.toMatch(/Pago aprobado|Referencia del pago/);
+    });
+
+    it('mientras el viaje está en curso no muestra el comprobante', async () => {
+      servidor.viajeFinalizado = viajeDePrueba({ id: 'v1', estado: 'en_curso' });
+      const vista = await montarVista();
+      await elegirDestinoYEstimar(vista);
+      await botonPedir(vista).trigger('click');
+      await vaciarPromesas();
+      await seguidores[0].opciones.alEstado({ viajeId: 'v1', estado: 'en_curso' });
+      await vaciarPromesas();
+
+      expect(vista.find('[aria-label="Comprobante del viaje"]').exists()).toBe(false);
     });
 
     it('si ningún chofer aceptó lo dice con claridad', async () => {

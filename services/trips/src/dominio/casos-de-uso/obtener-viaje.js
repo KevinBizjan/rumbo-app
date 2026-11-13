@@ -1,4 +1,4 @@
-import { vistaDelViaje } from '../autorizacion.js';
+import { esParticipante, vistaDelViaje } from '../autorizacion.js';
 import { NoEncontrado } from '../errores.js';
 
 export function crearObtenerViaje({ viajes, ofertas, reloj }) {
@@ -8,6 +8,7 @@ export function crearObtenerViaje({ viajes, ofertas, reloj }) {
     const oferta = usuario.rol === 'chofer' ? await ofertas.buscarPorViajeYChofer(viaje.id, usuario.id) : null;
     const vista = vistaDelViaje(usuario, viaje, { oferta, ahora: reloj.ahora() });
     if (!vista) throw new NoEncontrado();
-    return { viaje, vista };
+    const cobro = viaje.estado === 'finalizado' && esParticipante(usuario, viaje) ? await viajes.buscarCobro(viaje.id) : null;
+    return { viaje, vista, cobro };
   };
 }

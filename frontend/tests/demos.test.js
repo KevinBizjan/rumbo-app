@@ -37,6 +37,20 @@ describe('errores controlados', () => {
   it('el comando de log busca el id de correlación en el servicio indicado', () => {
     assert.equal(comandoDeLog('trips', 'abc-123'), 'docker compose logs trips | findstr abc-123');
   });
+
+  it('en producción el comando apunta al compose de despliegue/', () => {
+    assert.equal(
+      comandoDeLog('trips', 'abc-123', { produccion: true }),
+      'docker compose -f despliegue/docker-compose.yml logs trips | findstr abc-123',
+    );
+  });
+
+  it('hay un error controlado de 403 que un pasajero o un chofer puede provocar contra una ruta del operador', () => {
+    const rol = ERRORES_CONTROLADOS.find((error) => error.id === 'rol');
+    assert.match(rol.etiqueta, /403/);
+    assert.equal(rol.requiereSesion, true);
+    assert.equal(rol.servicio, 'trips');
+  });
 });
 
 describe('mediciones', () => {

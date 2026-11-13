@@ -97,6 +97,37 @@ test('estimar, solicitar, aceptar la oferta, ir en camino, iniciar y finalizar c
   assert.equal(consulta.cuerpo.precioFinalCent, cuerpo.precioFinalCent);
 });
 
+test('el pasajero y el chofer reciben el cobro al consultar el viaje finalizado; el operador y un ajeno no', async () => {
+  await sembrarChofer(trips.base, { id: choferA.id });
+  const viaje = await sembrarViaje(trips.base, { choferId: choferA.id, hasta: 'en_curso' });
+  const finalizado = await cliente.pedir('POST', `/viajes/${viaje.id}/finalizar`, { token: chofer });
+
+  for (const [rol, token] of [['pasajero', pasajero], ['chofer', chofer]]) {
+    const consulta = await cliente.pedir('GET', `/viajes/${viaje.id}`, { token });
+    assert.equal(consulta.estado, 200, rol);
+    assert.deepEqual(consulta.cuerpo.cobro, finalizado.cuerpo.cobro, rol);
+    assert.deepEqual(Object.keys(consulta.cuerpo.cobro).sort(), ['creadoEn', 'estado', 'id', 'montoCent', 'referencia'], rol);
+  }
+
+  const delOperador = await cliente.pedir('GET', `/viajes/${viaje.id}`, { token: tokenDe(operador) });
+  assert.equal(delOperador.estado, 200);
+  assert.equal('cobro' in delOperador.cuerpo, false);
+
+  const ajeno = await cliente.pedir('GET', `/viajes/${viaje.id}`, { token: tokenDe(USUARIOS.pasajeroB) });
+  assert.equal(ajeno.estado, 404);
+  assert.equal(JSON.stringify(ajeno.cuerpo).includes(finalizado.cuerpo.cobro.referencia), false);
+});
+
+test('un viaje en curso no trae cobro', async () => {
+  await sembrarChofer(trips.base, { id: choferA.id });
+  const enCurso = await sembrarViaje(trips.base, { choferId: choferA.id, hasta: 'en_curso' });
+
+  const consulta = await cliente.pedir('GET', `/viajes/${enCurso.id}`, { token: pasajero });
+
+  assert.equal(consulta.estado, 200);
+  assert.equal('cobro' in consulta.cuerpo, false);
+});
+
 test('si location no devuelve el recorrido se cobra la estimación y queda marcado', async () => {
   await sembrarChofer(trips.base, { id: choferB.id });
   const viaje = await sembrarViaje(trips.base, { choferId: choferB.id, hasta: 'en_curso' });
