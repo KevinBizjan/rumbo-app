@@ -170,6 +170,33 @@ describe('chofer-vista', () => {
     });
   });
 
+  describe('la posición del chofer', () => {
+    it('muestra las coordenadas y cuándo se envió la última posición', async () => {
+      servidor.perfil = perfilDeChofer({ habilitado: true, disponible: true });
+      const vista = await montarVista();
+      await vista.findComponent(MapaVivo).vm.$emit('elegir', { lat: -27.45123, lng: -58.98671 });
+      await vaciarPromesas();
+
+      expect(vista.text()).toContain('Tu posición: -27.45123, -58.98671');
+      expect(vista.text()).toContain('enviada hace 0 s');
+
+      await interruptor(vista).setValue(false);
+      await vaciarPromesas();
+      await avanzar(5000);
+      expect(vista.text()).toMatch(/enviada hace [4-6] s/);
+    });
+
+    it('disponible y sin haber enviado todavía lo dice, y desconectado no muestra el envío', async () => {
+      servidor.perfil = perfilDeChofer({ habilitado: true, disponible: true });
+      const vista = await montarVista();
+      expect(vista.text()).toContain('todavía sin enviar');
+
+      servidor.perfil = perfilDeChofer({ habilitado: true, disponible: false });
+      const desconectado = await montarVista();
+      expect(desconectado.text()).not.toContain('todavía sin enviar');
+    });
+  });
+
   describe('el perfil', () => {
     it('sin perfil (404) muestra el formulario del vehículo y nada más', async () => {
       servidor.perfil = SIN_PERFIL;

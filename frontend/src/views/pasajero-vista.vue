@@ -10,7 +10,7 @@ import { useSesion } from '../composables/use-sesion.js';
 import { useViajePasajero } from '../composables/use-viaje-pasajero.js';
 import { useZonas } from '../composables/use-zonas.js';
 import { cortarId, distancia, duracion, ETIQUETA_ESTADO, fechaLarga, hora, precio } from '../lib/formato.js';
-import { dentroDeZona, distanciaEnMetros } from '../lib/geo.js';
+import { dentroDeZona, distanciaAlMasCercano, distanciaEnMetros } from '../lib/geo.js';
 
 const { token } = useSesion();
 const {
@@ -51,6 +51,7 @@ const errorDeOrigen = computed(() => (origenEnZona.value ? '' : 'Ese punto está
 const trayecto = computed(() => ({ origen: origen.value, destino: destino.value }));
 const sinChoferes = computed(() => viaje.value?.estado === 'sin_choferes_disponibles');
 const hayChoferes = computed(() => autos.value.length > 0);
+const masCercano = computed(() => (origen.value ? distanciaAlMasCercano(origen.value, autos.value) : null));
 const puedeAgendar = computed(() => Boolean(estimacion.value) && !estimando.value && !cargando.value && origenEnZona.value && programadoPara.value !== '');
 const puedePedir = computed(() => Boolean(estimacion.value) && !estimando.value && !cargando.value && origenEnZona.value && hayChoferes.value);
 
@@ -216,7 +217,7 @@ onBeforeUnmount(() => {
           </template>
           <template v-else-if="hayChoferes">
             <span class="inline-block h-2.5 w-2.5 rounded-full bg-success" />
-            <span class="font-medium">{{ autos.length }} {{ autos.length === 1 ? 'chofer disponible' : 'choferes disponibles' }} cerca</span>
+            <span class="font-medium">{{ autos.length }} {{ autos.length === 1 ? 'chofer disponible' : 'choferes disponibles' }} cerca<template v-if="masCercano !== null"> · el más cercano a {{ distancia(masCercano) }}</template></span>
           </template>
           <template v-else>
             <span class="inline-block h-2.5 w-2.5 rounded-full bg-warning" />

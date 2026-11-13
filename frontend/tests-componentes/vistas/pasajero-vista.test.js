@@ -92,6 +92,17 @@ describe('pasajero-vista', () => {
       expect(vista.text()).toContain('1 chofer disponible cerca');
     });
 
+    it('dice a qué distancia está el chofer más cercano', async () => {
+      servidor.cercanos = [
+        { lat: CENTRO.lat + 0.01, lng: CENTRO.lng },
+        { lat: CENTRO.lat + 0.001, lng: CENTRO.lng },
+      ];
+      const vista = await montarVista();
+      await elegirDestinoYEstimar(vista);
+
+      expect(vista.text()).toContain('2 choferes disponibles cerca · el más cercano a 111 m');
+    });
+
     it('queda deshabilitado si no hay choferes cerca, aunque haya estimación', async () => {
       servidor.cercanos = [];
       const vista = await montarVista();
