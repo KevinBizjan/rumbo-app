@@ -17,9 +17,9 @@ La app nueva vive en `frontend/` (workspace `@rumbo/frontend`) y tiene todas las
 | Ruta | Rol | Qué hace |
 |---|---|---|
 | `/` | todos | Login, registro y, en modo demo, accesos rápidos y enlaces a las demos |
-| `/pasajero` | pasajero | Elige origen y destino **tocando el mapa**; estima sola; avisa antes de pedir si el origen está fuera de la zona o si no hay choferes; pide ahora o **agenda** (variante B); sigue el viaje en vivo; cancela; al finalizar ve el **comprobante** con el pago aprobado o rechazado, la referencia y el detalle (ADR 0023) |
+| `/pasajero` | pasajero | Elige origen y destino **tocando el mapa**; estima sola; avisa antes de pedir si el origen está fuera de la zona o si no hay choferes, y dice cuántos hay cerca y a qué distancia está el más cercano; pide ahora o **agenda** (variante B); sigue el viaje en vivo; cancela; al finalizar ve el **comprobante** con el pago aprobado o rechazado, la referencia y el detalle (ADR 0023) |
 | `/mis-viajes` | pasajero | Viajes agendados e historial paginado, con cancelación |
-| `/chofer` | chofer | Perfil y estado reales, interruptor de disponibilidad, ofertas con cuenta regresiva, aceptar y avanzar el viaje (en camino, iniciar, finalizar o cancelar con motivo); al finalizar ve el comprobante del cobro; su posición se envía sola y se acerca al origen o al destino |
+| `/chofer` | chofer | Perfil y estado reales, interruptor de disponibilidad, ofertas con cuenta regresiva, aceptar y avanzar el viaje (en camino, iniciar, finalizar o cancelar con motivo); al finalizar ve el comprobante del cobro; su posición se envía sola y se acerca al origen o al destino; el panel muestra sus coordenadas y hace cuánto se envió la última |
 | `/operador` | operador | Centro de control: contadores, viajes abiertos con filtro por estado, todos los choferes moviéndose en el mapa y cancelación con motivo |
 | `/admin` | administrador | Choferes (habilitar), tarifa (en pesos y kilómetros) y zonas editables sobre el mapa |
 | `/escenario` | demo | Un pasajero y tres choferes con los pasos numerados: preparar, pedir, aceptar a la vez, cancelar y aceptar |
