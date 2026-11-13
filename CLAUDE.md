@@ -105,6 +105,7 @@ npm run e2e:reporte       abre el reporte HTML de la última corrida
 npm run produccion:carga  stack de producción en localhost:8088 listo para K6 (publica Postgres en 127.0.0.1:5433)
 npm run k6:preparar       usuarios y choferes de la carga (producción local); k6:preparar:desarrollo para el compose de la raíz
 npm run k6:demo           pruebas de carga con K6 (también k6:carga y k6:estres), reporte HTML en k6/resultados
+npm run k6:verificar      después de la carga, comprueba en la base que el dato final es consistente (k6:verificar:desarrollo para la raíz)
 npm run lint
 npm run audit
 ```
