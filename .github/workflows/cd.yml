@@ -1,0 +1,147 @@
+name: CD
+
+# Publica las imágenes cuando el CI de main termina en verde y, si está activado, despliega en el servidor.
+# Manual: Actions > CD > Run workflow, con el tag a desplegar (por defecto el commit elegido).
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      datos_de_prueba:
+        description: Cargar los usuarios y datos de prueba (solo la primera vez en un servidor de demostración)
+        type: boolean
+        default: false
+
+concurrency:
+  group: despliegue
+  cancel-in-progress: false
+
+jobs:
+  imagenes:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - id: version
+        name: Calcular el tag y el registro
+        run: |
+          echo "tag=$(git rev-parse --short=12 HEAD)" >> "$GITHUB_OUTPUT"
+          echo "registro=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Imagen de los servicios
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile
+          push: true
+          tags: |
+            ${{ steps.version.outputs.registro }}/rumbo-backend:${{ steps.version.outputs.tag }}
+            ${{ steps.version.outputs.registro }}/rumbo-backend:latest
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,scope=backend,mode=max
+
+      - name: Imagen del front
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: frontend/Dockerfile
+          push: true
+          tags: |
+            ${{ steps.version.outputs.registro }}/rumbo-frontend:${{ steps.version.outputs.tag }}
+            ${{ steps.version.outputs.registro }}/rumbo-frontend:latest
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,scope=frontend,mode=max
+
+  desplegar:
+    needs: imagenes
+    # El despliegue automático se enciende con la variable DESPLIEGUE_AUTOMATICO=true; el manual siempre corre.
+    if: github.event_name == 'workflow_dispatch' || vars.DESPLIEGUE_AUTOMATICO == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: produccion
+    permissions:
+      contents: read
+    env:
+      DESTINO: ${{ secrets.SSH_USUARIO }}@${{ secrets.SSH_HOST }}
+      CARPETA: ${{ vars.CARPETA_DESPLIEGUE || 'rumbo' }}
+      TAG: ${{ needs.imagenes.outputs.tag }}
+      DATOS_DE_PRUEBA: ${{ inputs.datos_de_prueba && '--datos-de-prueba' || '' }}
+      GHCR_USUARIO: ${{ secrets.GHCR_USUARIO }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Preparar SSH
+        env:
+          CLAVE_PRIVADA: ${{ secrets.SSH_CLAVE_PRIVADA }}
+          KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          PUERTO: ${{ secrets.SSH_PUERTO || '22' }}
+        run: |
+          install -m 700 -d ~/.ssh
+          echo "$CLAVE_PRIVADA" > ~/.ssh/id_despliegue
+          chmod 600 ~/.ssh/id_despliegue
+          echo "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          {
+            echo "Host *"
+            echo "  IdentityFile ~/.ssh/id_despliegue"
+            echo "  StrictHostKeyChecking yes"
+            echo "  Port $PUERTO"
+          } > ~/.ssh/config
+
+      - name: Copiar la carpeta de despliegue
+        run: tar -C despliegue --exclude=.env -cf - . | ssh "$DESTINO" "mkdir -p '$CARPETA' && tar -C '$CARPETA' -xf -"
+
+      - name: Entrar al registro desde el servidor
+        if: env.GHCR_USUARIO != ''
+        env:
+          GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
+        run: printf '%s' "$GHCR_TOKEN" | ssh "$DESTINO" "docker login ghcr.io -u '$GHCR_USUARIO' --password-stdin"
+
+      - name: Actualizar el servidor
+        run: ssh "$DESTINO" "cd '$CARPETA' && sh ./actualizar.sh '$TAG' $DATOS_DE_PRUEBA"
+
+  humo:
+    needs: desplegar
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Comprobar el despliegue
+        env:
+          URL_PUBLICA: ${{ vars.URL_PUBLICA }}
+          SIN_DEMO: ${{ vars.MODO_DEMO == 'true' && '' || '--sin-demo' }}
+          HUMO_USUARIO: ${{ secrets.HUMO_USUARIO }}
+          HUMO_CLAVE: ${{ secrets.HUMO_CLAVE }}
+        run: npm run humo -- --url "$URL_PUBLICA" $SIN_DEMO

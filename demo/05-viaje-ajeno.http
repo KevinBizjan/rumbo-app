@@ -1,0 +1,61 @@
+# Demo 5: intento de ver la ubicación de un viaje ajeno. La respuesta es 404 y no revela nada:
+# un viaje ajeno responde igual que uno que no existe.
+
+@identity = http://localhost:3001
+@trips = http://localhost:3002
+@passwordPasajero = {{$dotenv DEMO_PASSWORD_PASAJERO}}
+
+### Login del pasajero 1 (dueño) y del pasajero 2 (intruso)
+# @name loginPasajero1
+POST {{identity}}/auth/login
+Content-Type: application/json
+
+{ "email": "pasajero1@rumbo.test", "password": "{{passwordPasajero}}" }
+
+###
+# @name loginPasajero2
+POST {{identity}}/auth/login
+Content-Type: application/json
+
+{ "email": "pasajero2@rumbo.test", "password": "{{passwordPasajero}}" }
+
+### El pasajero 1 pide un viaje (puede quedar sin choferes: el id existe igual)
+# @name pedido
+POST {{trips}}/viajes
+Authorization: Bearer {{loginPasajero1.response.body.$.token}}
+Idempotency-Key: {{$guid}}
+Content-Type: application/json
+
+{ "origen": { "lat": -27.4512, "lng": -58.9867 }, "destino": { "lat": -27.465, "lng": -58.97 } }
+
+### El dueño consulta su viaje: 200
+GET {{trips}}/viajes/{{pedido.response.body.$.id}}
+Authorization: Bearer {{loginPasajero1.response.body.$.token}}
+
+### El pasajero 2 pide el seguimiento del viaje del 1: 404 NO_ENCONTRADO
+GET {{trips}}/viajes/{{pedido.response.body.$.id}}/seguimiento
+Authorization: Bearer {{loginPasajero2.response.body.$.token}}
+
+### El pasajero 2 pide el viaje completo: 404
+GET {{trips}}/viajes/{{pedido.response.body.$.id}}
+Authorization: Bearer {{loginPasajero2.response.body.$.token}}
+
+### El pasajero 2 abre el stream en vivo del viaje ajeno: 404 antes de abrir la conexión
+GET {{trips}}/viajes/{{pedido.response.body.$.id}}/eventos
+Authorization: Bearer {{loginPasajero2.response.body.$.token}}
+
+### El pasajero 2 intenta cancelarlo: 404
+POST {{trips}}/viajes/{{pedido.response.body.$.id}}/cancelar
+Authorization: Bearer {{loginPasajero2.response.body.$.token}}
+Idempotency-Key: {{$guid}}
+Content-Type: application/json
+
+{}
+
+### Un id inexistente responde exactamente igual (mismo código y mensaje)
+GET {{trips}}/viajes/00000000-0000-4000-8000-00000000ffff
+Authorization: Bearer {{loginPasajero2.response.body.$.token}}
+
+### Rol equivocado: un pasajero no puede ver los viajes en curso del operador: 403 PROHIBIDO
+GET {{trips}}/operador/viajes
+Authorization: Bearer {{loginPasajero2.response.body.$.token}}

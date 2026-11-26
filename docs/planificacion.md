@@ -51,8 +51,8 @@ Cada fila es lo que se entrega esa semana. Las semanas 10 a 13 son el módulo de
 | 5 | K3a: autorización por recurso, matriz de roles, habilitación, tarifa, zonas, historial, operador | D2b: worker de vencimientos, cancelación simultánea, idempotencia en solicitar/aceptar/cancelar/finalizar | S2b: adaptador final `ubicaciones-grilla-lotes` | **Control 2 — Núcleo**: flujos, tests de dominio sin base, auth y autorización por recurso, config validada |
 | 6 | K3b: seguimiento y SSE con reconexión, ADR 0009 | D2c: tests de concurrencia (50 aceptaciones, cancelar vs aceptar, sin interbloqueo), ADR 0005 y 0011 | S2c: primeras mediciones (3 corridas por escenario), ADR 0008 | |
 | 7 | K3c: tests de acceso ajeno por endpoint, cierre de SSE en apagado | D3a: dominio y base de programados, worker de búsqueda | S3a: front (login, pasajero, chofer) | |
-| 8 | K4a: endurecimiento transversal (prototype pollution, inyección, rate limit, headers, audit) | D3b: carreras propias de la variante B y sus tests, ADR 0006 | S3b: front (operador, admin), `demo/*.http` | **Control 3 — Problema difícil**: carrera resuelta con test concurrente; tarea pesada en dos versiones con la primera medición. Se confirma con la cátedra la máquina del entorno de ataque |
-| 9 | K4b: demos de bloques (variable faltante, SIGTERM con pedido lento, error con correlación), revisión de `docs/api.md` contra el código | D3c: medición de la carrera (`docs/mediciones.md` sección 2) | S3c: cierre de mediciones de la tarea pesada, ensayo de clon limpio en otra máquina | Funcionalidad cerrada al final de la semana |
+| 8 | K4a: endurecimiento transversal (prototype pollution, inyección, rate limit, headers, audit), observabilidad con OpenTelemetry y Grafana Cloud, healthchecks | D3b: carreras propias de la variante B y sus tests, ADR 0006 | S3b: front (operador, admin), `demo/*.http` | **Control 3 — Problema difícil**: carrera resuelta con test concurrente; tarea pesada en dos versiones con la primera medición. Se confirma con la cátedra la máquina del entorno de ataque |
+| 9 | K4b: demos de bloques (variable faltante, SIGTERM con pedido lento, error con correlación), Redis, demo de servicio caído detectado, revisión de `docs/api.md` contra el código | D3c: medición de la carrera (`docs/mediciones.md` sección 2) | S3c: cierre de mediciones de la tarea pesada, ensayo de clon limpio en otra máquina | Funcionalidad cerrada al final de la semana |
 | 10 | C1: máquina, exposición de puertos, secretos propios, tag `congelado`, `docs/entorno-ataque.md` y `docs/api.md` entregados al grupo 1 y a la cátedra | C1: `npm test` y concurrencia en la máquina del entorno; procedimiento de recuperación probado | C1: despliegue desde clon limpio, front apuntando al host publicado, conservación de logs | **Control 4 — Congelamiento**. Sin funcionalidades nuevas. Primera pasada de la autoevaluación |
 | 11 | C2: guardia del entorno por turnos. **En clase**: ataque al grupo 3 (acceso ajeno, escalada, credenciales); coordina `docs/ataque.md` parte A | C2: guardia. **En clase**: ataque (consistencia, concurrencia, reintentos) | C2: guardia. **En clase**: ataque (validaciones, límites, degradación con pocos pedidos) | **Control 5 — Ataque cruzado**: bitácora entregada. El grupo 1 nos ataca: el entorno está arriba toda la semana |
 | 12 | C3: hallazgos de seguridad e `identity` con su test; ensayo de diagnóstico; tag `entrega-final` | C3: hallazgos de consistencia y `trips` con su test; revisión de idempotencia | C3: hallazgos de `location` y front; mediciones afectadas; clon limpio en otra máquina | **Control 6 — Entrega final**: `docs/ataque.md` parte B, ADR y mediciones completos, autoevaluación, tag |
@@ -62,7 +62,8 @@ Si la semana se atrasa, el recorte se hace en este orden: primero el front (qued
 
 ## 4. Reglas de trabajo del equipo
 
-- Una rama por módulo (`modulo/K2-identity`) y un PR por entrega semanal, como mínimo. No se trabaja en `main`.
+- Una rama por módulo (`modulo/K2-identity`) creada desde `dev`, y un PR a `dev` por entrega semanal, como mínimo. `dev` pasa a `main` por PR cuando junta una entrega más completa. No se trabaja directo en `dev` ni en `main`.
+- Títulos de commit en formato Conventional Commits (`feat(trips): …`, `fix(shared): …`); detalle en `CLAUDE.md` sección 9.
 - **Rotación de revisión:** Kevin → lo revisa Diego · Diego → lo revisa Sebas · Sebas → lo revisa Kevin. Con comentarios reales (preguntas, sugerencias), no solo un "OK".
 - **Ronda de explicación semanal (15 minutos):** cada uno explica en voz alta lo que entregó esa semana. La defensa es individual y pregunta sobre el código que figura a nombre de cada uno.
 - Cada uno commitea su propio trabajo desde la semana 1 (el historial de Git se evalúa).
@@ -73,6 +74,7 @@ Si la semana se atrasa, el recorte se hace en este orden: primero el front (qued
 
 - [ ] `npm test` y `npm run lint` en verde.
 - [ ] `npm run audit` sin vulnerabilidades altas ni críticas.
+- [ ] CI del PR en verde (`.github/workflows/ci.yml`).
 - [ ] El dominio no importa infraestructura (test de arquitectura en verde).
 - [ ] Checklist de seguridad de `CLAUDE.md` (sección 5) aplicado a cada endpoint nuevo.
 - [ ] `docs/api.md` y `docs/modelo.md` reflejan el código.
@@ -110,6 +112,7 @@ Claude CLI carga `CLAUDE.md` solo al abrir el repositorio.
 | Variante B | D3 |
 | Tarea pesada (500 choferes) | S1, S2, S3 |
 | Demo del proyecto y de los bloques | S3 (`demo/`), K4 |
+| Front de la presentación: mapa, observabilidad y gráficos (`docs/front-demo.md`) | S3 (por prioridades), apoyo de K4 punto 11 |
 | ADR ≥ 6 | `docs/adr/README.md` |
 | Informe de medición | S2, S3 (sección 1), D3 (sección 2) |
 | Entorno de ataque y congelamiento | C1 |
@@ -118,3 +121,6 @@ Claude CLI carga `CLAUDE.md` solo al abrir el repositorio.
 | Entrega final, autoevaluación y tag | C3 |
 | Lo que el grupo lleva a la defensa | C4 |
 | 3 microservicios (otro profesor) | K1 (esqueleto), K2, D1, S1 |
+| Docker y CI con GitHub Actions (otro profesor) | K1 (`docker-compose.yml`, `.github/workflows/ci.yml`), healthchecks en K4 |
+| Observabilidad con OpenTelemetry y Grafana Cloud, y servicio caído detectado (otro profesor) | K4 (punto 7 y punto 10) |
+| Redis (otro profesor) | K4 (punto 9) |

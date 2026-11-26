@@ -29,10 +29,10 @@ Secuencia: **D1 → D2 → D3**. Diego es dueño del servicio `trips`, del probl
 10. **Tests de integración y contrato:** flujo completo `asignado → chofer_en_camino → en_curso → finalizado` con cobro (el viaje `asignado` se prepara insertándolo por el repositorio); la misma suite de contrato para `RepositorioViajes` y `RepositorioChoferes` en memoria y en pg; la base rechaza dos viajes activos del mismo chofer y ventanas solapadas (se prueba insertando por SQL).
 
 **Criterios de aceptación.**
-- [ ] `npm test` de `trips` verde; el dominio corre sin base ni servidor.
-- [ ] Reemplazar `notificador-pg` por `notificador-memoria` toca solo `composicion.js`.
-- [ ] `docs/modelo.md` y `docs/api.md` coinciden con el código.
-- [ ] Control 2 (semana 5): flujos principales demostrables.
+- [x] `npm test` de `trips` verde; el dominio corre sin base ni servidor.
+- [x] Reemplazar `notificador-pg` por `notificador-memoria` toca solo `composicion.js`.
+- [x] `docs/modelo.md` y `docs/api.md` coinciden con el código.
+- [x] Control 2 (semana 5): flujos principales demostrables.
 
 ---
 
@@ -60,13 +60,13 @@ Secuencia: **D1 → D2 → D3**. Diego es dueño del servicio `trips`, del probl
 - **`idempotencia.test.js`:** `POST /viajes` dos veces con la misma clave → un solo viaje; 10 simultáneas con la misma clave → un solo viaje; aceptar, cancelar y finalizar igual (un solo cobro, una sola notificación de cancelación).
 - **Worker (integración):** un ciclo que falla queda registrado y el ciclo siguiente se ejecuta ("el worker sigue después de un ciclo fallido").
 - **Vencimiento sin cliente (integración):** con `OFERTA_TTL_S` bajo o reloj inyectado, sin ninguna llamada del chofer la oferta vence y el viaje pasa a la siguiente oleada y luego a `sin_choferes_disponibles`.
-- **Seguridad:** un chofer sin oferta no puede aceptar (`OFERTA_INVALIDA`); un pasajero no puede aceptar (403).
+- **Seguridad:** un chofer sin oferta no puede aceptar (404 `NO_ENCONTRADO`, igual que un viaje que no existe; `OFERTA_INVALIDA` queda para una oferta vencida, resuelta o en espera); un pasajero no puede aceptar (403).
 
 ### Criterios de aceptación
-- [ ] Los tests de `tests/concurrencia/` pasan repetidos 10 veces seguidas sin fallar.
-- [ ] Con `BLOQUEO_VIAJES=off` el test de 50 aceptaciones **falla** (más de una respuesta 200); con `on` pasa. Es la predicción de la defensa.
-- [ ] Ninguna operación toma el bloqueo del chofer antes que el del viaje.
-- [ ] ADR 0005 (asignación: qué se bloquea, en qué orden, por qué no hay doble asignación ni interbloqueo) y ADR 0011 (vencimiento de ofertas con worker persistente) escritos. El ADR 0005 incluye el inventario de todas las operaciones con condición de carrera (`docs/adr/README.md`). Control 3 (semana 8).
+- [x] Los tests de `tests/concurrencia/` pasan repetidos 10 veces seguidas sin fallar.
+- [x] Con `BLOQUEO_VIAJES=off` el test de 50 aceptaciones **falla** (más de una respuesta 200); con `on` pasa. Es la predicción de la defensa.
+- [x] Ninguna operación toma el bloqueo del chofer antes que el del viaje.
+- [x] ADR 0005 (asignación: qué se bloquea, en qué orden, por qué no hay doble asignación ni interbloqueo) y ADR 0011 (vencimiento de ofertas con worker persistente) escritos. El ADR 0005 incluye el inventario de todas las operaciones con condición de carrera (`docs/adr/README.md`). Control 3 (semana 8).
 
 ---
 
@@ -100,10 +100,10 @@ Secuencia: **D1 → D2 → D3**. Diego es dueño del servicio `trips`, del probl
 - Métricas: aceptaciones exitosas por viaje (distribución), p50/p95/p99 de `aceptar`, pedidos por segundo, lag del event loop (p99 y máximo, de `GET /metricas` de `trips`) y memoria. Tres corridas por escenario. Entorno y comando exactos en el informe.
 
 ### Criterios de aceptación
-- [ ] La variante B funciona de punta a punta y se demuestra en menos de cinco minutos.
-- [ ] Los tests de concurrencia (a) y (b) pasan 10 veces seguidas.
-- [ ] ADR 0006 (solapamiento de ventanas con `EXCLUDE` frente a verificar en la aplicación o con bloqueo de agenda) escrito.
-- [ ] Sección 2 de `docs/mediciones.md` completa con hipótesis previa, tabla y conclusión honesta.
+- [x] La variante B funciona de punta a punta y se demuestra en menos de cinco minutos.
+- [x] Los tests de concurrencia (a) y (b) pasan 10 veces seguidas.
+- [x] ADR 0006 (solapamiento de ventanas con `EXCLUDE` frente a verificar en la aplicación o con bloqueo de agenda) escrito.
+- [x] Sección 2 de `docs/mediciones.md` completa con hipótesis previa, tabla y conclusión honesta.
 
 ---
 

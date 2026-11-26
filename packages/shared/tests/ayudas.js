@@ -1,6 +1,14 @@
 import { execFile } from 'node:child_process';
 import { once } from 'node:events';
+import { crearPool, migrar } from '../src/db.js';
 import { crearLogger } from '../src/logger.js';
+
+export async function baseDeTestLimpia(carpetaMigraciones) {
+  const pool = crearPool({ url: process.env.SHARED_TEST_DATABASE_URL, logger: crearLogger({ nivel: 'error' }) });
+  await pool.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public');
+  await migrar(pool, carpetaMigraciones);
+  return pool;
+}
 
 export function crearLoggerDePrueba() {
   const lineas = [];
@@ -17,9 +25,9 @@ export async function levantar(app) {
   };
 }
 
-export function ejecutarNode(archivo, variables = {}) {
+export function ejecutarNode(archivo, variables = {}, argumentos = []) {
   return new Promise((resolve) => {
-    execFile(process.execPath, [archivo], { env: { ...process.env, ...variables } }, (error, stdout) => {
+    execFile(process.execPath, [...argumentos, archivo], { env: { ...process.env, ...variables } }, (error, stdout) => {
       const lineas = stdout.split('\n').filter(Boolean).map((linea) => JSON.parse(linea));
       resolve({ codigo: error?.code ?? 0, lineas });
     });

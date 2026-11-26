@@ -1,0 +1,8 @@
+# Se suma a docker-compose.yml y docker-compose.build.yml solo para correr K6 en una notebook (npm run produccion:carga):
+#   docker compose -f despliegue/docker-compose.yml -f despliegue/docker-compose.build.yml -f despliegue/docker-compose.carga.yml up -d
+# Publica Postgres solo en la interfaz local para que k6/preparar.js deje los datos de la carga.
+# No se usa en el despliegue real (actualizar.sh) ni en el CI del stack de producción.
+services:
+  postgres:
+    ports:
+      - "127.0.0.1:5433:5432"

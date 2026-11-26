@@ -4,13 +4,15 @@ Proyecto: **Rumbo**, plataforma de viajes. TFI de Programación IV (UTN FRRe), g
 
 ## 1. Antes de escribir código
 
-1. Leé este archivo, `docs/arquitectura.md`, `docs/modelo.md`, `docs/api.md` y la sección del módulo que te asignaron en `docs/modulos/`. `docs/requisitos.md` tiene todo lo que exige la cátedra y es la fuente de verdad: el enunciado original no está en el repositorio.
+1. Leé este archivo, `docs/arquitectura.md`, `docs/modelo.md`, `docs/api.md` y la sección del módulo que te asignaron en `docs/modulos/`, junto con los documentos que ese módulo cite (por ejemplo `docs/front-demo.md` en S3). `docs/requisitos.md` tiene todo lo que exige la cátedra y es la fuente de verdad: el enunciado original no está en el repositorio.
 2. Implementá **solo** lo que pide el módulo y esos documentos. Si algo no está escrito, no se hace. Si un documento es ambiguo o se contradice, preguntá antes de inventar.
 3. Si cambiás el modelo, la API o una decisión, actualizá `docs/modelo.md`, `docs/api.md` o el ADR en el mismo cambio.
 
 ## 2. Stack fijo (no proponer alternativas)
 
-Node.js 22, **JavaScript ESM** (`"type": "module"`, imports con extensión `.js`), Express 5, PostgreSQL con `pg` y SQL directo, zod, jose, argon2, helmet, cors, express-rate-limit, `node:test`. Sin TypeScript, sin ORM, sin NestJS, sin otras librerías sin acordarlo con el equipo. Un `package-lock.json` versionado; `engines.node` declarado.
+Node.js 22, **JavaScript ESM** (`"type": "module"`, imports con extensión `.js`), Express 5, PostgreSQL con `pg` y SQL directo, zod, jose, argon2, helmet, cors, express-rate-limit, `node:test`. Más lo que pidió el otro profesor en K4: `pino`, OpenTelemetry (SDK y exportadores OTLP) y el cliente de Redis. Sin TypeScript, sin ORM, sin NestJS, sin otras librerías en los servicios sin acordarlo con el equipo. Un `package-lock.json` versionado; `engines.node` declarado.
+
+El **front** (`web/`) se reescribe como app profesional (corrección del profesor): **Vue 3 + Vite**, en **JavaScript** (sin TypeScript), con estilos **Tailwind CSS + daisyUI**, diseño estilo app de viajes (mapa protagonista, mobile-first) y mapa en vivo propio en SVG sobre teselas de OpenStreetMap (ADR 0022; sin internet queda el plano sin calles). Vite genera archivos estáticos que el contenedor web sirve: lo único que el navegador baja de internet son las teselas del mapa. Para pruebas se agregan **Playwright** (end-to-end) y **K6** (carga), que se suman a la suite de `node:test`, no la reemplazan. Los componentes, vistas y composables del front se prueban con **Vitest** + **@vue/test-utils** + happy-dom (ADR 0020), sin backend ni Docker, con `npm run test:frontend`. Decisiones en los ADR 0014 (Tailwind/daisyUI), 0016 (Vue/Vite), 0017 (Playwright/K6) y el plan en `docs/modulos/fase-2-produccion.md`. Ninguna otra dependencia del front sin acordarlo con el equipo; la lógica de negocio sigue en el backend, no en la pantalla.
 
 ## 3. Arquitectura hexagonal (obligatoria, se verifica con lint y tests)
 
@@ -70,18 +72,19 @@ Node.js 22, **JavaScript ESM** (`"type": "module"`, imports con extensión `.js`
 
 ## 9. Git y entrega
 
-- Una rama por módulo o tarea: `modulo/D2-asignacion`, `fix/…`. **No** se trabaja directo en `main`.
+- Una rama por módulo o tarea, creada desde `dev`: `modulo/D2-asignacion`, `fix/…`. Los PR van a `dev`; `dev` pasa a `main` por PR cuando junta una entrega más completa. **No** se trabaja directo en `dev` ni en `main`.
 - Dos tags: `congelado` (commit desplegado para el ataque cruzado, semana 10) y `entrega-final` (lo que se corrige, semana 12).
-- Commits chicos, en español, en imperativo, que digan qué cambió y por qué (`Bloquear el viaje antes que el chofer al aceptar oferta`). Todos los integrantes commitean su propio trabajo.
+- Commits chicos con el título en formato **Conventional Commits**: `tipo(alcance): descripción`, en español, en imperativo y en minúscula (`fix(trips): bloquear el viaje antes que el chofer al aceptar oferta`). Tipos: `feat`, `fix`, `test`, `refactor`, `docs`, `chore`, `ci`, `build`. Alcance: el servicio o paquete (`identity`, `trips`, `location`, `shared`, `web`) o el área (`docker`, `deps`); se omite si no aplica. El cuerpo dice qué cambió y por qué. Todos los integrantes commitean su propio trabajo.
 - Todo entra por pull request revisado por otro integrante con comentarios reales. Rotación: los PR de Kevin los revisa Diego; los de Diego, Sebas; los de Sebas, Kevin.
 - Nunca secretos reales en el repo ni en el historial. `.env` está ignorado; `.env.example` lleva valores de ejemplo.
 - No se sube `node_modules`. No se reescribe el historial de `main`.
-- Un módulo está **terminado** cuando: `npm test` y `npm run lint` pasan, `npm run audit` no marca altas ni críticas, los docs afectados están actualizados, el ADR que corresponde está escrito, y el PR fue revisado.
+- GitHub Actions (`.github/workflows/ci.yml`) corre en cada PR y push a `dev` y `main` la secuencia de corrección en una máquina limpia: `.env.example → .env`, compose, `npm ci`, lint, audit y tests. GitHub no puede bloquear el merge en este plan: **no se mergea con el CI en rojo**.
+- Un módulo está **terminado** cuando: `npm test` y `npm run lint` pasan, `npm run audit` no marca altas ni críticas, el CI del PR está en verde, los docs afectados están actualizados, el ADR que corresponde está escrito, y el PR fue revisado.
 
 ## 10. Qué no hacer
 
-- No agregar funcionalidades, endpoints, roles ni tablas que no estén en `docs/`.
-- No construir un front elaborado: el front es mínimo (HTML + JS sin frameworks ni build) y solo sirve para mostrar que todo funciona.
+- No agregar funcionalidades, endpoints, roles ni tablas que no estén en `docs/`. Si el equipo decide una capacidad nueva (por ejemplo exponer la posición del chofer en los viajes del operador para el mapa en vivo), se documenta antes en `docs/api.md`, `docs/modelo.md` y un ADR, y recién después se implementa.
+- El front es una app Vue 3 + Vite con Tailwind y daisyUI, prolija, responsive y estilo app de viajes, pero **sin lógica de negocio**: valida y autoriza el backend, no la pantalla. Sigue siendo una vista sobre la API. Nada que la pantalla decida reemplaza a una validación del servidor.
 - No crear abstracciones "por si acaso", ni configuración que nadie pidió, ni capas intermedias.
 - No desarrollar herramientas ni código para atacar al grupo 3: ese ataque se ejecuta en clase. Sí se prepara todo lo demás de `docs/modulos/cierre.md`: el entorno de ataque, la respuesta a los hallazgos recibidos con su test y el material de la defensa.
 - No usar `any` de librerías nuevas ni copiar código que el equipo no pueda explicar.
@@ -94,6 +97,15 @@ docker compose up -d      postgres + servicios + web
 npm run setup             migrar y cargar datos de prueba
 npm test                  todos los tests
 npm run test:concurrencia solo carreras
+npm run test:frontend     componentes, vistas y composables del front (Vitest)
+npm run produccion:local  stack de producción en localhost:8080 (--puerto 8088 para otro)
+npm run e2e               pruebas end-to-end con Playwright (necesita el stack de producción local)
+npm run e2e:ver           las mismas con el navegador visible y ralentizado (E2E_LENTO en ms)
+npm run e2e:reporte       abre el reporte HTML de la última corrida
+npm run produccion:carga  stack de producción en localhost:8088 listo para K6 (publica Postgres en 127.0.0.1:5433)
+npm run k6:preparar       usuarios y choferes de la carga (producción local); k6:preparar:desarrollo para el compose de la raíz
+npm run k6:demo           pruebas de carga con K6 (también k6:carga y k6:estres), reporte HTML en k6/resultados
+npm run k6:verificar      después de la carga, comprueba en la base que el dato final es consistente (k6:verificar:desarrollo para la raíz)
 npm run lint
 npm run audit
 ```

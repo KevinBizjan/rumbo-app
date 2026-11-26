@@ -1,0 +1,79 @@
+name: Carga
+
+# Corre el perfil demo de K6 contra el stack de la raíz (destino desarrollo). El perfil estres y el destino produccion son para correr a mano: docs/pruebas-de-carga.md.
+on:
+  pull_request:
+    branches: [dev, main]
+  push:
+    branches: [dev, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  K6_VERSION: v2.3.0
+
+jobs:
+  k6-demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      # El login limita por IP y toda la carga sale de una sola; la oleada se iguala a los choferes que compiten en la carrera (CHOFERES_CARRERA).
+      - name: Armar el .env con los valores de la carga
+        run: |
+          cp .env.example .env
+          sed -i -e "s/^LOGIN_LIMITE=.*/LOGIN_LIMITE=5000/" -e "s/^OLEADA_TAMANO=.*/OLEADA_TAMANO=10/" .env
+
+      - name: Levantar el compose
+        run: docker compose up -d --build --wait
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Preparar las bases
+        run: npm run setup
+
+      - name: Instalar k6 ${{ env.K6_VERSION }}
+        run: |
+          archivo="k6-${K6_VERSION}-linux-amd64.tar.gz"
+          curl -fsSLO "https://github.com/grafana/k6/releases/download/${K6_VERSION}/${archivo}"
+          curl -fsSLO "https://github.com/grafana/k6/releases/download/${K6_VERSION}/k6-${K6_VERSION}-checksums.txt"
+          grep " ${archivo}$" "k6-${K6_VERSION}-checksums.txt" | sha256sum -c -
+          mkdir -p "$HOME/.local/bin"
+          tar -xzf "$archivo" --strip-components=1 -C "$HOME/.local/bin" "k6-${K6_VERSION}-linux-amd64/k6"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Preparar los datos de la carga
+        run: npm run k6:preparar:desarrollo
+
+      - name: K6 perfil demo contra el destino desarrollo
+        env:
+          K6_WEB_DASHBOARD_PORT: "-1"
+        run: node k6/correr.js todos --perfil demo --destino desarrollo
+
+      - name: Verificar el dato final de la base
+        run: npm run k6:verificar:desarrollo
+
+      - name: Subir los resultados de K6
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: resultados-k6
+          path: k6/resultados
+          if-no-files-found: ignore
+
+      - name: Logs del compose
+        if: failure()
+        run: docker compose logs --no-color
+
+      - name: Apagar el stack
+        if: always()
+        run: docker compose down -v

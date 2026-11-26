@@ -31,9 +31,9 @@ Secuencia: **S1 → S2 → S3**. Sebas es dueño del servicio `location`, de la 
 - **Contrato** del puerto `Ubicaciones` (memoria y pg ingenuo, misma suite).
 
 ### Criterios de aceptación
-- [ ] `trips` consigue candidatos reales de `location` con `docker compose up`.
-- [ ] Ningún archivo de `dominio/` importa `pg` ni Express; cambiar de adaptador es solo `composicion.js` o `UBICACIONES_MODO`.
-- [ ] ADR 0007 (búsqueda geográfica: grilla en memoria frente a PostGIS y a la versión ingenua, con el costo de cada una) escrito en la semana 3.
+- [x] `trips` consigue candidatos reales de `location` con `docker compose up`.
+- [x] Ningún archivo de `dominio/` importa `pg` ni Express; cambiar de adaptador es solo `composicion.js` o `UBICACIONES_MODO`.
+- [x] ADR 0007 (búsqueda geográfica: grilla en memoria frente a PostGIS y a la versión ingenua, con el costo de cada una) escrito en la semana 3.
 
 ---
 
@@ -64,10 +64,10 @@ Secuencia: **S1 → S2 → S3**. Sebas es dueño del servicio `location`, de la 
 - **Seguridad y regresión:** los mismos tests de S1 pasan en ambos modos.
 
 ### Criterios de aceptación
-- [ ] `UBICACIONES_MODO=ingenuo` y `optimizado` intercambiables sin tocar código (solo variable de entorno).
-- [ ] Con 500 choferes cada 2 s por varios minutos las asignaciones siguen ocurriendo dentro del objetivo declarado (o se documenta con números por qué no).
-- [ ] Primeras mediciones con tres corridas por escenario para el Control 3 (semana 8).
-- [ ] ADR 0008 (estrategia de la tarea pesada: cola en memoria con escritura por lotes frente a worker threads, streams y cola externa, con el riesgo de perder hasta un intervalo de historial) escrito en la semana 6.
+- [x] `UBICACIONES_MODO=ingenuo` y `optimizado` intercambiables sin tocar código (solo variable de entorno).
+- [x] Con 500 choferes cada 2 s por varios minutos las asignaciones siguen ocurriendo dentro del objetivo declarado (o se documenta con números por qué no).
+- [x] Primeras mediciones con tres corridas por escenario para el Control 3 (semana 8).
+- [x] ADR 0008 (estrategia de la tarea pesada: cola en memoria con escritura por lotes frente a worker threads, streams y cola externa, con el riesgo de perder hasta un intervalo de historial) escrito en la semana 6.
 
 ---
 
@@ -78,22 +78,23 @@ Secuencia: **S1 → S2 → S3**. Sebas es dueño del servicio `location`, de la 
 **Depende de:** D3 (viajes programados), K3 (SSE), S2. 
 
 ### Entregables
-1. **Front mínimo** en `web/` (HTML + JavaScript sin frameworks ni build; sin diseño más allá de lo legible; servido por nginx en compose). Un archivo `config.js` arma las URLs de los servicios con `location.hostname` y los puertos, para que el mismo front funcione en `localhost` y en el host del entorno de ataque. Las operaciones que lo exigen envían `Idempotency-Key`. Solo estas vistas:
+1. **Front mínimo** en `web/` (HTML + JavaScript sin frameworks ni build; sin diseño más allá de lo legible; servido por nginx en compose). Un archivo `config.js` arma las URLs de los servicios con `location.hostname` y los puertos, para que el mismo front funcione en `localhost` y en el host del entorno de ataque. Las operaciones que lo exigen envían `Idempotency-Key`. Vistas del núcleo (P1); el alcance completo para la presentación, con mapa, pantalla dividida, observabilidad y gráficos de mediciones, está en `docs/front-demo.md` por prioridades, y lo último se recorta primero:
    - **Login** (guarda el token en memoria de la página) y registro de pasajero/chofer.
-   - **Pasajero:** estimar y pedir viaje, agendar viaje programado, ver el estado en vivo (lee el stream SSE con `fetch`, reconecta si se corta), cancelar, historial y notificaciones.
-   - **Chofer:** perfil del vehículo, disponibilidad, enviar ubicación (botón "usar punto de prueba" y envío periódico), lista de ofertas con "aceptar", y botones para en camino, iniciar y finalizar.
+   - **Pasajero:** elegir origen y destino de una lista de lugares con nombre (coordenadas exactas plegadas), estimar y pedir viaje, agendar viaje programado, ver el estado en vivo (lee el stream SSE con `fetch`, reconecta si se corta), cancelar, historial y notificaciones.
+   - **Chofer:** perfil del vehículo, disponibilidad (al ponerse disponible empieza el envío periódico de la ubicación), dónde está (lista de lugares con nombre), lista de ofertas con "aceptar", y botones para en camino, iniciar y finalizar.
    - **Operador:** lista de viajes en curso y cancelar con motivo.
    - **Administrador:** habilitar choferes, editar la tarifa y editar las zonas (nombre, centro, radio, activa).
    El objetivo es que cada demo de `docs/requisitos.md` 5.8 se pueda mostrar desde la interfaz o desde `demo/`.
-2. **Colección de requests** `demo/*.http`, en el orden del guion de la demo: ciclo completo de un viaje; 50 aceptaciones (apunta al comando `npm run test:concurrencia`); cancelación simultánea; oferta que vence con la app del chofer cerrada; intento de ver la ubicación de un viaje ajeno (404); variante B; idempotencia (dos veces la misma clave); 429 por rate limit; variable faltante, SIGTERM con pedido lento y error con correlación en logs (comandos escritos por Kevin en K4); carga de 500 choferes con la medición antes y después (apunta a `npm run simular` y `npm run medir:solicitud`).
+2. **Colección de requests** `demo/*.http`, en el orden del guion de la demo: ciclo completo de un viaje; 50 aceptaciones (apunta al comando `npm run test:concurrencia`); cancelación simultánea; oferta que vence con la app del chofer cerrada; intento de ver la ubicación de un viaje ajeno (404); variante B; idempotencia (dos veces la misma clave); 429 por rate limit; variable faltante, SIGTERM con pedido lento, error con correlación en logs y servicio caído detectado en Grafana (comandos escritos por Kevin en K4); carga de 500 choferes con la medición antes y después (apunta a `npm run simular` y `npm run medir:solicitud`).
 3. **Cierre de `docs/mediciones.md`:** sección 1 completa (tarea pesada), con hipótesis, entorno, comando exacto, tablas de las tres corridas por escenario (ingenua y final), unidades, conclusión honesta. La sección 2 (carrera) la aporta Diego; Sebas revisa que ambas cumplan el formato de `docs/requisitos.md` 6.2.
 4. **Ensayo de clon limpio (semanas 9 y 12):** clonar el repositorio en otra máquina y ejecutar la secuencia del README sin tocar nada más que `.env`; anotar y corregir todo lo que falle.
 
 ### Criterios de aceptación
-- [ ] Ningún archivo de `web/` supera lo necesario para la demo; sin dependencias de terceros.
-- [ ] Todos los pasos del guion de la demo se pueden reproducir con la colección `demo/`.
-- [ ] `docs/mediciones.md` completo y verificado (los comandos se copian y se ejecutan).
-- [ ] El clon limpio funciona en una máquina distinta a la de desarrollo.
+- [x] Ningún archivo de `web/` supera lo necesario para la demo; sin dependencias de terceros. Lo verifica `web/tests/seguridad-web.test.js`.
+- [x] Se cumplen los criterios de `docs/front-demo.md` sección 8: P1 completo, sin pedidos a internet, sin secretos y con el texto de la API insertado como texto.
+- [x] Todos los pasos del guion de la demo se pueden reproducir con la colección `demo/` (los comandos de Grafana los completa Kevin en `demo/observabilidad.md`, K4).
+- [x] `docs/mediciones.md` completo y verificado (los comandos se copian y se ejecutan). La revisión del formato y la comprobación de los comandos están en la sección 3 del informe.
+- [ ] El clon limpio funciona en una máquina distinta a la de desarrollo. Falta hacerlo en otra máquina (semanas 9 y 12); el ensayo en un directorio limpio de esta máquina está anotado en el PR.
 
 ---
 

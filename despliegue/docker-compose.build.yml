@@ -1,0 +1,12 @@
+# Se suma a docker-compose.yml para construir las imágenes desde el código en lugar de bajarlas del registro:
+#   docker compose -f despliegue/docker-compose.yml -f despliegue/docker-compose.build.yml up -d --build
+# Lo usan el CI y quien despliega desde un clon del repositorio, sin registro.
+services:
+  identity:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+  frontend:
+    build:
+      context: ..
+      dockerfile: frontend/Dockerfile

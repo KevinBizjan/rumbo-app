@@ -75,6 +75,17 @@ Es responsabilidad del grupo probarla en una máquina distinta a la de desarroll
 - `docs/modelo.md`: entidades, invariantes y estados, con diagrama.
 - `docs/api.md` (u OpenAPI): endpoints con códigos de respuesta y errores posibles.
 
+### 2.5 Criterios adicionales del otro profesor
+
+Además de los 3 microservicios (2.1): Docker, CI con GitHub Actions, **Redis para mostrar** (justificado en un ADR) y **observabilidad con OpenTelemetry**. Docker y CI ya están (`docker-compose.yml`, `.github/workflows/ci.yml`); el resto se construye en K4 (`docs/modulos/kevin.md`).
+
+- **Las tres señales, vinculadas por servicio, tiempo y `trace_id`:**
+  - **Métricas** (al menos tres: un counter de pedidos, un histogram de duración y un counter de errores, más memoria y CPU): cuánto y con qué frecuencia, p95, pedidos por segundo, tasa de errores y comportamiento a lo largo del tiempo. SDK de OpenTelemetry con exportador OTLP.
+  - **Trazas:** dónde se consumió el tiempo y el camino entre servicios.
+  - **Logs:** JSON con pino, niveles coherentes, qué evento ocurrió, detalle del error y contexto, id de correlación, nunca secretos.
+- **Destino: Grafana Cloud** (plan gratuito), con un tablero que muestre los tres servicios: actividad, p95, pedidos por segundo, errores, memoria y CPU, y si alguno está caído.
+- **Demostración:** se apaga uno de los servicios en vivo y se tiene que ver que lo detectamos (tablero, log y traza), cómo lo solucionamos y el cambio al recuperarse.
+
 ## 3. Conceptos (definiciones que usa la cátedra)
 
 - **Condición de carrera**: dos operaciones concurrentes sobre el mismo dato cuyo resultado depende del intercalado (leer → decidir → escribir). Que Node sea de un hilo no la evita: entre dos `await` el event loop atiende otro pedido. Formas aceptadas: transacción con aislamiento adecuado, `SELECT ... FOR UPDATE`, restricción de la base (CHECK, UNIQUE, EXCLUDE), o control optimista con versión. Se evalúa saber cuál se eligió, por qué y qué pasa cuando dos pedidos chocan.

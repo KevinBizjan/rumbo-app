@@ -1,0 +1,169 @@
+name: rumbo-prod
+
+x-logs: &logs
+  driver: json-file
+  options:
+    max-size: 20m
+    max-file: "10"
+
+# Los tres servicios usan la misma imagen; cada uno arranca su propio servidor.
+x-servicio: &servicio
+  image: ${REGISTRO}/rumbo-backend:${TAG:-latest}
+  env_file: .env
+  restart: unless-stopped
+  stop_grace_period: 15s
+  logging: *logs
+  networks: [interna]
+
+x-chequeo-de-servicio: &chequeo
+  interval: 10s
+  timeout: 5s
+  retries: 3
+  start_period: 15s
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres-datos:/var/lib/postgresql/data
+      - ./postgres-init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    logging: *logs
+    networks: [interna]
+
+  redis:
+    image: redis:7-alpine
+    # Solo es caché: sin persistencia, y con clave aunque la red sea privada.
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD}", "--save", "", "--appendonly", "no"]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a $$REDIS_PASSWORD ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+    logging: *logs
+    networks: [interna]
+
+  identity:
+    <<: *servicio
+    command: ["node", "--import", "@rumbo/shared/instrumentacion.js", "services/identity/src/servidor.js"]
+    environment:
+      OTEL_SERVICE_NAME: identity
+      PROXIES_CONFIABLES: "1"
+      IDENTITY_DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/identity_db
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      <<: *chequeo
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+
+  trips:
+    <<: *servicio
+    command: ["node", "--import", "@rumbo/shared/instrumentacion.js", "services/trips/src/servidor.js"]
+    environment:
+      OTEL_SERVICE_NAME: trips
+      PROXIES_CONFIABLES: "1"
+      TRIPS_DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/trips_db
+      UBICACIONES_URL: http://location:3003
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      <<: *chequeo
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3002/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+
+  location:
+    <<: *servicio
+    command: ["node", "--import", "@rumbo/shared/instrumentacion.js", "services/location/src/servidor.js"]
+    environment:
+      OTEL_SERVICE_NAME: location
+      PROXIES_CONFIABLES: "1"
+      LOCATION_DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/location_db
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      <<: *chequeo
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3003/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+
+  frontend:
+    image: ${REGISTRO}/rumbo-frontend:${TAG:-latest}
+    environment:
+      MODO_DEMO: ${MODO_DEMO:-false}
+      URL_GRAFANA: ${URL_GRAFANA:-}
+      URL_TESELAS: ${URL_TESELAS-https://tile.openstreetmap.org}
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/salud"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+    logging: *logs
+    networks: [interna]
+
+  # Único servicio publicado: todo lo demás vive en la red interna.
+  proxy:
+    image: caddy:2-alpine
+    environment:
+      DIRECCION_PUBLICA: ${DIRECCION_PUBLICA:-:80}
+    ports:
+      - "${PUERTO_HTTP:-80}:80"
+      - "${PUERTO_HTTPS:-443}:443"
+      - "${PUERTO_HTTPS:-443}:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-datos:/data
+      - caddy-config:/config
+    depends_on:
+      identity:
+        condition: service_healthy
+      trips:
+        condition: service_healthy
+      location:
+        condition: service_healthy
+      frontend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8081/salud"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+    logging: *logs
+    networks: [interna]
+
+  # Opcional (--profile tunel): publica el proxy en un dominio fijo de ngrok. No hace falta en un servidor con IP pública.
+  tunel:
+    image: ngrok/ngrok:3
+    profiles: [tunel]
+    command: ["http", "--url=${NGROK_DOMINIO:-}", "proxy:80"]
+    environment:
+      NGROK_AUTHTOKEN: ${NGROK_AUTHTOKEN:-}
+    depends_on:
+      proxy:
+        condition: service_healthy
+    restart: unless-stopped
+    logging: *logs
+    networks: [interna]
+
+networks:
+  interna:
+
+volumes:
+  postgres-datos:
+  caddy-datos:
+  caddy-config:

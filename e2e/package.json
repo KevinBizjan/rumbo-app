@@ -1,0 +1,14 @@
+{
+  "name": "@rumbo/e2e",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "ver": "node ver.js",
+    "reporte": "playwright show-report reporte"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.0"
+  }
+}
