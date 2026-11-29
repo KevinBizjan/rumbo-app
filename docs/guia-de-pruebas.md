@@ -8,7 +8,7 @@ Todo lo que hace Rumbo, paso a paso, con lo que se debería ver y la prueba auto
 | 2 | Escenario de concurrencia, con varios choferes a la vez | Camino 2 |
 | 3 | Las reglas del servidor, con los tests automáticos | Camino 1 |
 | 4 | La API sin interfaz | Camino 1 |
-| 5 | Pruebas end-to-end y de carga | Camino 2 |
+| 5 | Pruebas complementarias: end-to-end y de carga | Camino 2 |
 | 6 | Dónde ver cada requisito del enunciado | — |
 
 Usuarios y contraseñas: sección *Usuarios de prueba* de la guía de arranque. Conviene abrir **dos pestañas** del navegador, una para el pasajero y otra para el chofer: cada pestaña guarda su propia sesión.
@@ -171,9 +171,9 @@ La carpeta [`demo/`](../demo) tiene los pedidos listos, en el orden de la demo. 
 
 El contrato completo de los endpoints, con sus códigos de respuesta y errores, está en [`api.md`](api.md).
 
-## Parte 5: pruebas end-to-end y de carga
+## Parte 5: pruebas complementarias (end-to-end y de carga)
 
-Necesitan el **camino 2** levantado (`npm run produccion:local`).
+Son complementarias: no hace falta correrlas para corregir, porque la secuencia de corrección es `npm test`. Muestran el flujo completo en un navegador real y el comportamiento bajo carga. Necesitan el **camino 2** levantado (`npm run produccion:local`).
 
 | Qué | Comando | Qué verifica |
 |---|---|---|
