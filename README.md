@@ -10,6 +10,8 @@ Backend en Node.js del TFI de Programación IV (UTN FRRe, 2026). Grupo 2: **Kevi
 
 Tres servicios independientes (`identity`, `trips`, `location`), cada uno con su base PostgreSQL, sobre arquitectura hexagonal. Front mínimo solo para la demo.
 
+**Para corregir:** [`docs/guia-de-arranque.md`](docs/guia-de-arranque.md) explica cómo levantar el sistema en una máquina limpia y [`docs/guia-de-pruebas.md`](docs/guia-de-pruebas.md) recorre todo lo que hace, con lo que se debería ver y la prueba automática de cada punto.
+
 ## Requisitos
 
 Node.js 22, Docker Desktop (Docker Compose) y Git.
@@ -115,6 +117,8 @@ Creados por `npm run setup`.
 
 | Documento | Contenido |
 |---|---|
+| [`docs/guia-de-arranque.md`](docs/guia-de-arranque.md) | Cómo levantar el sistema en una máquina limpia (Windows, macOS o Linux), con lo que se debería ver en cada paso |
+| [`docs/guia-de-pruebas.md`](docs/guia-de-pruebas.md) | Todo lo que hace la aplicación, rol por rol, con la prueba automática que respalda cada punto |
 | [`docs/requisitos.md`](docs/requisitos.md) | Lo que exige la cátedra (reemplaza al enunciado) |
 | [`docs/arquitectura.md`](docs/arquitectura.md) | Servicios, hexagonal, puertos, configuración, ciclo de vida |
 | [`docs/modelo.md`](docs/modelo.md) | Entidades, invariantes, estados y esquema SQL |
