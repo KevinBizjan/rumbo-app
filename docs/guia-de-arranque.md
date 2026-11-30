@@ -77,7 +77,7 @@ Un solo comando para los tres niveles: dominio (sin base ni servidor), integraci
 
 **6. Probar la API.** La carpeta [`demo/`](../demo) tiene la colección de requests en archivos `.http`, en el orden del guion de la demo (ciclo completo, 50 aceptaciones, cancelación simultánea, oferta que vence, viaje ajeno, variante B, idempotencia, límite 429). Se usan con la extensión *REST Client* de VS Code: copiar `demo/.env.example` a `demo/.env` y completar las contraseñas con las de la tabla de abajo.
 
-En este camino el front que se ve en `http://localhost:8080` es el front mínimo de la demo. La interfaz completa es la del camino 2.
+En este camino el front que se ve en `http://localhost:8080` es el **front mínimo de la demo**: sirve para probar los servicios, no es la aplicación completa. La interfaz completa (mapa con calles, comprobante, paneles de cada rol) se levanta con el camino 2, que tiene sus propios pasos más abajo.
 
 ## Camino 2: la aplicación completa en el navegador
 
@@ -141,6 +141,8 @@ El login tiene límite de intentos por minuto (responde 429 al superarlo): si se
 | Los accesos rápidos del front responden 429 | Se agotó el límite de logins por minuto | Esperar un minuto |
 | El mapa no muestra calles | No hay internet (las calles son teselas de OpenStreetMap) | Es esperable: todo lo demás funciona |
 | `/ready` responde 503 | Falta aplicar las migraciones | `npm run setup` |
+| `npm ci` falla con un error de `node-gyp` (Mac con chip Intel) | No hay binario prearmado de `argon2` para esa plataforma y lo compila en la máquina | Instalar las herramientas de Xcode con `xcode-select --install` y repetir `npm ci` |
+| `npm ci` muestra el aviso `EBADENGINE`, o `npm test` falla enseguida | El proyecto necesita Node 22 o más y hay una versión anterior | Instalar Node 22 o más (`node -v` muestra la versión) y repetir |
 
 ## Apagar y dejar todo limpio
 
