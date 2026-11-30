@@ -138,6 +138,6 @@ Creados por `npm run setup`.
 
 ## Declaraciones
 
-- **Vulnerabilidades de `npm audit` sin corregir:** ninguna alta ni crítica. Quedan tres moderadas (`uuid`, a través de `autocannon`), que viene de `tools/medir`, la herramienta de medición: ningún servicio la importa y solo corre cuando se ejecutan las mediciones.
+- **Vulnerabilidades de `npm audit` sin corregir:** ninguna alta ni crítica. Quedan diez moderadas, todas en herramientas de desarrollo y prueba que ningún servicio importa en producción: `autocannon` (a través de `uuid`; solo corre cuando se ejecutan las mediciones), `eslint` y `@vue/test-utils` (a través de `minimatch` y `js-beautify`).
 - **Código reutilizado de otra materia o trabajo:** ninguno.
 - **Reducción de alcance:** no corresponde (grupo de tres integrantes).
