@@ -17,6 +17,18 @@ Usuarios y contraseñas: sección *Usuarios de prueba* de la guía de arranque. 
 
 Entrada: `http://localhost:8080`. En el inicio, **Accesos rápidos (modo demo)**: pide la contraseña del usuario la primera vez en cada pestaña.
 
+### 1.0 Registrar un usuario nuevo
+
+Además de los usuarios de prueba, se pueden crear cuentas desde la pantalla de inicio.
+
+| Qué probar | Cómo | Qué se debería ver |
+|---|---|---|
+| Pasajero nuevo | En el inicio, pestaña **Registrarme**: nombre, correo, contraseña (mínimo 10 caracteres), **Quiero viajar (pasajero)** y **Crear cuenta** | La cuenta se crea y puede estimar y pedir viajes |
+| Chofer nuevo | Lo mismo con **Quiero conducir (chofer)** y cargar los datos del vehículo | No puede ponerse disponible hasta que el administrador lo habilite |
+| Habilitarlo | Como administrador, habilitar al chofer nuevo | Ya puede activar **Disponible** y recibir ofertas |
+| Correo repetido | Registrar otra vez el mismo correo | Se rechaza (409) |
+| Operador o administrador | No aparecen como opción; por la API se rechaza | Esas cuentas solo las crea el seed |
+
 ### 1.1 Viaje inmediato completo (pasajero y chofer a la vez)
 
 | # | Quién | Qué hacer | Qué se debería ver |
@@ -61,7 +73,7 @@ Entrar con `operador@rumbo.test`: **Centro de control**.
 | Qué probar | Cómo | Qué se debería ver |
 |---|---|---|
 | Viajes en curso | Con un viaje abierto, mirar el panel y usar los filtros **Buscando**, **En marcha**, **Agendados** | El viaje y los choferes en el mapa |
-| Cancelar con motivo | Tocar el viaje y **Cancelar este viaje** | Pide un motivo; el viaje queda cancelado y el pasajero lo ve |
+| Cancelar con motivo | Tocar el viaje, escribir el motivo y **Cancelar este viaje** | El botón se habilita recién con un motivo; el viaje queda cancelado y el pasajero lo ve |
 | Rol equivocado | Entrar como pasajero a `/operador` | Vuelve al inicio; la API del operador responde 403 |
 
 ### 1.5 Administrador
@@ -70,7 +82,7 @@ Entrar con `admin@rumbo.test`: **Administración**.
 
 | Qué probar | Cómo | Qué se debería ver |
 |---|---|---|
-| Habilitar choferes | Con `chofer5@rumbo.test` (no habilitado): intentar ponerse disponible. Después habilitarlo desde el panel del administrador | Antes de habilitarlo, el servidor responde 403 `CHOFER_NO_HABILITADO`. Después, puede ponerse disponible |
+| Habilitar choferes | Con `chofer5@rumbo.test` (no habilitado): intentar ponerse disponible. Después habilitarlo desde el panel del administrador | Antes de habilitarlo, **Disponible** aparece deshabilitado con el aviso de que falta la habilitación (por la API responde 403 `CHOFER_NO_HABILITADO`). Después, puede ponerse disponible |
 | Tarifa | Cambiar los valores de la tarifa | La próxima estimación usa la nueva tarifa (se guarda en la base y la caché de Redis vence a los 60 segundos) |
 | Zonas | Editar las zonas, con vista previa en el mapa | Un origen fuera de las zonas activas se rechaza |
 
@@ -85,6 +97,18 @@ Entrar con `admin@rumbo.test`: **Administración**.
 | Límite de intentos | Fallar el login más de 5 veces en un minuto | **429** con `Retry-After` |
 
 La pantalla **Observabilidad** (`/observabilidad`) muestra el estado de los servicios, un error real con su identificador de correlación y cómo buscarlo en el log.
+
+### 1.7 Observabilidad: OpenTelemetry y Grafana
+
+Los tres servicios escriben logs en JSON con un identificador por pedido (`idCorrelacion`), que permite seguir un error desde la respuesta hasta el log: se ve con `docker compose logs trips` en el camino 1, y paso a paso en la pantalla **Observabilidad**.
+
+El envío de métricas, trazas y logs por OpenTelemetry está **apagado por defecto** (`OTEL_SDK_DISABLED=true`): nada del sistema ni de los tests depende de él. Para verlo en un tablero hace falta una cuenta propia de Grafana Cloud (u otro receptor OTLP):
+
+1. En `.env` (camino 1) o en `despliegue/.env` (camino 2) poner `OTEL_SDK_DISABLED=false` y completar `OTEL_EXPORTER_OTLP_ENDPOINT` y `OTEL_EXPORTER_OTLP_HEADERS` con los datos de esa cuenta.
+2. Volver a levantar: `docker compose up -d` o `npm run produccion:local`.
+3. En Grafana, importar el tablero [`observabilidad/tablero.json`](observabilidad/tablero.json): pedidos por segundo, tasa de errores, latencia p95 y p99, memoria, CPU, caché, logs y trazas. Las métricas llegan cada 15 segundos.
+
+La decisión está en [`adr/0012-observabilidad-con-opentelemetry-y-grafana-cloud.md`](adr/0012-observabilidad-con-opentelemetry-y-grafana-cloud.md) y las demos de operación, en [`../demo/observabilidad.md`](../demo/observabilidad.md).
 
 ## Parte 2: varios choferes a la vez
 

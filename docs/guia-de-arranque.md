@@ -21,8 +21,8 @@ Puertos que tienen que estar libres: `3001`, `3002`, `3003`, `5432`, `6379` y `8
 El estado que se corrige es el commit etiquetado `entrega-final`:
 
 ```
-git clone <dirección del repositorio>
-cd <carpeta del repositorio>
+git clone https://github.com/KevinBizjan/rumbo-app.git
+cd rumbo-app
 git checkout entrega-final
 ```
 
@@ -75,7 +75,7 @@ npm test
 
 Un solo comando para los tres niveles: dominio (sin base ni servidor), integración (contra la base real) y seguridad y concurrencia. Tarda entre 4 y 5 minutos y tiene que terminar con `pass 1395` y `fail 0`. Para correr solo las carreras: `npm run test:concurrencia`.
 
-**6. Probar la API.** La carpeta [`demo/`](../demo) tiene la colección de requests en archivos `.http`, en el orden del guion de la demo (ciclo completo, 50 aceptaciones, cancelación simultánea, oferta que vence, viaje ajeno, variante B, idempotencia, límite 429). Se usan con la extensión *REST Client* de VS Code: copiar `demo/.env.example` a `demo/.env` y completar las contraseñas con las de la tabla de abajo.
+**6. Probar la API.** La carpeta [`demo/`](../demo) tiene la colección de requests en archivos `.http`, numerados para probar las reglas del sistema una por una (ciclo completo, 50 aceptaciones, cancelación simultánea, oferta que vence, viaje ajeno, variante B, idempotencia, límite 429). Se usan con la extensión *REST Client* de VS Code: copiar `demo/.env.example` a `demo/.env` y completar las contraseñas con las de la tabla de abajo.
 
 En este camino el front que se ve en `http://localhost:8080` es el **front mínimo de la demo**: sirve para probar los servicios, no es la aplicación completa. La interfaz completa (mapa con calles, comprobante, paneles de cada rol) se levanta con el camino 2, que tiene sus propios pasos más abajo.
 
@@ -106,16 +106,6 @@ Para entrar: en la página de inicio, **Accesos rápidos (modo demo)**. Pide una
 
 Para apagarlo: `npm run produccion:bajar` (conserva los datos) o `npm run produccion:local -- --borrar` (borra datos y el `.env` de `despliegue/`). Los datos del camino 1 se apagan con `docker compose down`.
 
-## Dirección pública (opcional)
-
-Si el equipo dejó el túnel encendido, la aplicación completa responde también en:
-
-```
-https://resupply-faculty-army.ngrok-free.dev
-```
-
-Solo responde mientras la notebook del equipo y Docker estén encendidos. La primera visita desde un navegador muestra una pantalla de aviso de ngrok con un botón para continuar. Si no responde, el camino 2 hace lo mismo en la máquina propia, sin depender de nadie.
-
 ## Usuarios de prueba
 
 Los crea `npm run setup` (camino 1) y `npm run produccion:local` (camino 2).
@@ -136,6 +126,7 @@ El login tiene límite de intentos por minuto (responde 429 al superarlo): si se
 |---|---|---|
 | `docker compose` dice que no puede conectarse | Docker Desktop apagado | Abrir Docker Desktop y esperar a que diga que está corriendo |
 | `port is already allocated` o un puerto en uso | Otro programa usa `3001`, `3002`, `3003`, `5432`, `6379` u `8080`, o hay otro compose levantado | `docker compose down` y cerrar el programa que lo usa |
+| `npm run setup` o `npm test` fallan al conectar con la base (autenticación o base inexistente) | Hay otro PostgreSQL en la máquina usando el puerto `5432` | Detenerlo mientras se prueba y repetir |
 | `npm test` falla en las pruebas de integración | Los servicios o la base no terminaron de arrancar | Esperar a que `docker compose ps` muestre todo `healthy` y repetir |
 | El camino 2 dice que el puerto 8080 está ocupado | El compose del camino 1 sigue levantado | `docker compose down` |
 | Los accesos rápidos del front responden 429 | Se agotó el límite de logins por minuto | Esperar un minuto |
