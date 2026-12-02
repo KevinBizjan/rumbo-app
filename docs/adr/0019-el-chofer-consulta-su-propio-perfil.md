@@ -28,3 +28,7 @@ Opción A. `GET /choferes/yo`, solo rol chofer, sin parámetros (cualquiera que 
 
 - La pantalla del chofer muestra al abrir si está habilitado y disponible, y pide el perfil solo cuando falta.
 - Un endpoint más en la matriz de roles, con su prueba de rol equivocado.
+
+## Qué nos haría cambiar de decisión
+
+Que otros roles necesiten el mismo perfil, o que la habilitación tenga que llegar al chofer en el momento: se revisaría el endpoint o se avisaría por el canal en vivo.

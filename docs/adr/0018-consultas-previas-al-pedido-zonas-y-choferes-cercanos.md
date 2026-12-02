@@ -46,3 +46,7 @@ Opción A.
 - El mapa muestra la zona y los autos cercanos; si no hay ninguno, la app lo dice antes de pedir en vez de fallar después.
 - El pasajero ve posiciones anónimas de choferes disponibles; no se expone identidad ni historial. Cada consulta recorre la grilla en memoria de `location` y consulta la base una vez, acotada por el límite de tasa.
 - Dos endpoints más con su documentación, su matriz de roles y sus tests negativos (rol equivocado, parámetro de más, valor fuera de rango, límite de tasa).
+
+## Qué nos haría cambiar de decisión
+
+Que los autos cercanos tengan que moverse en tiempo real o que estas consultas pesen sobre `location` (stream o caché por celda), o que las posiciones anónimas permitan identificar a un chofer (se redondearían o se quitarían).

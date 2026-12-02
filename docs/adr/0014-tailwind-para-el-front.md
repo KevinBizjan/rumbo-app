@@ -41,3 +41,7 @@ Opción A: Tailwind + daisyUI, integrados en el build de Vite (PostCSS + Tailwin
 - Diseño profesional y responsive con poco código; el móvil sale con los breakpoints de Tailwind.
 - El estilo vive en el pipeline de Vite (ADR 0016), no en un CLI aparte.
 - `CLAUDE.md` §2 y §10 se actualizan para permitir Tailwind, daisyUI y el framework del front.
+
+## Qué nos haría cambiar de decisión
+
+Que el diseño pida componentes o un control visual que daisyUI no permita sin sobrescribir buena parte de sus estilos: ahí se evalúa shadcn-vue sobre la misma base de Tailwind.

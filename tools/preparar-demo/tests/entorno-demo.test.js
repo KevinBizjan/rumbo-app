@@ -16,7 +16,7 @@ test('con los valores de la demo no hay nada que avisar', () => {
   assert.deepEqual(comprobarEntorno(ENTORNO_DE_DEMO), { nombre: 'Valores del .env para la demo', estado: 'ok' });
 });
 
-test('con los valores por defecto del .env.example avisa de la variante B y del modo de ubicaciones', () => {
+test('con la version ingenua y la anticipacion por defecto avisa de la variante B y del modo de ubicaciones', () => {
   const porDefecto = { ...ENTORNO_DE_DEMO, UBICACIONES_MODO: 'ingenuo', PROGRAMADO_ANTELACION_MIN: '30', PROGRAMADO_MIN_ANTICIPACION_MIN: '60' };
 
   const avisadas = revisarEntorno(porDefecto).map((diferencia) => diferencia.variable);
