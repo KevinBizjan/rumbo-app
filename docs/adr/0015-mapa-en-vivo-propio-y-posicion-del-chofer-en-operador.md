@@ -38,3 +38,7 @@ Mapa: **opción A**, mejorar el SVG propio. Posiciones: **opción D**, extender 
 - El operador ve una vista "de control" con todos los choferes en viaje moviéndose, sin depender de internet.
 - La posición ya era visible para el pasajero dueño y para el operador a través del viaje; no se expone nada nuevo a quien no corresponde: sigue saliendo solo para el operador y por recurso.
 - `location` recibe una consulta de posición por viaje activo en cada refresco del operador; como son a lo sumo 200 viajes y el refresco es cada pocos segundos, es acotado. Si se volviera pesado, se resuelve con una consulta por lotes al puerto de ubicaciones.
+
+## Qué nos haría cambiar de decisión
+
+Que el operador tenga tantos viajes activos que consultar una posición por viaje en cada refresco pese sobre `location`: se pasaría a una consulta por lotes o a un stream. La parte del mapa ya se revisó en el ADR 0022.

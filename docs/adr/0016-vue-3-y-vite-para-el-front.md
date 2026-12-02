@@ -44,3 +44,7 @@ Opción A: Vue 3 con Vite, en JavaScript puro. Componentes `.vue` con `<script s
 - El contenedor `web` del compose pasa a servir el build de Vite en vez de los archivos sueltos; el build se versiona o se genera en el CI, para que la defensa no dependa de internet.
 - Se hace en una rama de módulo y en paralelo: el front actual sigue funcionando hasta que el nuevo llegue a paridad.
 - `CLAUDE.md` §2 y §10 se actualizan para permitir el framework y el empaquetador en el front.
+
+## Qué nos haría cambiar de decisión
+
+Que el front necesite renderizado en el servidor o posicionamiento en buscadores, o que crezca tanto que la falta de tipos cause errores repetidos: se evaluaría Nuxt o sumar TypeScript.

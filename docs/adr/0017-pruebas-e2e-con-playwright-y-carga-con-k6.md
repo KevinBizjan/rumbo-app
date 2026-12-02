@@ -30,6 +30,10 @@ Playwright para E2E y K6 para carga, **aditivos**. La suite de `node:test` no ca
 - La suite de `node:test` que exige la cátedra queda intacta; estas herramientas no son excusa para bajar su cobertura.
 - Se documentan como módulos propios (ver `docs/modulos/fase-2-produccion.md`), con sus comandos en el README.
 
+## Qué nos haría cambiar de decisión
+
+Que las pruebas de navegador o de carga vuelvan el CI demasiado lento o inestable (se correrían aparte o a demanda), o que la carga a generar no entre en una sola máquina (K6 distribuido).
+
 ## Nota de implementación — E1 (Playwright)
 
 - Vive en el workspace `e2e/` (`@playwright/test` como única dependencia nueva, JavaScript sin TypeScript, Chromium, un solo worker porque las pruebas comparten base). Los scripts de la raíz son `npm run e2e`, `e2e:ver` (navegador visible y ralentizado con `E2E_LENTO`) y `e2e:reporte`. La guía para correrlas, mostrarlas y editarlas está en `docs/pruebas-e2e.md`.

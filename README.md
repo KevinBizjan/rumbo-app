@@ -145,12 +145,13 @@ Creados por `npm run setup`.
 | [`docs/despliegue.md`](docs/despliegue.md) | Cómo publicar en un servidor, actualizar, volver atrás, respaldar y el CD |
 | [`docs/mediciones.md`](docs/mediciones.md) | Informe de medición |
 | [`demo/observabilidad.md`](demo/observabilidad.md) | Demos de operación, Grafana Cloud y el servicio caído (el tablero está en `docs/observabilidad/tablero.json`) |
-| [`docs/ataque.md`](docs/ataque.md) | Bitácora de ataque y respuestas a los hallazgos recibidos |
+| [`docs/ataque.md`](docs/ataque.md) | Fase de ataque cruzado: estado a la fecha de entrega y formato de la bitácora |
 | [`docs/entorno-ataque.md`](docs/entorno-ataque.md) | Hoja que se entrega al grupo atacante |
 | [`CLAUDE.md`](CLAUDE.md) | Reglas de trabajo para Claude y el equipo |
 
 ## Declaraciones
 
 - **Vulnerabilidades de `npm audit` sin corregir:** ninguna alta ni crítica. Quedan ocho moderadas, todas en herramientas de desarrollo y prueba que ningún servicio importa en producción: `autocannon` (a través de `hyperid` y `uuid`; solo corre cuando se ejecutan las mediciones) y `@vue/test-utils` (a través de `js-beautify`, `editorconfig`, `glob` y `minimatch`).
+- **Revisión de pull requests:** la mayoría tiene comentarios o revisión de otro integrante en GitHub. En #3 y #23 no quedó un comentario escrito: los integró otro integrante (Diego Gómez y Sebastián Flores).
 - **Código reutilizado de otra materia o trabajo:** ninguno.
 - **Reducción de alcance:** no corresponde (grupo de tres integrantes).
