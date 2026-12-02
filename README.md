@@ -8,9 +8,22 @@ Backend en Node.js del TFI de Programación IV (UTN FRRe, 2026). Grupo 2: **Kevi
 - El pasajero sigue el estado y la posición del chofer en tiempo real (SSE); al terminar se calcula la tarifa final y se registra el cobro (simulado).
 - Aguanta 500 choferes enviando su ubicación cada 2 s sin degradar la solicitud de viajes.
 
-Tres servicios independientes (`identity`, `trips`, `location`), cada uno con su base PostgreSQL, sobre arquitectura hexagonal. Front mínimo solo para la demo.
+Tres servicios independientes (`identity`, `trips`, `location`), cada uno con su base PostgreSQL, sobre arquitectura hexagonal.
 
 **Para corregir:** [`docs/guia-de-arranque.md`](docs/guia-de-arranque.md) explica cómo levantar el sistema en una máquina limpia y [`docs/guia-de-pruebas.md`](docs/guia-de-pruebas.md) recorre todo lo que hace, con lo que se debería ver y la prueba automática de cada punto.
+
+## Ver la aplicación completa
+
+Con Docker Desktop encendido:
+
+```
+npm ci
+npm run produccion:local
+```
+
+Abrir http://localhost:8080 y entrar por **Accesos rápidos** con los usuarios de prueba (más abajo). Es la aplicación en Vue, con mapa, viaje en vivo, comprobante y los paneles de cada rol.
+
+La pantalla que aparece con `docker compose up` (sección "Puesta en marcha") es una interfaz mínima para probar los servicios y correr los tests.
 
 ## Requisitos
 
@@ -56,7 +69,7 @@ HTML, CSS y JavaScript nativos (módulos ES), sin build ni librerías, servido p
 
 Todas tienen la consola de requests (método, ruta, estado, milisegundos, `Idempotency-Key`, `idCorrelacion`, copiar como curl y reintentar con la misma clave). **Prioridades entregadas** (`docs/front-demo.md` sección 9): P1 completa, P2 completa, P3 parcial (modo oscuro, celular, desglose del precio, "hace N s"); sin campana de notificaciones ni atajos de teclado.
 
-Los accesos rápidos de `index.html` piden una vez, por pestaña, las contraseñas de los usuarios de prueba (las de la tabla de abajo): no están escritas en el código del front. La carpeta `demo/` tiene la colección de requests (`.http`, extensión REST Client de VS Code; copiar `demo/.env.example` a `demo/.env` y completar las contraseñas) en el orden del guion: ciclo completo, 50 aceptaciones, cancelación simultánea, oferta que vence, viaje ajeno, variante B, idempotencia, 429, bloques de operación y carga de 500 choferes.
+Los accesos rápidos de `index.html` piden una vez, por pestaña, las contraseñas de los usuarios de prueba (las de la tabla de abajo): no están escritas en el código del front. La carpeta `demo/` tiene la colección de requests (`.http`, extensión REST Client de VS Code; copiar `demo/.env.example` a `demo/.env` y completar las contraseñas) numerada para probar las reglas del sistema una por una: ciclo completo, 50 aceptaciones, cancelación simultánea, oferta que vence, viaje ajeno, variante B, idempotencia, 429, bloques de operación y carga de 500 choferes.
 
 ## Roles y permisos
 
@@ -138,6 +151,6 @@ Creados por `npm run setup`.
 
 ## Declaraciones
 
-- **Vulnerabilidades de `npm audit` sin corregir:** ninguna alta ni crítica. Quedan diez moderadas, todas en herramientas de desarrollo y prueba que ningún servicio importa en producción: `autocannon` (a través de `uuid`; solo corre cuando se ejecutan las mediciones), `eslint` y `@vue/test-utils` (a través de `minimatch` y `js-beautify`).
+- **Vulnerabilidades de `npm audit` sin corregir:** ninguna alta ni crítica. Quedan ocho moderadas, todas en herramientas de desarrollo y prueba que ningún servicio importa en producción: `autocannon` (a través de `hyperid` y `uuid`; solo corre cuando se ejecutan las mediciones) y `@vue/test-utils` (a través de `js-beautify`, `editorconfig`, `glob` y `minimatch`).
 - **Código reutilizado de otra materia o trabajo:** ninguno.
 - **Reducción de alcance:** no corresponde (grupo de tres integrantes).
